@@ -949,20 +949,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   return (
-    <div className="h-screen w-full bg-[#07090e] text-slate-200 flex font-sans antialiased overflow-hidden selection:bg-blue-600 selection:text-white relative">
-      {/* Background Cosmic Glows (Reference RWA.xyz Style) */}
-      <div className="absolute top-0 right-1/4 w-[600px] h-[400px] bg-blue-600/10 rounded-full blur-[140px] pointer-events-none"></div>
-      <div className="absolute bottom-10 left-80 w-[500px] h-[400px] bg-indigo-600/10 rounded-full blur-[150px] pointer-events-none"></div>
+    <div className="h-screen w-full bg-[#000000] text-[#F9F9F9] flex font-sans antialiased overflow-hidden selection:bg-[#E85002] selection:text-[#F9F9F9] relative">
+      {/* Subtle Warm Studio Glow */}
+      <div className="absolute top-0 right-1/4 w-[600px] h-[400px] bg-[#E85002]/10 rounded-full blur-[140px] pointer-events-none"></div>
+      <div className="absolute bottom-10 left-80 w-[500px] h-[400px] bg-[#D9C3AB]/5 rounded-full blur-[150px] pointer-events-none"></div>
 
       {/* ======================================================== */}
-      {/* 1. DARK CYBERPUNK / WEB3 STYLE SLEEK SIDEBAR */}
+      {/* 1. OBSIDIAN MATTE ENTERPRISE SIDEBAR                     */}
       {/* ======================================================== */}
-      <aside className="w-72 h-screen bg-[#0a0e17] border-r border-white/[0.08] flex flex-col justify-between shrink-0 select-none shadow-2xl sticky top-0 z-30 overflow-y-auto">
+      <aside className="w-72 h-screen bg-[#111111] border-r border-[#333333] flex flex-col justify-between shrink-0 select-none shadow-2xl sticky top-0 z-30 overflow-y-auto">
         <div className="flex flex-col">
           {/* Logo & Brand Header (Matching Header Height h-16) */}
-          <div className="h-16 px-5 flex items-center justify-between border-b border-white/[0.06]">
+          <div className="h-16 px-5 flex items-center justify-between border-b border-[#333333]">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white shadow-lg shadow-blue-500/30 font-black text-lg">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#E85002] to-[#F16001] flex items-center justify-center text-[#F9F9F9] shadow-lg shadow-[#E85002]/25 font-black text-lg">
                 H
               </div>
               <div>

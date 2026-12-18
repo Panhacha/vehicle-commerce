@@ -251,21 +251,23 @@ function UnifiedCheckoutContent() {
       checkoutStep?: "FORM" | "PAYMENT";
       orderNumber?: string;
       placedOrder?: any;
+      pendingPayAmount?: number;
       cartSnapshot?: any[];
     }
 
     const saved = readStorage<CheckoutDraft>("drivex_checkout_state_v1", {});
     const globalBranch = readStorage<string>("drivex_selected_branch_id", "");
 
-    if (modeParam === "cart") {
-      setCheckoutMode("CART");
-    } else if (productId) {
-      setCheckoutMode("VEHICLE");
-    } else if (saved.activeVehicleId) {
-      setCheckoutMode(saved.checkoutMode || "VEHICLE");
-    } else {
-      setCheckoutMode("CART");
-    }
+    const nextMode: "VEHICLE" | "CART" =
+      modeParam === "cart"
+        ? "CART"
+        : productId
+        ? "VEHICLE"
+        : saved.activeVehicleId
+        ? saved.checkoutMode || "VEHICLE"
+        : "CART";
+
+    setCheckoutMode(nextMode);
 
     if (saved.activeVehicleId) setPersistedVehicleId(saved.activeVehicleId);
     if (colorParam) {
@@ -289,13 +291,21 @@ function UnifiedCheckoutContent() {
       setCartSnapshot(saved.cartSnapshot);
     }
 
-    // Only restore pending PAYMENT step if same item isn't replaced by a new URL ?id=
+    // When opening Cart (?mode=cart) or switching items/modes, always show Step 1 (FORM / Cart Review)
     const isDifferentVehicle =
       Boolean(productId) &&
       Boolean(saved.activeVehicleId) &&
       productId!.toLowerCase() !== saved.activeVehicleId!.toLowerCase();
+    const isDifferentMode = (saved.checkoutMode || "VEHICLE") !== nextMode;
 
-    if (!isDifferentVehicle && saved.checkoutStep === "PAYMENT" && saved.orderNumber) {
+    if (
+      modeParam !== "cart" &&
+      !isDifferentVehicle &&
+      !isDifferentMode &&
+      saved.checkoutStep === "PAYMENT" &&
+      saved.orderNumber &&
+      (Number(saved.pendingPayAmount) > 0 || Number(saved.placedOrder?.total_amount) > 0)
+    ) {
       setCheckoutStep("PAYMENT");
       setOrderNumber(saved.orderNumber);
       if (saved.placedOrder) setPlacedOrder(saved.placedOrder);
@@ -327,6 +337,7 @@ function UnifiedCheckoutContent() {
       checkoutStep,
       orderNumber,
       placedOrder,
+      pendingPayAmount: currentPayAmount,
       cartSnapshot,
     });
   }, [
@@ -350,13 +361,25 @@ function UnifiedCheckoutContent() {
     cartSnapshot,
   ]);
 
-  // Price Calculations
+  // Price Calculations (recompute cart subtotal defensively from items so it is never stale $0)
   const depositAmount = 1000;
+  const activeCartItems = cart.items && cart.items.length > 0 ? cart.items : cartSnapshot;
+  const cartItemsSubtotal = activeCartItems.reduce(
+    (sum: number, item: any) =>
+      sum + (Number(item.total_price) || Number(item.unit_price || 0) * Number(item.quantity || 1)),
+    0
+  );
+  const cartSubtotal = cartItemsSubtotal > 0 ? cartItemsSubtotal : cart.summary?.subtotal || 0;
   const cartShippingFee = deliveryType === "DELIVERY" ? 15 : 0;
-  const cartGrandTotal = (cart.summary?.subtotal || 0) + cartShippingFee;
+  const cartGrandTotal = cartSubtotal + cartShippingFee;
   const vehiclePrice = activeVehicle?.base_price || 0;
   const vehiclePayAmount = bookingType === "DEPOSIT" ? depositAmount : vehiclePrice;
-  const currentPayAmount = checkoutMode === "CART" ? cartGrandTotal : vehiclePayAmount;
+  const currentPayAmount =
+    checkoutMode === "CART"
+      ? cartGrandTotal
+      : vehiclePayAmount > 0
+      ? vehiclePayAmount
+      : Number(placedOrder?.total_amount) || 0;
   const remainingAmount =
     checkoutMode === "CART" ? 0 : Math.max(0, vehiclePrice - vehiclePayAmount);
 
@@ -597,7 +620,7 @@ function UnifiedCheckoutContent() {
   const currentStepIndex = checkoutStep === "FORM" ? 1 : checkoutStep === "PAYMENT" ? 2 : 3;
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] dark:bg-[#090d16] text-slate-900 dark:text-slate-100 pb-20 transition-colors">
+    <div className="min-h-screen bg-[#F9F9F9] dark:bg-[#000000] text-[#000000] dark:text-[#F9F9F9] pb-20 transition-colors">
       <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
         {/* ══════════════════════════════════════════════════
             TOP NAVIGATION & 3-STEP PROGRESS BAR
@@ -657,9 +680,9 @@ function UnifiedCheckoutContent() {
                   <span
                     className={`px-3 py-1.5 rounded-full transition-colors ${
                       isActive
-                        ? "bg-amber-400 text-slate-950 font-black"
+                        ? "bg-[#E85002] text-[#F9F9F9] font-black"
                         : isDone
-                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                        ? "bg-[#D9C3AB]/30 text-[#333333] dark:text-[#D9C3AB]"
                         : "bg-slate-200/70 dark:bg-slate-800 text-slate-400"
                     }`}
                   >
@@ -692,7 +715,7 @@ function UnifiedCheckoutContent() {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
               <Link
                 href="/shop"
-                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-colors"
+                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#E85002] hover:bg-[#C10801] text-[#F9F9F9] font-black text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <span>ទៅជ្រើសរើសរថយន្ត (Shop)</span>
                 <ArrowRight className="w-4 h-4" />
@@ -1154,7 +1177,7 @@ function UnifiedCheckoutContent() {
                         <div className="flex justify-between text-slate-500">
                           <span>តម្លៃទំនិញ</span>
                           <span className="font-mono font-bold text-slate-900 dark:text-white">
-                            ${(cart.summary?.subtotal || 0).toLocaleString()} USD
+                            ${cartSubtotal.toLocaleString()} USD
                           </span>
                         </div>
                         <div className="flex justify-between text-slate-500">
@@ -1184,7 +1207,7 @@ function UnifiedCheckoutContent() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full py-3.5 px-5 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
+                    className="w-full py-3.5 px-5 rounded-xl bg-[#E85002] hover:bg-[#C10801] disabled:opacity-50 text-[#F9F9F9] font-black text-sm flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
                   >
                     {isSubmitting ? (
                       <>
@@ -1217,7 +1240,7 @@ function UnifiedCheckoutContent() {
         {/* ══════════════════════════════════════════════════
             STEP 2: REAL BAKONG KHQR PAYMENT SCREEN
         ══════════════════════════════════════════════════ */}
-        {checkoutStep === "PAYMENT" && (
+        {checkoutStep === "PAYMENT" && currentPayAmount > 0 && (
           <div className="max-w-md mx-auto bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-lg text-center space-y-5">
             <div>
               <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
@@ -1276,7 +1299,7 @@ function UnifiedCheckoutContent() {
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
               <Link
                 href={`/tracking?order=${encodeURIComponent(orderNumber)}`}
-                className="flex-1 py-3 px-5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors"
+                className="flex-1 py-3 px-5 rounded-xl bg-[#E85002] hover:bg-[#C10801] text-[#F9F9F9] font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors"
               >
                 <PackageSearch className="w-4 h-4" />
                 <span>តាមដានផលិតផល (Tracking)</span>

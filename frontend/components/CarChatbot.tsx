@@ -1190,9 +1190,9 @@ export const CarChatbot: React.FC<CarChatbotProps> = ({
               <X className="w-3 h-3" />
             </button>
             <div className="flex items-start gap-2.5">
-              <div className="relative w-9 h-9 rounded-full bg-gradient-to-tr from-amber-500 to-amber-400 flex items-center justify-center text-slate-950 shrink-0 shadow-xs">
+              <div className="relative w-9 h-9 rounded-full bg-gradient-to-tr from-[#E85002] to-[#F16001] flex items-center justify-center text-[#F9F9F9] shrink-0 shadow-xs">
                 <Bot className="w-5 h-5" />
-                <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900 animate-pulse" />
+                <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#D9C3AB] ring-2 ring-white dark:ring-[#141414] animate-pulse" />
               </div>
               <div className="text-xs">
                 <div className="font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -1224,18 +1224,18 @@ export const CarChatbot: React.FC<CarChatbotProps> = ({
           }}
           className={`group flex items-center gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-full transition-all duration-200 shadow-lg cursor-pointer ${
             isOpen
-              ? "bg-slate-900 dark:bg-slate-800 text-white"
-              : "bg-blue-600 hover:bg-blue-700 text-white font-bold hover:scale-105 active:scale-95 shadow-blue-500/20"
+              ? "bg-[#000000] dark:bg-[#333333] text-[#F9F9F9] border border-[#333333]"
+              : "bg-gradient-to-r from-[#E85002] to-[#C10801] hover:from-[#F16001] hover:to-[#C10801] text-[#F9F9F9] font-bold hover:scale-105 active:scale-95 shadow-[#E85002]/25"
           }`}
           title="Car Dealership AI Assistant"
         >
           <div className="relative">
             {isOpen ? (
-              <X className="w-5 h-5 text-white" />
+              <X className="w-5 h-5 text-[#F9F9F9]" />
             ) : (
               <>
-                <Bot className="w-5 h-5 text-white group-hover:rotate-12 transition-transform" />
-                <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-white dark:ring-slate-900 animate-pulse" />
+                <Bot className="w-5 h-5 text-[#F9F9F9] group-hover:rotate-12 transition-transform" />
+                <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#D9C3AB] ring-2 ring-[#E85002] animate-pulse" />
               </>
             )}
           </div>
@@ -1252,11 +1252,11 @@ export const CarChatbot: React.FC<CarChatbotProps> = ({
         <div className="fixed bottom-20 sm:bottom-24 right-2 sm:right-6 z-50 w-[96vw] sm:w-[440px] md:w-[490px] h-[610px] sm:h-[670px] max-h-[88vh] bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-200">
           
           {/* Header */}
-          <div className="px-4 sm:px-5 py-3.5 bg-gradient-to-r from-slate-900 via-slate-900 to-slate-950 text-white flex items-center justify-between border-b border-slate-800">
+          <div className="px-4 sm:px-5 py-3.5 bg-gradient-to-r from-[#000000] via-[#121212] to-[#333333] text-[#F9F9F9] flex items-center justify-between border-b border-[#333333]">
             <div className="flex items-center gap-3">
-              <div className="relative w-10 h-10 rounded-full bg-gradient-to-tr from-amber-500 to-amber-400 flex items-center justify-center text-slate-950 shadow-md">
+              <div className="relative w-10 h-10 rounded-full bg-gradient-to-tr from-[#E85002] to-[#F16001] flex items-center justify-center text-[#F9F9F9] shadow-md">
                 <Bot className="w-5 h-5" />
-                <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-slate-900 animate-pulse" />
+                <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#D9C3AB] ring-2 ring-[#000000] animate-pulse" />
               </div>
               <div>
                 <div className="flex items-center gap-1.5 flex-wrap">
@@ -1986,7 +1986,7 @@ export const CarChatbot: React.FC<CarChatbotProps> = ({
             <button
               type="submit"
               disabled={!inputVal.trim()}
-              className="w-10 h-10 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-slate-950 flex items-center justify-center transition-all cursor-pointer shadow-sm shrink-0"
+              className="w-10 h-10 rounded-xl bg-[#E85002] hover:bg-[#C10801] disabled:opacity-40 text-[#F9F9F9] flex items-center justify-center transition-all cursor-pointer shadow-sm shrink-0"
               title="Send Message"
             >
               <Send className="w-4 h-4" />

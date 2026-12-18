@@ -284,39 +284,39 @@ export default function AdminPage() {
           >
             <defs>
               <linearGradient id="waveGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#1e293b" stopOpacity="0.85" />
-                <stop offset="50%" stopColor="#0f172a" stopOpacity="0.95" />
-                <stop offset="100%" stopColor="#020617" stopOpacity="1" />
+                <stop offset="0%" stopColor="#333333" stopOpacity="0.85" />
+                <stop offset="50%" stopColor="#1A1A1A" stopOpacity="0.95" />
+                <stop offset="100%" stopColor="#000000" stopOpacity="1" />
               </linearGradient>
               <linearGradient id="waveGrad2" x1="100%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#475569" stopOpacity="0.5" />
-                <stop offset="35%" stopColor="#1e293b" stopOpacity="0.8" />
-                <stop offset="75%" stopColor="#0f172a" stopOpacity="0.95" />
-                <stop offset="100%" stopColor="#020617" stopOpacity="1" />
+                <stop offset="0%" stopColor="#646464" stopOpacity="0.45" />
+                <stop offset="35%" stopColor="#333333" stopOpacity="0.8" />
+                <stop offset="75%" stopColor="#141414" stopOpacity="0.95" />
+                <stop offset="100%" stopColor="#000000" stopOpacity="1" />
               </linearGradient>
               <linearGradient id="sheen1" x1="0%" y1="30%" x2="100%" y2="70%">
-                <stop offset="0%" stopColor="#64748b" stopOpacity="0" />
-                <stop offset="50%" stopColor="#cbd5e1" stopOpacity="0.35" />
-                <stop offset="100%" stopColor="#334155" stopOpacity="0" />
+                <stop offset="0%" stopColor="#646464" stopOpacity="0" />
+                <stop offset="50%" stopColor="#D9C3AB" stopOpacity="0.32" />
+                <stop offset="100%" stopColor="#333333" stopOpacity="0" />
               </linearGradient>
               <linearGradient id="sheen2" x1="100%" y1="20%" x2="0%" y2="80%">
-                <stop offset="0%" stopColor="#475569" stopOpacity="0" />
-                <stop offset="50%" stopColor="#f8fafc" stopOpacity="0.25" />
-                <stop offset="100%" stopColor="#0f172a" stopOpacity="0" />
+                <stop offset="0%" stopColor="#646464" stopOpacity="0" />
+                <stop offset="50%" stopColor="#F9F9F9" stopOpacity="0.22" />
+                <stop offset="100%" stopColor="#000000" stopOpacity="0" />
               </linearGradient>
               <linearGradient id="waveGrad3" x1="30%" y1="0%" x2="70%" y2="100%">
-                <stop offset="0%" stopColor="#090d16" stopOpacity="0.9" />
-                <stop offset="40%" stopColor="#1e293b" stopOpacity="0.65" />
-                <stop offset="100%" stopColor="#020617" stopOpacity="0.98" />
+                <stop offset="0%" stopColor="#000000" stopOpacity="0.9" />
+                <stop offset="40%" stopColor="#333333" stopOpacity="0.65" />
+                <stop offset="100%" stopColor="#000000" stopOpacity="0.98" />
               </linearGradient>
               <radialGradient id="spotGlow" cx="30%" cy="35%" r="70%">
-                <stop offset="0%" stopColor="#2563eb" stopOpacity="0.12" />
-                <stop offset="100%" stopColor="#020617" stopOpacity="0" />
+                <stop offset="0%" stopColor="#E85002" stopOpacity="0.16" />
+                <stop offset="100%" stopColor="#000000" stopOpacity="0" />
               </radialGradient>
             </defs>
 
             {/* Base Tone */}
-            <rect width="600" height="800" fill="#090a0f" />
+            <rect width="600" height="800" fill="#000000" />
             <circle cx="200" cy="300" r="350" fill="url(#spotGlow)" />
 
             {/* Fluid Wave Ribbons */}

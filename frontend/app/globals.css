@@ -3,29 +3,157 @@
 
 @variant dark (&:where(.dark, .dark *));
 
+/* ==========================================================================
+   Strict Brand Color System:
+   - Branding Orange : #E85002
+   - Gradient Stops  : #000000 -> #C10801 -> #F16001 -> #D9C3AB
+   - Neutrals        : #F9F9F9, #A7A7A7, #646464, #333333, #000000
+   Designed with 60-30-10 comfort ratios to prevent eye strain.
+   ========================================================================== */
+@theme {
+  --color-slate-50: #F9F9F9;
+  --color-slate-100: #F1F1F1;
+  --color-slate-200: #E4E4E4;
+  --color-slate-300: #CCCCCC;
+  --color-slate-400: #A7A7A7;
+  --color-slate-500: #646464;
+  --color-slate-600: #4D4D4D;
+  --color-slate-700: #333333;
+  --color-slate-800: #1F1F1F;
+  --color-slate-900: #121212;
+  --color-slate-950: #000000;
+
+  --color-gray-50: #F9F9F9;
+  --color-gray-100: #F1F1F1;
+  --color-gray-200: #E4E4E4;
+  --color-gray-300: #CCCCCC;
+  --color-gray-400: #A7A7A7;
+  --color-gray-500: #646464;
+  --color-gray-600: #4D4D4D;
+  --color-gray-700: #333333;
+  --color-gray-800: #1F1F1F;
+  --color-gray-900: #121212;
+  --color-gray-950: #000000;
+
+  --color-amber-50: #FAF5F0;
+  --color-amber-100: #F2E7DC;
+  --color-amber-200: #D9C3AB;
+  --color-amber-300: #D9C3AB;
+  --color-amber-400: #F16001;
+  --color-amber-500: #E85002;
+  --color-amber-600: #C10801;
+  --color-amber-700: #990801;
+  --color-amber-800: #5C0501;
+  --color-amber-900: #333333;
+  --color-amber-950: #000000;
+
+  --color-orange-50: #FAF5F0;
+  --color-orange-100: #F2E7DC;
+  --color-orange-200: #D9C3AB;
+  --color-orange-300: #D9C3AB;
+  --color-orange-400: #F16001;
+  --color-orange-500: #E85002;
+  --color-orange-600: #C10801;
+  --color-orange-700: #990801;
+  --color-orange-800: #5C0501;
+  --color-orange-900: #333333;
+  --color-orange-950: #000000;
+
+  --color-red-50: #FAF5F0;
+  --color-red-100: #F2E7DC;
+  --color-red-200: #D9C3AB;
+  --color-red-300: #D9C3AB;
+  --color-red-400: #F16001;
+  --color-red-500: #E85002;
+  --color-red-600: #E85002;
+  --color-red-700: #C10801;
+  --color-red-800: #8B0601;
+  --color-red-900: #333333;
+  --color-red-950: #000000;
+
+  --color-blue-50: #FAF5F0;
+  --color-blue-100: #F2E7DC;
+  --color-blue-200: #D9C3AB;
+  --color-blue-300: #D9C3AB;
+  --color-blue-400: #F16001;
+  --color-blue-500: #E85002;
+  --color-blue-600: #E85002;
+  --color-blue-700: #C10801;
+  --color-blue-800: #333333;
+  --color-blue-900: #1A1A1A;
+  --color-blue-950: #000000;
+
+  --color-indigo-50: #FAF5F0;
+  --color-indigo-100: #F2E7DC;
+  --color-indigo-200: #D9C3AB;
+  --color-indigo-300: #D9C3AB;
+  --color-indigo-400: #F16001;
+  --color-indigo-500: #E85002;
+  --color-indigo-600: #E85002;
+  --color-indigo-700: #C10801;
+  --color-indigo-800: #333333;
+  --color-indigo-900: #1A1A1A;
+  --color-indigo-950: #000000;
+
+  --color-sky-50: #F9F9F9;
+  --color-sky-100: #F1F1F1;
+  --color-sky-200: #D9C3AB;
+  --color-sky-300: #A7A7A7;
+  --color-sky-400: #F16001;
+  --color-sky-500: #E85002;
+  --color-sky-600: #C10801;
+
+  --color-rose-50: #FAF5F0;
+  --color-rose-100: #F2E7DC;
+  --color-rose-400: #F16001;
+  --color-rose-500: #E85002;
+  --color-rose-600: #C10801;
+
+  --color-emerald-50: #FAF5F0;
+  --color-emerald-100: #F2E7DC;
+  --color-emerald-200: #D9C3AB;
+  --color-emerald-400: #F16001;
+  --color-emerald-500: #E85002;
+  --color-emerald-600: #E85002;
+  --color-emerald-700: #C10801;
+  --color-emerald-950: #121212;
+}
+
 @layer base {
   :root {
-    --bg-main: #f8fafc;
-    --bg-card: #ffffff;
-    --text-primary: #0f172a;
-    --text-secondary: #334155;
-    --text-muted: #64748b;
-    --border-subtle: #cbd5e1;
-    --border-hover: #94a3b8;
-    --primary: #2563eb;
-    --primary-soft: #eff6ff;
+    --bg-main: #F9F9F9;
+    --bg-card: #FFFFFF;
+    --bg-soft: #F2ECE6;
+    --text-primary: #000000;
+    --text-secondary: #333333;
+    --text-muted: #646464;
+    --text-light: #A7A7A7;
+    --border-subtle: #E2E2E2;
+    --border-hover: #A7A7A7;
+    --primary: #E85002;
+    --primary-dark: #C10801;
+    --primary-glow: #F16001;
+    --sand: #D9C3AB;
+    --primary-soft: #FAF5F0;
+    --brand-gradient: linear-gradient(135deg, #E85002 0%, #F16001 45%, #C10801 100%);
+    --brand-dark-gradient: linear-gradient(135deg, #000000 0%, #333333 60%, #C10801 100%);
   }
 
   .dark {
-    --bg-main: #0b0f17;
-    --bg-card: #131b2a;
-    --text-primary: #f8fafc;
-    --text-secondary: #cbd5e1;
-    --text-muted: #94a3b8;
-    --border-subtle: #334155;
-    --border-hover: #475569;
-    --primary: #3b82f6;
-    --primary-soft: #1e293b;
+    --bg-main: #000000;
+    --bg-card: #141414;
+    --bg-soft: #1F1F1F;
+    --text-primary: #F9F9F9;
+    --text-secondary: #D9C3AB;
+    --text-muted: #A7A7A7;
+    --text-light: #646464;
+    --border-subtle: #333333;
+    --border-hover: #646464;
+    --primary: #E85002;
+    --primary-dark: #C10801;
+    --primary-glow: #F16001;
+    --sand: #D9C3AB;
+    --primary-soft: #1F1814;
   }
 
   * {
@@ -138,6 +266,12 @@
     padding: 0.75rem 1rem !important;
     border-radius: 1.125rem !important;
   }
+}
+
+/* Ensure crisp high-contrast off-white text on any remaining Branding Orange actions */
+.bg-amber-400.text-slate-950,
+.bg-amber-500.text-slate-950 {
+  color: #F9F9F9 !important;
 }
 
 /* Hidden scrollbar while keeping smooth wheel scroll */

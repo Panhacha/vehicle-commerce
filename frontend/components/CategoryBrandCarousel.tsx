@@ -1,8 +1,17 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import { Product } from "./types";
-import { ChevronDown, SlidersHorizontal, RotateCcw } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronUp,
+  SlidersHorizontal,
+  RotateCcw,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Layers,
+  Tag,
+} from "lucide-react";
 import { useLanguage } from "./LanguageContext";
 
 export interface CategoryBrandCarouselProps {
@@ -63,8 +72,8 @@ const CategoryLogo: React.FC<{ id: string; className?: string }> = ({
             strokeWidth="3.2"
             strokeLinejoin="round"
           />
-          <circle cx="22" cy="33" r="6" fill="#fff" stroke={stroke} strokeWidth="3.2" />
-          <circle cx="57" cy="33" r="6" fill="#fff" stroke={stroke} strokeWidth="3.2" />
+          <circle cx="22" cy="33" r="6" fill="none" stroke={stroke} strokeWidth="3.2" />
+          <circle cx="57" cy="33" r="6" fill="none" stroke={stroke} strokeWidth="3.2" />
         </svg>
       );
 
@@ -79,8 +88,8 @@ const CategoryLogo: React.FC<{ id: string; className?: string }> = ({
             strokeWidth="3.2"
             strokeLinejoin="round"
           />
-          <circle cx="20.5" cy="32.5" r="5.5" fill="#fff" stroke={stroke} strokeWidth="3.2" />
-          <circle cx="58.5" cy="32.5" r="5.5" fill="#fff" stroke={stroke} strokeWidth="3.2" />
+          <circle cx="20.5" cy="32.5" r="5.5" fill="none" stroke={stroke} strokeWidth="3.2" />
+          <circle cx="58.5" cy="32.5" r="5.5" fill="none" stroke={stroke} strokeWidth="3.2" />
         </svg>
       );
 
@@ -96,8 +105,8 @@ const CategoryLogo: React.FC<{ id: string; className?: string }> = ({
             strokeLinejoin="round"
           />
           <path d="M42 15 L34 25 H40 L37 33 L47 22 H41 L42 15 Z" fill={stroke} />
-          <circle cx="22" cy="33" r="5.2" fill="#fff" stroke={stroke} strokeWidth="3" />
-          <circle cx="57" cy="33" r="5.2" fill="#fff" stroke={stroke} strokeWidth="3" />
+          <circle cx="22" cy="33" r="5.2" fill="none" stroke={stroke} strokeWidth="3" />
+          <circle cx="57" cy="33" r="5.2" fill="none" stroke={stroke} strokeWidth="3" />
         </svg>
       );
 
@@ -112,8 +121,8 @@ const CategoryLogo: React.FC<{ id: string; className?: string }> = ({
             strokeWidth="3.2"
             strokeLinejoin="round"
           />
-          <circle cx="20" cy="33" r="6" fill="#fff" stroke={stroke} strokeWidth="3.2" />
-          <circle cx="58" cy="33" r="6" fill="#fff" stroke={stroke} strokeWidth="3.2" />
+          <circle cx="20" cy="33" r="6" fill="none" stroke={stroke} strokeWidth="3.2" />
+          <circle cx="58" cy="33" r="6" fill="none" stroke={stroke} strokeWidth="3.2" />
         </svg>
       );
 
@@ -129,8 +138,8 @@ const CategoryLogo: React.FC<{ id: string; className?: string }> = ({
             strokeLinejoin="round"
           />
           <path d="M32.5 15 V30" stroke={stroke} strokeWidth="2.2" strokeLinecap="round" opacity="0.5" />
-          <circle cx="21.5" cy="32.5" r="5.5" fill="#fff" stroke={stroke} strokeWidth="3.2" />
-          <circle cx="57.5" cy="32.5" r="5.5" fill="#fff" stroke={stroke} strokeWidth="3.2" />
+          <circle cx="21.5" cy="32.5" r="5.5" fill="none" stroke={stroke} strokeWidth="3.2" />
+          <circle cx="57.5" cy="32.5" r="5.5" fill="none" stroke={stroke} strokeWidth="3.2" />
         </svg>
       );
 
@@ -325,7 +334,27 @@ export const CategoryBrandCarousel: React.FC<CategoryBrandCarouselProps> = ({
   className = "",
 }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [catOpen, setCatOpen] = useState(true);
+  const [brandsOpen, setBrandsOpen] = useState(true);
   const { t } = useLanguage();
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("drivex_shop_sidebar_collapsed_v1");
+      if (saved === "true") setCollapsed(true);
+    } catch {}
+  }, []);
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("drivex_shop_sidebar_collapsed_v1", String(next));
+      } catch {}
+      return next;
+    });
+  };
 
   const getCategoryCount = (cid: string) => {
     if (cid === "all") return products.length;
@@ -386,148 +415,295 @@ export const CategoryBrandCarousel: React.FC<CategoryBrandCarouselProps> = ({
 
   const hasActiveFilter = selectedCategory !== "all" || selectedBrand !== "all";
   const selectedCatObj = activeCategories.find((c) => c.id === selectedCategory);
-  const selectedCatLabel = selectedCatObj ? (selectedCatObj.id === "all" ? t("រថយន្តទាំងអស់", "All Vehicles") : selectedCatObj.name) : t("រថយន្តទាំងអស់", "All Vehicles");
+  const selectedCatLabel = selectedCatObj
+    ? selectedCatObj.id === "all"
+      ? t("រថយន្តទាំងអស់", "All Vehicles")
+      : selectedCatObj.name
+    : t("រថយន្តទាំងអស់", "All Vehicles");
   const selectedBrandLabel = selectedBrand === "all" ? t("ម៉ាកទាំងអស់", "All Brands") : selectedBrand;
 
   return (
-    <div className={`w-full space-y-4 ${className}`}>
+    <div className={`w-full lg:h-full ${className}`}>
       {/* Mobile Accordion Toggle */}
       <button
         type="button"
         onClick={() => setMobileOpen((v) => !v)}
-        className="lg:hidden w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3 flex items-center justify-between text-xs font-bold text-slate-800 dark:text-white shadow-2xs cursor-pointer"
+        className="lg:hidden w-full bg-gradient-to-r from-[#1A1A1A] to-[#000000] border border-[#333333] rounded-xl px-4 py-3 flex items-center justify-between text-xs font-bold text-[#F9F9F9] shadow-lg cursor-pointer mb-3"
       >
-        <span className="flex items-center gap-2">
-          <SlidersHorizontal className="w-4 h-4 text-amber-500" />
+        <span className="flex items-center gap-2.5">
+          <span className="w-6 h-6 rounded-lg bg-[#E85002] text-[#F9F9F9] flex items-center justify-center">
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+          </span>
           <span>
             {selectedCatLabel} • {selectedBrandLabel}
           </span>
         </span>
         <ChevronDown
-          className={`w-4 h-4 text-slate-400 transition-transform ${mobileOpen ? "rotate-180" : ""}`}
+          className={`w-4 h-4 text-[#A7A7A7] transition-transform ${mobileOpen ? "rotate-180" : ""}`}
         />
       </button>
 
-      {/* Filter Cards Wrapper (Always visible on Desktop, collapsible on Mobile) */}
-      <div className={`${mobileOpen ? "block" : "hidden"} lg:block space-y-3`}>
-        {/* ══════════════════════════════════════════════════
-            CARD 1: CATEGORIES LIST (Exact Clean Menu Style)
-        ══════════════════════════════════════════════════ */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-2 shadow-2xs">
-          <div className="flex items-center justify-between px-3 pt-1 pb-1.5">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
-              {t("ប្រភេទរថយន្ត", "Categories")}
-            </span>
-            {hasActiveFilter && (
-              <button
-                type="button"
-                onClick={() => {
-                  onSelectCategory("all");
-                  onSelectBrand("all");
-                }}
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
-              >
-                <RotateCcw className="w-3 h-3" />
-                <span>{t("កំណត់ឡើងវិញ", "Reset")}</span>
-              </button>
+      {/* Matte Obsidian Docked Sidebar (Full-Height on Desktop: Expanded <-> Collapsed Rail) */}
+      <div
+        className={`${
+          mobileOpen ? "flex flex-col" : "hidden"
+        } lg:flex lg:flex-col lg:h-full bg-gradient-to-b from-[#1A1A1A] via-[#0E0E0E] to-[#000000] text-[#F9F9F9] border border-[#333333] lg:border-y-0 lg:border-l-0 rounded-2xl lg:rounded-none shadow-[0_18px_45px_rgba(0,0,0,0.35)] transition-all duration-200 overflow-hidden ${
+          collapsed ? "lg:w-[64px]" : "w-full lg:w-[252px] xl:w-[264px]"
+        }`}
+      >
+        {/* Top Brand Header (Click logo to expand/collapse) */}
+        <div
+          className={`shrink-0 px-4 py-3.5 border-b border-[#333333] flex items-center ${
+            collapsed ? "justify-center px-2" : "justify-between gap-2"
+          }`}
+        >
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            title={collapsed ? t("ពង្រីកម៉ឺនុយ", "Expand Menu") : t("បង្រួមម៉ឺនុយ", "Collapse Menu")}
+            className="flex items-center gap-2.5 text-[#F9F9F9] hover:opacity-90 transition-opacity cursor-pointer"
+          >
+            {/* Minimalist geometric brand emblem */}
+            <svg viewBox="0 0 28 28" className="w-5 h-5 shrink-0" aria-hidden="true">
+              <path d="M5 14 L22 6 L20 22 Z" fill="#E85002" />
+              <path d="M5 14 L20 22 L15 23 Z" fill="#D9C3AB" />
+            </svg>
+            {!collapsed && (
+              <span className="text-[14px] font-bold tracking-tight text-[#F9F9F9]">
+                AutoCar
+              </span>
             )}
-          </div>
+          </button>
 
-          <div className="space-y-0.5">
-            {activeCategories.map((cat) => {
-              const isSelected = selectedCategory.toLowerCase() === cat.id.toLowerCase();
-              const count = getCategoryCount(cat.id);
+          {!collapsed && (
+            <button
+              type="button"
+              onClick={toggleCollapsed}
+              title={t("បង្រួមម៉ឺនុយ", "Collapse")}
+              className="hidden lg:inline-flex p-1 rounded-lg text-[#A7A7A7] hover:text-[#F9F9F9] hover:bg-[#333333]/60 transition-colors cursor-pointer"
+            >
+              <PanelLeftClose className="w-4 h-4" />
+            </button>
+          )}
+        </div>
 
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => {
-                    onSelectCategory(cat.id);
-                    setMobileOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[13px] transition-colors cursor-pointer select-none ${
-                    isSelected
-                      ? "bg-slate-100 dark:bg-slate-800 text-slate-950 dark:text-white font-extrabold"
-                      : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 font-semibold"
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5 min-w-0">
-                    <span
-                      className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-colors ${
-                        isSelected
-                          ? "bg-amber-400 text-slate-950"
-                          : "bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 text-slate-900 dark:text-slate-100"
-                      }`}
-                    >
-                      <CategoryLogo id={cat.id} className="w-4.5 h-4.5" />
-                    </span>
-                    <span className="truncate">{cat.name}</span>
-                  </span>
+        {/* Scrollable Middle Filter Area (Fills full screen height cleanly) */}
+        <div className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto sidebar-scroll">
+          {/* Section 1: Categories */}
+          <div className="py-2">
+          {!collapsed && (
+            <button
+              type="button"
+              onClick={() => setCatOpen((v) => !v)}
+              className="w-full px-4 py-2 flex items-center justify-between text-[12px] font-semibold text-[#D9C3AB] hover:text-[#F9F9F9] transition-colors cursor-pointer"
+            >
+              <span className="flex items-center gap-2.5">
+                <Layers className="w-4 h-4 text-[#A7A7A7]" />
+                <span>{t("ប្រភេទរថយន្ត", "Categories")}</span>
+              </span>
+              <ChevronUp
+                className={`w-3.5 h-3.5 text-[#A7A7A7] transition-transform duration-200 ${
+                  catOpen ? "" : "rotate-180"
+                }`}
+              />
+            </button>
+          )}
 
-                  <span
-                    className={`text-xs font-semibold tabular-nums ml-2 ${
-                      isSelected ? "text-slate-900 dark:text-amber-400 font-bold" : "text-slate-400"
+          {(collapsed || catOpen) && (
+            <div className="space-y-0.5">
+              {activeCategories.map((cat) => {
+                const isSelected = selectedCategory.toLowerCase() === cat.id.toLowerCase();
+                const count = getCategoryCount(cat.id);
+                const label = cat.id === "all" ? t("រថយន្តទាំងអស់", "All Vehicles") : cat.name;
+
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    title={`${label} (${count})`}
+                    onClick={() => {
+                      onSelectCategory(cat.id);
+                      setMobileOpen(false);
+                    }}
+                    className={`w-full flex items-center ${
+                      collapsed ? "justify-center px-0 py-2.5" : "justify-between pl-4 pr-4 py-2"
+                    } text-[13px] transition-all cursor-pointer select-none border-l-[3px] ${
+                      isSelected
+                        ? "bg-[#E85002]/15 border-[#E85002] text-[#F9F9F9] font-semibold"
+                        : "border-transparent text-[#A7A7A7] hover:text-[#F9F9F9] hover:bg-[#333333]/50 font-normal"
                     }`}
                   >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
+                    <span className={`flex items-center ${collapsed ? "justify-center" : "gap-3 min-w-0"}`}>
+                      <span
+                        className={`w-5 h-5 flex items-center justify-center shrink-0 transition-colors ${
+                          isSelected ? "text-[#F16001]" : "text-[#A7A7A7]"
+                        }`}
+                      >
+                        <CategoryLogo id={cat.id} className="w-4.5 h-4.5" />
+                      </span>
+                      {!collapsed && <span className="truncate">{label}</span>}
+                    </span>
+
+                    {!collapsed && (
+                      <span
+                        className={`text-[11px] tabular-nums ml-2 ${
+                          isSelected ? "text-[#D9C3AB] font-semibold" : "text-[#646464]"
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Hairline Separator */}
+        <div className="border-t border-[#333333]" />
+
+        {/* Section 2: Brands */}
+        <div className="py-2">
+          {!collapsed && (
+            <button
+              type="button"
+              onClick={() => setBrandsOpen((v) => !v)}
+              className="w-full px-4 py-2 flex items-center justify-between text-[12px] font-semibold text-[#D9C3AB] hover:text-[#F9F9F9] transition-colors cursor-pointer"
+            >
+              <span className="flex items-center gap-2.5">
+                <Tag className="w-4 h-4 text-[#A7A7A7]" />
+                <span>{t("ម៉ាករថយន្ត", "Brands")}</span>
+              </span>
+              <ChevronUp
+                className={`w-3.5 h-3.5 text-[#A7A7A7] transition-transform duration-200 ${
+                  brandsOpen ? "" : "rotate-180"
+                }`}
+              />
+            </button>
+          )}
+
+          {(collapsed || brandsOpen) && (
+            <div className="space-y-0.5 max-h-[280px] lg:max-h-none overflow-y-auto lg:overflow-visible sidebar-scroll">
+              {(collapsed ? activeBrands.slice(0, 6) : activeBrands).map(({ brand, count }) => {
+                const isSelected = selectedBrand.toLowerCase() === brand.toLowerCase();
+                const label = brand === "all" ? t("ម៉ាកទាំងអស់", "All Brands") : brand;
+
+                return (
+                  <button
+                    key={brand}
+                    type="button"
+                    title={`${label} (${count})`}
+                    onClick={() => {
+                      onSelectBrand(brand);
+                      setMobileOpen(false);
+                    }}
+                    className={`w-full flex items-center ${
+                      collapsed ? "justify-center px-0 py-2" : "justify-between pl-4 pr-4 py-1.5"
+                    } text-[12.5px] transition-all cursor-pointer select-none border-l-[3px] ${
+                      isSelected
+                        ? "bg-[#E85002]/15 border-[#E85002] text-[#F9F9F9] font-semibold"
+                        : "border-transparent text-[#A7A7A7] hover:text-[#F9F9F9] hover:bg-[#333333]/50 font-normal"
+                    }`}
+                  >
+                    <span className={`flex items-center ${collapsed ? "justify-center" : "gap-3 min-w-0"}`}>
+                      <span className="w-5 h-5 rounded-full bg-[#F9F9F9] flex items-center justify-center shrink-0 shadow-xs">
+                        <CarBrandLogo brand={brand} className="w-3.5 h-3.5 object-contain" />
+                      </span>
+                      {!collapsed && <span className="truncate">{label}</span>}
+                    </span>
+
+                    {!collapsed && (
+                      <span
+                        className={`text-[11px] tabular-nums ml-2 ${
+                          isSelected ? "text-[#D9C3AB] font-semibold" : "text-[#646464]"
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           </div>
         </div>
 
-        {/* ══════════════════════════════════════════════════
-            CARD 2: BRANDS LIST (Exact Clean Menu Style)
-        ══════════════════════════════════════════════════ */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-2 shadow-2xs">
-          <div className="px-3 pt-1 pb-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
-            {t("ម៉ាករថយន្ត", "Brands")}
-          </div>
+        {/* Bottom Sticky Footer Group */}
+        <div className="mt-auto shrink-0">
+          {/* Hairline Separator */}
+          <div className="border-t border-[#333333]" />
 
-          <div className="space-y-0.5">
-            {activeBrands.map(({ brand, count }) => {
-              const isSelected = selectedBrand.toLowerCase() === brand.toLowerCase();
-              const label = brand === "all" ? t("ម៉ាកទាំងអស់", "All Brands") : brand;
+          {/* Bottom Utility Links */}
+          <div className="py-2 space-y-0.5">
+          <button
+            type="button"
+            disabled={!hasActiveFilter}
+            onClick={() => {
+              onSelectCategory("all");
+              onSelectBrand("all");
+              setMobileOpen(false);
+            }}
+            title={t("សម្អាតតម្រង", "Reset Filters")}
+            className={`w-full flex items-center ${
+              collapsed ? "justify-center px-0 py-2.5" : "gap-3 px-4 py-2"
+            } text-[12.5px] border-l-[3px] border-transparent transition-colors ${
+              hasActiveFilter
+                ? "text-[#F16001] hover:text-[#D9C3AB] hover:bg-[#333333]/50 cursor-pointer font-medium"
+                : "text-[#646464] cursor-default"
+            }`}
+          >
+            <RotateCcw className="w-4 h-4 shrink-0" />
+            {!collapsed && <span>{t("សម្អាតតម្រង", "Reset Filters")}</span>}
+          </button>
 
-              return (
-                <button
-                  key={brand}
-                  type="button"
-                  onClick={() => {
-                    onSelectBrand(brand);
-                    setMobileOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[13px] transition-colors cursor-pointer select-none ${
-                    isSelected
-                      ? "bg-slate-100 dark:bg-slate-800 text-slate-950 dark:text-white font-extrabold"
-                      : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 font-semibold"
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5 min-w-0">
-                    <span
-                      className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 border ${
-                        isSelected
-                          ? "bg-white border-amber-400 ring-2 ring-amber-400/30"
-                          : "bg-white border-slate-200/90"
-                      }`}
-                    >
-                      <CarBrandLogo brand={brand} className="w-4.5 h-4.5 object-contain" />
-                    </span>
-                    <span className="truncate">{label}</span>
-                  </span>
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            title={collapsed ? t("ពង្រីករបារ", "Expand Menu") : t("បង្រួមរបារ", "Compact Rail")}
+            className={`hidden lg:flex w-full items-center ${
+              collapsed ? "justify-center px-0 py-2.5" : "gap-3 px-4 py-2"
+            } text-[12.5px] border-l-[3px] border-transparent text-[#A7A7A7] hover:text-[#F9F9F9] hover:bg-[#333333]/50 transition-colors cursor-pointer`}
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="w-4 h-4 shrink-0" />
+            ) : (
+              <PanelLeftClose className="w-4 h-4 shrink-0" />
+            )}
+            {!collapsed && (
+              <span>{collapsed ? t("ពង្រីករបារ", "Expand") : t("បង្រួមរបារ", "Compact View")}</span>
+            )}
+          </button>
+        </div>
 
-                  <span
-                    className={`text-xs font-semibold tabular-nums ml-2 ${
-                      isSelected ? "text-slate-900 dark:text-amber-400 font-bold" : "text-slate-400"
-                    }`}
-                  >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
+        {/* Bottom Footer Strip */}
+        <div
+          className={`border-t border-[#333333] px-3 py-3 flex items-center ${
+            collapsed ? "justify-center" : "justify-between gap-2.5"
+          } bg-[#000000]/40`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              onClick={collapsed ? toggleCollapsed : undefined}
+              title={collapsed ? t("ពង្រីករបារ", "Expand Menu") : "AutoCar Showroom"}
+              className={`w-8 h-8 rounded-lg bg-[#E85002] text-[#F9F9F9] font-black text-[11px] flex items-center justify-center shrink-0 shadow-sm ${
+                collapsed ? "cursor-pointer hover:scale-105 transition-transform" : ""
+              }`}
+            >
+              AC
+            </span>
+            {!collapsed && (
+              <div className="min-w-0 leading-tight">
+                <div className="text-[12px] font-bold text-[#F9F9F9] truncate">
+                  {t("តាំងបង្ហាញរថយន្ត", "AutoCar Desk")}
+                </div>
+                <div className="text-[10.5px] text-[#A7A7A7] truncate">
+                  {products.length} {t("គ្រឿងក្នុងស្តុក", "models ready")}
+                </div>
+              </div>
+            )}
+            </div>
           </div>
         </div>
       </div>

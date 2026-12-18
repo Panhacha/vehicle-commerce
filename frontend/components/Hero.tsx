@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect } from "react";
-import { Search } from "lucide-react";
+import { Search, Car, MapPin, DollarSign, Layers } from "lucide-react";
 import { Branch, Product } from "./types";
 import { useLanguage } from "./LanguageContext";
 
@@ -82,68 +82,46 @@ export const Hero: React.FC<HeroProps> = ({
     }
   };
 
-  const handleTabChange = (tab: "all" | "new" | "ev") => {
-    setConditionTab(tab);
-    triggerFilter(tab, false);
-  };
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     triggerFilter(conditionTab, true);
   };
 
   return (
-    <section className="relative bg-[#0b101b] text-white overflow-hidden -mt-18 sm:-mt-20 pt-24 sm:pt-28 pb-12 sm:pb-14 select-none">
-      {/* Scenic Dark Automotive Background */}
-      <div className="absolute inset-0 z-0">
-        <img
-          src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&q=85&w=2000"
-          alt="Vehicle Showroom Lineup"
-          className="w-full h-full object-cover object-center opacity-35 brightness-90"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#070b14]/85 via-[#0b101b]/70 to-[#0b101b]/95" />
-      </div>
+    <section className="relative bg-gradient-to-b from-[#F1F1F1] via-[#F9F9F9] to-white dark:from-[#000000] dark:via-[#121212] dark:to-[#000000] pt-10 sm:pt-14 pb-12 sm:pb-16 select-none overflow-hidden">
+      {/* Soft Warm Studio Glow */}
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-[radial-gradient(ellipse_at_top,rgba(217,195,171,0.22),transparent_68%)]"
+        aria-hidden="true"
+      />
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10">
-        {/* Highlight Stat Headline + Curved Arrow */}
-        <div className="relative max-w-xl mb-8 sm:mb-10">
-          <div className="text-4xl sm:text-5xl lg:text-6xl font-black text-amber-400 tracking-tight leading-none">
-            {totalCount}+
-          </div>
-          <div className="text-xl sm:text-2xl font-bold text-white mt-1.5 tracking-tight">
-            {t("រថយន្តមានក្នុងស្តុក", "Vehicles Available")}
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Centered Headline Block */}
+        <div className="text-center max-w-3xl mx-auto space-y-3">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#D9C3AB]/25 dark:bg-[#333333]/60 border border-[#D9C3AB]/70 dark:border-[#646464]/50 text-[11px] font-extrabold text-[#333333] dark:text-[#D9C3AB] tracking-wide uppercase">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#E85002]" />
+            <span>{t(`ស្តុករថយន្តជាង ${totalCount}+ គ្រឿង`, `${totalCount}+ Certified Vehicles in Stock`)}</span>
           </div>
 
-          {/* Subtle Decorative Curved Arrow pointing to Search Tabs */}
-          <svg
-            className="hidden sm:block absolute -left-8 top-9 w-10 h-16 text-white/75 pointer-events-none"
-            viewBox="0 0 44 72"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M22 4 C8 20, 6 44, 24 64"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-            <path
-              d="M17 61 L25 65 L27 56"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </div>
+          <h1 className="text-3xl sm:text-5xl lg:text-[52px] font-black text-[#000000] dark:text-[#F9F9F9] tracking-tight leading-[1.12]">
+            {t("ស្វែងរករថយន្តក្នុងក្តីស្រមៃ", "Find Your Perfect Car")}{" "}
+            <span className="text-[#E85002] block sm:inline">
+              {t("សម្រាប់ការធ្វើដំណើរថ្មី", "For Every Journey")}
+            </span>
+          </h1>
 
-        {/* Tabbed Dark Search Dock */}
-        <div id="hero-booking" className="scroll-mt-24">
-          {/* Condition Tabs */}
-          <div className="flex items-end gap-1">
+          <p className="text-xs sm:text-sm text-[#646464] dark:text-[#A7A7A7] max-w-xl mx-auto leading-relaxed">
+            {t(
+              "ទិញ-លក់ បង់រំលស់ និងប្តូររថយន្តស្តង់ដារខ្ពស់នៅសាខាភ្នំពេញ សៀមរាប និងបាត់ដំបង ជាមួយការទូទាត់ Bakong KHQR ផ្លូវការ។",
+              "Buy, finance, or trade in certified vehicles across Phnom Penh, Siem Reap, and Battambang with verified Bakong KHQR checkout."
+            )}
+          </p>
+
+          {/* Compact Condition Selector Pills */}
+          <div className="flex items-center justify-center gap-2 pt-1">
             {[
-              { id: "all", label: t("គ្រប់លក្ខខណ្ឌ", "All condition") },
-              { id: "new", label: t("រថយន្តថ្មី", "New Cars") },
+              { id: "all", label: t("រថយន្តទាំងអស់", "All Vehicles") },
+              { id: "new", label: t("រថយន្តថ្មី", "Brand New") },
               { id: "ev", label: t("អគ្គិសនី & Hybrid", "Electric & Hybrid") },
             ].map((tab) => {
               const active = conditionTab === tab.id;
@@ -151,11 +129,15 @@ export const Hero: React.FC<HeroProps> = ({
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => handleTabChange(tab.id as "all" | "new" | "ev")}
-                  className={`px-4 sm:px-6 py-2.5 text-xs sm:text-sm font-bold rounded-t-md transition-colors cursor-pointer ${
+                  onClick={() => {
+                    const next = tab.id as "all" | "new" | "ev";
+                    setConditionTab(next);
+                    triggerFilter(next, false);
+                  }}
+                  className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer border ${
                     active
-                      ? "bg-[#090d16] text-white border-t-2 border-amber-400"
-                      : "bg-black/45 text-slate-300 hover:text-white hover:bg-black/65"
+                      ? "bg-[#000000] text-[#F9F9F9] border-[#000000] dark:bg-[#E85002] dark:border-[#E85002] shadow-xs"
+                      : "bg-white dark:bg-[#1A1A1A] text-[#333333] dark:text-[#A7A7A7] border-[#A7A7A7]/40 dark:border-[#333333] hover:border-[#E85002] hover:text-[#E85002]"
                   }`}
                 >
                   {tab.label}
@@ -163,82 +145,104 @@ export const Hero: React.FC<HeroProps> = ({
               );
             })}
           </div>
+        </div>
 
-          {/* Search Inputs Row */}
+        {/* Seamless 3-Car Studio Lineup Banner */}
+        <div className="relative mt-4 sm:mt-6 max-w-5xl mx-auto">
+          <div className="relative overflow-hidden rounded-3xl">
+            <img
+              src="/hero-lineup-banner.jpg"
+              alt="AutoCar DriveX Studio Vehicle Lineup"
+              className="w-full h-auto max-h-[250px] sm:max-h-[350px] lg:max-h-[400px] object-cover object-[center_64%] mx-auto select-none [mask-image:linear-gradient(to_bottom,transparent_0%,black_16%,black_95%,transparent_100%)]"
+            />
+          </div>
+
+          {/* Floating Clean Studio Search Pill Bar */}
           <form
+            id="hero-booking"
             onSubmit={handleSubmit}
-            className="bg-[#090d16] p-4 sm:p-5 rounded-b-lg rounded-tr-lg border border-white/10 shadow-2xl"
+            className="scroll-mt-24 relative z-20 -mt-5 sm:-mt-8 bg-white dark:bg-[#141414] rounded-2xl lg:rounded-full p-2.5 sm:p-3 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.16)] border border-[#A7A7A7]/35 dark:border-[#333333]"
           >
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-              {/* 1. Choose Make */}
-              <div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 items-center gap-2 lg:gap-0 lg:divide-x divide-[#A7A7A7]/30 dark:divide-[#333333]">
+              {/* 1. Make */}
+              <div className="lg:col-span-3 flex items-center gap-2 px-3 py-1">
+                <Car className="w-4 h-4 text-[#E85002] shrink-0" />
                 <select
                   aria-label="Choose Make"
                   value={make}
                   onChange={(e) => setMake(e.target.value)}
-                  className="w-full h-11 px-3.5 rounded-sm bg-white text-slate-800 text-xs sm:text-sm font-semibold border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer"
+                  className="w-full bg-transparent text-[#333333] dark:text-[#F9F9F9] text-xs sm:text-sm font-bold focus:outline-none cursor-pointer"
                 >
-                  <option value="all">{t("ជ្រើសរើសម៉ាក", "Choose Make")}</option>
+                  <option value="all" className="dark:bg-[#141414]">
+                    {t("ជ្រើសរើសម៉ាក", "All Brands")}
+                  </option>
                   {availableMakes.map((b) => (
-                    <option key={b} value={b}>
+                    <option key={b} value={b} className="dark:bg-[#141414]">
                       {b}
                     </option>
                   ))}
                 </select>
               </div>
 
-              {/* 2. Choose Type / Model */}
-              <div>
+              {/* 2. Body Type */}
+              <div className="lg:col-span-2 flex items-center gap-2 px-3 py-1">
+                <Layers className="w-4 h-4 text-[#E85002] shrink-0" />
                 <select
                   aria-label="Choose Type"
                   value={bodyType}
                   onChange={(e) => setBodyType(e.target.value)}
-                  className="w-full h-11 px-3.5 rounded-sm bg-white text-slate-800 text-xs sm:text-sm font-semibold border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer"
+                  className="w-full bg-transparent text-[#333333] dark:text-[#F9F9F9] text-xs sm:text-sm font-bold focus:outline-none cursor-pointer"
                 >
-                  <option value="all">{t("ជ្រើសរើសប្រភេទ", "Choose Type")}</option>
-                  <option value="suv">SUV &amp; Crossover</option>
-                  <option value="sedan">Sedan &amp; Sport</option>
-                  <option value="truck">Truck &amp; Pickup</option>
-                  <option value="minivan">Minivan &amp; Family</option>
+                  <option value="all" className="dark:bg-[#141414]">
+                    {t("ប្រភេទរថយន្ត", "Body Type")}
+                  </option>
+                  <option value="suv" className="dark:bg-[#141414]">SUV &amp; Crossover</option>
+                  <option value="sedan" className="dark:bg-[#141414]">Sedan &amp; Sport</option>
+                  <option value="truck" className="dark:bg-[#141414]">Truck &amp; Pickup</option>
+                  <option value="minivan" className="dark:bg-[#141414]">Minivan &amp; Family</option>
                 </select>
               </div>
 
               {/* 3. Max Price */}
-              <div>
+              <div className="lg:col-span-2 flex items-center gap-2 px-3 py-1">
+                <DollarSign className="w-4 h-4 text-[#E85002] shrink-0" />
                 <select
                   aria-label="Max Price"
                   value={maxPrice}
                   onChange={(e) => setMaxPrice(e.target.value)}
-                  className="w-full h-11 px-3.5 rounded-sm bg-white text-slate-800 text-xs sm:text-sm font-semibold border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer"
+                  className="w-full bg-transparent text-[#333333] dark:text-[#F9F9F9] text-xs sm:text-sm font-bold focus:outline-none cursor-pointer"
                 >
-                  <option value="all">{t("តម្លៃអតិបរមា", "Max Price")}</option>
-                  <option value="30000">{t("ក្រោម $30,000", "Under $30,000")}</option>
-                  <option value="45000">{t("ក្រោម $45,000", "Under $45,000")}</option>
-                  <option value="60000">{t("ក្រោម $60,000", "Under $60,000")}</option>
-                  <option value="85000">{t("ក្រោម $85,000", "Under $85,000")}</option>
-                  <option value="150000">{t("ក្រោម $150,000", "Under $150,000")}</option>
+                  <option value="all" className="dark:bg-[#141414]">
+                    {t("តម្លៃអតិបរមា", "Max Price")}
+                  </option>
+                  <option value="30000" className="dark:bg-[#141414]">{t("ក្រោម $30k", "Under $30,000")}</option>
+                  <option value="45000" className="dark:bg-[#141414]">{t("ក្រោម $45k", "Under $45,000")}</option>
+                  <option value="60000" className="dark:bg-[#141414]">{t("ក្រោម $60k", "Under $60,000")}</option>
+                  <option value="85000" className="dark:bg-[#141414]">{t("ក្រោម $85k", "Under $85,000")}</option>
+                  <option value="150000" className="dark:bg-[#141414]">{t("ក្រោម $150k", "Under $150,000")}</option>
                 </select>
               </div>
 
-              {/* 4. Model / Keyword */}
-              <div>
+              {/* 4. Keyword */}
+              <div className="lg:col-span-3 flex items-center gap-2 px-3 py-1">
+                <MapPin className="w-4 h-4 text-[#646464] shrink-0" />
                 <input
                   type="text"
                   value={keyword}
                   onChange={(e) => setKeyword(e.target.value)}
-                  placeholder={t("ម៉ូដែល ឬពាក្យគន្លឹះ...", "Model or keyword...")}
-                  className="w-full h-11 px-3.5 rounded-sm bg-white text-slate-800 placeholder:text-slate-400 text-xs sm:text-sm font-medium border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  placeholder={t("ស្វែងរកម៉ូដែលរថយន្ត...", "Search model or keyword...")}
+                  className="w-full bg-transparent text-[#333333] dark:text-[#F9F9F9] placeholder:text-[#A7A7A7] text-xs sm:text-sm font-semibold focus:outline-none"
                 />
               </div>
 
-              {/* 5. Yellow CTA Button */}
-              <div>
+              {/* 5. Brand Orange Gradient Search Button */}
+              <div className="lg:col-span-2 lg:pl-2">
                 <button
                   type="submit"
-                  className="w-full h-11 px-4 rounded-sm bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-sm"
+                  className="w-full h-11 px-5 rounded-xl lg:rounded-full bg-gradient-to-r from-[#E85002] to-[#C10801] hover:from-[#F16001] hover:to-[#C10801] text-[#F9F9F9] font-black text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md shadow-[#E85002]/25"
                 >
                   <Search className="w-4 h-4 stroke-[2.5]" />
-                  <span>{t("ស្វែងរកឡាន", "GO CARS")}</span>
+                  <span>{t("ស្វែងរក", "Search")}</span>
                 </button>
               </div>
             </div>

@@ -94,8 +94,12 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const saved = localStorage.getItem("vehiclehub_cart_v1");
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed && parsed.items) {
-          setCart(parsed);
+        if (parsed && Array.isArray(parsed.items)) {
+          setCart({
+            ...DEFAULT_EMPTY_CART,
+            ...parsed,
+            summary: recalculateSummary(parsed.items),
+          });
         }
       }
     } catch (e) {

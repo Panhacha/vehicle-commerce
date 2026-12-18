@@ -57,7 +57,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="antialiased selection:bg-amber-400 selection:text-slate-950" suppressHydrationWarning>
+      <body className="antialiased bg-[#F9F9F9] text-[#000000] selection:bg-[#E85002] selection:text-[#F9F9F9]" suppressHydrationWarning>
         <Providers>
           <Suspense fallback={null}>
             <GlobalHeader />

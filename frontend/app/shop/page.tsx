@@ -384,76 +384,12 @@ function ShopContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] dark:bg-[#090d16] text-slate-900 dark:text-slate-100 font-sans pb-24 transition-colors">
-
-      {/* 1. SEARCH & SORT TOOLBAR */}
-      <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-2xs py-4">
-        <div className="w-full px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-
-            {/* Search Input */}
-            <div className="relative w-full sm:max-w-md">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                placeholder={t("ស្វែងរកតាមឈ្មោះ ឬម៉ូឌែល...", "Search by model, brand or keyword...")}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm font-medium focus:ring-2 focus:ring-amber-400 focus:outline-hidden"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
-            {/* Sort Filter & Reset */}
-            <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
-
-              {/* Sort Filter */}
-              <div className="relative">
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as any)}
-                  className="appearance-none pl-3 pr-8 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer focus:ring-2 focus:ring-amber-400 focus:outline-hidden"
-                >
-                  <option value="featured">{t("ការពេញនិយម", "Featured")}</option>
-                  <option value="price-asc">{t("តម្លៃ៖ ទាបទៅខ្ពស់", "Price: Low to High")}</option>
-                  <option value="price-desc">{t("តម្លៃ៖ ខ្ពស់ទៅទាប", "Price: High to Low")}</option>
-                  <option value="year-desc">{t("ឆ្នាំផលិត៖ ថ្មីបំផុត", "Year: Newest")}</option>
-                </select>
-                <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-              </div>
-
-              {/* Reset button if filtered */}
-              {(selectedBodyType !== "all" || selectedBrand !== "all" || searchQuery) && (
-                <button
-                  type="button"
-                  onClick={handleResetFilters}
-                  className="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5 transition-colors cursor-pointer"
-                  title={t("សម្អាតតម្រងទាំងអស់", "Reset all filters")}
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span className="hidden md:inline">{t("សម្អាត", "Reset")}</span>
-                </button>
-              )}
-
-            </div>
-
-          </div>
-        </div>
-      </div>
-
-      {/* 2. SIDEBAR FILTERS + VEHICLES GRID */}
-      <main className="w-full px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
-        <div className="flex flex-col lg:flex-row items-start gap-6">
-          {/* Left Filter Sidebar: Categories & Brands (smooth hidden-scrollbar scroll) */}
-          <aside className="w-full lg:w-64 xl:w-72 shrink-0 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pb-6 sidebar-scroll">
+    <div className="min-h-screen bg-[#F9F9F9] dark:bg-[#000000] text-[#000000] dark:text-[#F9F9F9] font-sans transition-colors">
+      {/* FULL-SCREEN DOCKED SIDEBAR + RIGHT INVENTORY COLUMN */}
+      <main className="w-full px-4 pt-4 lg:p-0">
+        <div className="flex flex-col lg:flex-row items-stretch">
+          {/* Left Filter Sidebar: Full-Height Docked to Screen Edge (below sticky 80px Navbar) */}
+          <aside className="w-full lg:w-auto shrink-0 lg:sticky lg:top-20 lg:h-[calc(100vh-5rem)] z-30 mb-4 lg:mb-0">
             <CategoryBrandCarousel
               selectedCategory={selectedBodyType}
               onSelectCategory={(id) => setSelectedBodyType(id)}
@@ -464,9 +400,67 @@ function ShopContent() {
           </aside>
 
           {/* Right Main Inventory Column */}
-          <div className="flex-1 min-w-0 w-full">
-            {/* Results Counter */}
-            <div className="flex items-center justify-between mb-5">
+          <div className="flex-1 min-w-0 w-full flex flex-col">
+            {/* 1. SEARCH & SORT TOOLBAR */}
+            <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-800 lg:border-x-0 lg:border-t-0 shadow-2xs py-3.5 px-4 sm:px-6 lg:px-8 rounded-2xl lg:rounded-none mb-5 lg:mb-0">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+                {/* Search Input */}
+                <div className="relative w-full sm:max-w-md">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    placeholder={t("ស្វែងរកតាមឈ្មោះ ឬម៉ូឌែល...", "Search by model, brand or keyword...")}
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm font-medium focus:ring-2 focus:ring-amber-400 focus:outline-hidden"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Sort Filter & Reset */}
+                <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+                  {/* Sort Filter */}
+                  <div className="relative">
+                    <select
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value as any)}
+                      className="appearance-none pl-3 pr-8 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer focus:ring-2 focus:ring-amber-400 focus:outline-hidden"
+                    >
+                      <option value="featured">{t("ការពេញនិយម", "Featured")}</option>
+                      <option value="price-asc">{t("តម្លៃ៖ ទាបទៅខ្ពស់", "Price: Low to High")}</option>
+                      <option value="price-desc">{t("តម្លៃ៖ ខ្ពស់ទៅទាប", "Price: High to Low")}</option>
+                      <option value="year-desc">{t("ឆ្នាំផលិត៖ ថ្មីបំផុត", "Year: Newest")}</option>
+                    </select>
+                    <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                  </div>
+
+                  {/* Reset button if filtered */}
+                  {(selectedBodyType !== "all" || selectedBrand !== "all" || searchQuery) && (
+                    <button
+                      type="button"
+                      onClick={handleResetFilters}
+                      className="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5 transition-colors cursor-pointer"
+                      title={t("សម្អាតតម្រងទាំងអស់", "Reset all filters")}
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span className="hidden md:inline">{t("សម្អាត", "Reset")}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:px-8 lg:pt-6 pb-20">
+              {/* Results Counter */}
+              <div className="flex items-center justify-between mb-5">
               <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
                 {t("រថយន្តក្នុងស្តុក៖", "Vehicles in Stock:")}{" "}
                 <strong className="text-slate-900 dark:text-white font-mono text-sm">
@@ -495,7 +489,7 @@ function ShopContent() {
                 <button
                   type="button"
                   onClick={handleResetFilters}
-                  className="mt-4 px-5 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs hover:bg-amber-500 transition-colors cursor-pointer"
+                  className="mt-4 px-5 py-2.5 rounded-xl bg-[#E85002] text-[#F9F9F9] font-bold text-xs hover:bg-[#C10801] transition-colors cursor-pointer"
                 >
                   {t("សម្អាតតម្រង", "Clear Filters")}
                 </button>
@@ -654,7 +648,7 @@ function ShopContent() {
                       <button
                         type="button"
                         onClick={() => handleBookCar(car.id, car.name)}
-                        className="flex-1 h-10 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                        className="flex-1 h-10 px-4 rounded-xl bg-[#E85002] hover:bg-[#C10801] text-[#F9F9F9] font-black text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs"
                       >
                         <span>{isPartOrBike ? t("ទិញភ្លាមៗ", "Buy Now") : t("កក់ឡាននេះ", "Book Vehicle")}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -665,6 +659,7 @@ function ShopContent() {
               </div>
             );
           })}
+            </div>
             </div>
           </div>
         </div>
