@@ -1,12 +1,40 @@
-const s = require('@tailwindcss/node');
 const fs = require('fs');
 const path = require('path');
-const A = require('@tailwindcss/oxide');
+
+function resolveTailwindPkg(pkgName, rootDir) {
+  const searchPaths = [rootDir];
+  for (const anchor of ['tailwindcss/package.json', '@tailwindcss/turbopack/package.json']) {
+    try {
+      const resolvedAnchor = require.resolve(anchor, { paths: [rootDir] });
+      const realAnchorDir = fs.realpathSync(path.dirname(resolvedAnchor));
+      searchPaths.push(
+        path.resolve(realAnchorDir, '..'),
+        path.resolve(realAnchorDir, '..', '..'),
+        path.resolve(path.dirname(resolvedAnchor), '..')
+      );
+    } catch {}
+  }
+  const resolved = require.resolve(pkgName, { paths: searchPaths });
+  return require(resolved);
+}
 
 async function buildCss() {
   const rootDir = path.resolve(__dirname, '..');
   const cssPath = path.join(rootDir, 'app', 'globals.css');
   const outPath = path.join(rootDir, 'app', 'tailwind.css');
+
+  let s, A;
+  try {
+    s = resolveTailwindPkg('@tailwindcss/node', rootDir);
+    A = resolveTailwindPkg('@tailwindcss/oxide', rootDir);
+  } catch (err) {
+    if (fs.existsSync(outPath)) {
+      const sizeKb = Math.round(fs.statSync(outPath).size / 1024);
+      console.log(`[Tailwind Builder] Using pre-built ${path.basename(outPath)} (${sizeKb} KB)`);
+      return;
+    }
+    throw err;
+  }
 
   const css = fs.readFileSync(cssPath, 'utf8');
   const compiler = await s.compile(css, {
