@@ -62,8 +62,8 @@ func (s *Service) RegisterCustomer(req *domain.CustomerRegisterRequest) (*domain
 	if strings.TrimSpace(req.Phone) == "" {
 		return nil, fmt.Errorf("សូមបញ្ចូលលេខទូរស័ព្ទ (Phone number is required)")
 	}
-	if len(req.Password) < 4 {
-		return nil, fmt.Errorf("លេខសម្ងាត់ត្រូវមានយ៉ាងហោចណាស់ ៤ តួអក្សរ (Password must be at least 4 characters)")
+	if len(req.Password) < 6 {
+		return nil, fmt.Errorf("លេខសម្ងាត់ត្រូវមានយ៉ាងហោចណាស់ ៦ តួអក្សរ (Password must be at least 6 characters)")
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
@@ -453,4 +453,95 @@ func (s *Service) ResendNotification(id string) error {
 
 func (s *Service) ClearNotificationLogs() error {
 	return s.repo.ClearNotificationLogs()
+}
+
+// 6. Customer Profile & Self-Service Portal
+func (s *Service) GetCustomerProfile(userID string) (*domain.CustomerProfileResponse, error) {
+	return s.repo.GetCustomerProfile(userID)
+}
+
+func (s *Service) UpdateCustomerProfile(userID string, req *domain.UpdateCustomerProfileRequest) (*domain.CustomerProfileResponse, error) {
+	return s.repo.UpdateCustomerProfile(userID, req)
+}
+
+func (s *Service) ChangeCustomerPassword(userID string, req *domain.ChangeCustomerPasswordRequest) error {
+	user, err := s.repo.GetUserByID(userID)
+	if err != nil {
+		return err
+	}
+	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.CurrentPassword)); err != nil {
+		return fmt.Errorf("លេខសម្ងាត់ចាស់មិនត្រឹមត្រូវទេ (Current password is incorrect)")
+	}
+	if len(req.NewPassword) < 4 {
+		return fmt.Errorf("លេខសម្ងាត់ថ្មីត្រូវមានយ៉ាងហោចណាស់ ៤ តួអក្សរ")
+	}
+	newHash, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	return s.repo.UpdateUserPassword(userID, string(newHash))
+}
+
+func (s *Service) GetCustomerOrders(userID string) ([]domain.Order, error) {
+	return s.repo.GetCustomerOrders(userID)
+}
+
+func (s *Service) GetCustomerInstallments(userID string) ([]domain.InstallmentApplication, error) {
+	return s.repo.GetCustomerInstallments(userID)
+}
+
+func (s *Service) GetCustomerTradeIns(userID string) ([]domain.TradeInRequest, error) {
+	return s.repo.GetCustomerTradeIns(userID)
+}
+
+func (s *Service) RecordCustomerLoginAudit(userID, action, ip, userAgent string) {
+	s.repo.RecordAuthAuditLog(userID, action, ip, userAgent)
+}
+
+func (s *Service) GetAdminCustomers() ([]domain.AdminCustomerSummary, error) {
+	return s.repo.GetAdminCustomers()
+}
+
+func (s *Service) GetAdminCustomerActivity(userID string) (*domain.AdminCustomerActivityResponse, error) {
+	return s.repo.GetAdminCustomerActivity(userID)
+}
+
+func (s *Service) UpdateCustomerStatus(userID, status, actorID string) error {
+	return s.repo.UpdateCustomerStatus(userID, status, actorID)
+}
+
+func (s *Service) AdminResetCustomerPassword(userID, newPassword, actorID string) error {
+	if len(strings.TrimSpace(newPassword)) < 6 {
+		return fmt.Errorf("password must be at least 6 characters")
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	return s.repo.AdminResetCustomerPassword(userID, string(hash), actorID)
+}
+
+func (s *Service) DeleteAdminCustomer(userID, actorID string) error {
+	return s.repo.DeleteAdminCustomer(userID, actorID)
+}
+
+// 7. Admin 100% Product Control & Sales Analytics
+func (s *Service) GetAdminProductsMetrics(branchID string) ([]domain.AdminProductMetric, error) {
+	return s.repo.GetAdminProductsMetrics(branchID)
+}
+
+func (s *Service) CreateAdminProduct(req *domain.AdminUpsertProductRequest, actorID string) (*domain.Product, error) {
+	return s.repo.CreateAdminProduct(req, actorID)
+}
+
+func (s *Service) UpdateAdminProduct(id string, req *domain.AdminUpsertProductRequest, actorID string) error {
+	return s.repo.UpdateAdminProduct(id, req, actorID)
+}
+
+func (s *Service) ToggleAdminProductStatus(id string, isActive bool, actorID string) error {
+	return s.repo.ToggleAdminProductStatus(id, isActive, actorID)
+}
+
+func (s *Service) DeleteAdminProduct(id, actorID string) error {
+	return s.repo.DeleteAdminProduct(id, actorID)
 }

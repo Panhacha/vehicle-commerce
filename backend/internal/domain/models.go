@@ -340,3 +340,111 @@ type CreateVehicleItemRequest struct {
 	CostPrice    float64 `json:"cost_price" binding:"min=0"`
 	SellingPrice float64 `json:"selling_price" binding:"required,gt=0"`
 }
+
+type CustomerProfileResponse struct {
+	ID                string    `json:"id"`
+	Username          string    `json:"username"`
+	Email             string    `json:"email"`
+	FullName          string    `json:"full_name"`
+	Phone             string    `json:"phone"`
+	Role              UserRole  `json:"role"`
+	Status            string    `json:"status"`
+	Address           string    `json:"address"`
+	NationalID        string    `json:"national_id"`
+	PreferredBranchID string    `json:"preferred_branch_id"`
+	TelegramID        string    `json:"telegram_id"`
+	CreatedAt         time.Time `json:"created_at"`
+}
+
+type UpdateCustomerProfileRequest struct {
+	FullName          string `json:"full_name" binding:"required"`
+	Phone             string `json:"phone" binding:"required"`
+	Email             string `json:"email"`
+	Address           string `json:"address"`
+	NationalID        string `json:"national_id"`
+	PreferredBranchID string `json:"preferred_branch_id"`
+}
+
+type ChangeCustomerPasswordRequest struct {
+	CurrentPassword string `json:"current_password" binding:"required"`
+	NewPassword     string `json:"new_password" binding:"required"`
+}
+
+type AdminCustomerSummary struct {
+	ID                  string     `json:"id"`
+	Username            string     `json:"username"`
+	Email               string     `json:"email"`
+	FullName            string     `json:"full_name"`
+	Phone               string     `json:"phone"`
+	Status              string     `json:"status"`
+	Address             string     `json:"address"`
+	NationalID          string     `json:"national_id"`
+	PreferredBranchID   string     `json:"preferred_branch_id"`
+	PreferredBranchName string     `json:"preferred_branch_name"`
+	TotalOrders         int        `json:"total_orders"`
+	TotalSpent          float64    `json:"total_spent"`
+	InstallmentCount    int        `json:"installment_count"`
+	TradeInCount        int        `json:"trade_in_count"`
+	LastOrderAt         *time.Time `json:"last_order_at,omitempty"`
+	LastLoginAt         *time.Time `json:"last_login_at,omitempty"`
+	CreatedAt           time.Time  `json:"created_at"`
+}
+
+type CustomerAuditEntry struct {
+	ID         string          `json:"id"`
+	Action     string          `json:"action"`
+	EntityName string          `json:"entity_name"`
+	EntityID   string          `json:"entity_id"`
+	Changes    json.RawMessage `json:"changes,omitempty"`
+	IPAddress  string          `json:"ip_address,omitempty"`
+	UserAgent  string          `json:"user_agent,omitempty"`
+	CreatedAt  time.Time       `json:"created_at"`
+}
+
+type AdminCustomerActivityResponse struct {
+	Profile      AdminCustomerSummary     `json:"profile"`
+	Orders       []Order                  `json:"orders"`
+	Installments []InstallmentApplication `json:"installments"`
+	TradeIns     []TradeInRequest         `json:"trade_ins"`
+	Logs         []CustomerAuditEntry     `json:"logs"`
+}
+
+type AdminProductMetric struct {
+	ID             string          `json:"id"`
+	CategoryID     string          `json:"category_id"`
+	CategoryName   string          `json:"category_name"`
+	CategoryType   string          `json:"category_type"`
+	SKU            string          `json:"sku"`
+	Name           string          `json:"name"`
+	Brand          string          `json:"brand"`
+	Model          string          `json:"model"`
+	Year           int             `json:"year"`
+	BasePrice      float64         `json:"base_price"`
+	Condition      string          `json:"condition"`
+	Description    string          `json:"description"`
+	Images         json.RawMessage `json:"images"`
+	Specs          json.RawMessage `json:"specs"`
+	IsActive       bool            `json:"is_active"`
+	TotalStock     int             `json:"total_stock"`
+	AvailableStock int             `json:"available_stock"`
+	ReservedStock  int             `json:"reserved_stock"`
+	TotalSold      int             `json:"total_sold"`
+	TotalRevenue   float64         `json:"total_revenue"`
+	LastSoldAt     *time.Time      `json:"last_sold_at,omitempty"`
+	CreatedAt      time.Time       `json:"created_at"`
+}
+
+type AdminUpsertProductRequest struct {
+	CategoryID  string                 `json:"category_id" binding:"required"`
+	SKU         string                 `json:"sku" binding:"required"`
+	Name        string                 `json:"name" binding:"required"`
+	Brand       string                 `json:"brand" binding:"required"`
+	Model       string                 `json:"model" binding:"required"`
+	Year        int                    `json:"year"`
+	BasePrice   float64                `json:"base_price" binding:"required,gt=0"`
+	Condition   string                 `json:"condition"`
+	Description string                 `json:"description"`
+	Images      []string               `json:"images"`
+	Specs       map[string]interface{} `json:"specs"`
+	IsActive    *bool                  `json:"is_active"`
+}

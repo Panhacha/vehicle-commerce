@@ -29,6 +29,12 @@ import {
   ExternalLink
 } from "lucide-react";
 import { Product, Branch } from "./types";
+import { BakongKHQRCard } from "./BakongKHQRCard";
+
+const API_BASE =
+  process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/$/, "") ??
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
+  "http://localhost:8080/api/v1";
 
 interface OrderModalProps {
   isOpen: boolean;
@@ -61,6 +67,8 @@ export const OrderModal: React.FC<OrderModalProps> = ({
   const [notes, setNotes] = useState("");
   const [step, setStep] = useState<"DETAILS" | "PAYMENT_QR" | "SUCCESS">("DETAILS");
   const [orderNumber, setOrderNumber] = useState("");
+  const [createdOrderId, setCreatedOrderId] = useState("");
+  const [submittingOrder, setSubmittingOrder] = useState(false);
 
   useEffect(() => {
     if (customer) {
@@ -76,24 +84,54 @@ export const OrderModal: React.FC<OrderModalProps> = ({
   const remainingAmount = product.base_price - currentPayAmount;
   const selectedBranch = branches.find((b) => b.id === selectedBranchId) || branches[0];
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!isLoggedIn) {
       openAuthModal(undefined, `សូមចូលគណនី ឬចុះឈ្មោះជាមុនសិន ដើម្បីកក់រថយន្ត ${product.name}!`);
       return;
     }
-    const orderNo = `ORD-${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, "0")}${String(new Date().getDate()).padStart(2, "0")}-${Math.floor(10000 + Math.random() * 90000)}`;
+
+    setSubmittingOrder(true);
+    let backendOrderId = "";
+    let orderNo = `VH-${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, "0")}-${Math.floor(10000 + Math.random() * 90000)}`;
+
+    try {
+      const res = await fetch(`${API_BASE}/orders`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          branch_id: selectedBranchId,
+          customer_name: customerName.trim(),
+          customer_phone: customerPhone.trim(),
+          customer_email: customer?.email || "",
+          payment_method: paymentMethod === "bakong_khqr" ? "FULL_PAYMENT_KHQR" : "FULL_PAYMENT_CASH",
+          notes: `${bookingType === "DEPOSIT" ? "DEPOSIT RESERVATION ($1,000)" : "FULL PURCHASE"} | ${notes}`.trim(),
+          items: [{ product_id: product.id, quantity: 1 }],
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.data) {
+        backendOrderId = json.data.id || "";
+        orderNo = json.data.order_no || orderNo;
+      }
+    } catch {
+      // keep generated orderNo if offline
+    } finally {
+      setSubmittingOrder(false);
+    }
+
+    setCreatedOrderId(backendOrderId);
     setOrderNumber(orderNo);
 
     if (paymentMethod === "bakong_khqr") {
       setStep("PAYMENT_QR");
-    } else {
-      setStep("SUCCESS");
+      return;
     }
 
+    setStep("SUCCESS");
     onOrderCreated({
-      id: "ord-" + Date.now(),
+      id: backendOrderId || "ord-" + Date.now(),
       order_no: orderNo,
       branch_id: selectedBranchId,
       branch_name: selectedBranch?.name || "Phnom Penh Main Showroom (HQ)",
@@ -101,12 +139,12 @@ export const OrderModal: React.FC<OrderModalProps> = ({
       customer_phone: customerPhone,
       payment_method: paymentMethod,
       booking_type: bookingType,
-      paid_amount: currentPayAmount,
-      remaining_amount: remainingAmount,
+      paid_amount: 0,
+      remaining_amount: product.base_price,
       total_amount: product.base_price,
       notes: notes,
       status: "PROCESSING",
-      payment_status: paymentMethod === "bakong_khqr" ? "PAID" : "UNPAID",
+      payment_status: "UNPAID",
       created_at: new Date().toISOString(),
     });
   };
@@ -554,19 +592,18 @@ export const OrderModal: React.FC<OrderModalProps> = ({
         )}
 
         {/* ========================================================
-            STEP 2: BAKONG KHQR PAYMENT (Landscape Wide View)
+            STEP 2: REAL BAKONG KHQR PAYMENT (Landscape Wide View)
            ======================================================== */}
         {step === "PAYMENT_QR" && (
           <div className="p-6 sm:p-10 flex-1 flex flex-col items-center justify-center">
             <div className="w-full max-w-3xl bg-white dark:bg-slate-900 rounded-3xl border-2 border-slate-200 dark:border-slate-800 p-8 shadow-2xl grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-              
               {/* Left Side: Summary & Instructions */}
               <div className="space-y-5">
                 <div className="flex items-center gap-2">
                   <span className="px-3 py-1 rounded-md bg-red-600 text-white text-sm font-black tracking-wider">
                     KHQR
                   </span>
-                  <span className="text-sm font-bold text-slate-800 dark:text-slate-200">BAKONG SYSTEM</span>
+                  <span className="text-sm font-bold text-slate-800 dark:text-slate-200">BAKONG OFFICIAL API</span>
                 </div>
 
                 <div>
@@ -574,7 +611,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
                     ស្កេនទូទាត់ជាមួយ KHQR
                   </h4>
                   <p className="text-sm font-medium text-slate-600 dark:text-slate-400 mt-2 leading-relaxed">
-                    លោកអ្នកអាចស្កេនទូទាត់តាម App ធនាគារនានាក្នុងប្រទេសកម្ពុជា (ABA, ACLEDA, Canadia, Sathapana, Wing, Chip Mong...)។
+                    លោកអ្នកអាចស្កេនទូទាត់តាម App ធនាគារនានាក្នុងប្រទេសកម្ពុជា (ABA, ACLEDA, Canadia, Sathapana, Wing, Chip Mong...)។ ប្រព័ន្ធនឹងផ្ទៀងផ្ទាត់ស្វ័យប្រវត្តិក្រោយពេលអ្នកផ្ទេរប្រាក់រួចរាល់។
                   </p>
                 </div>
 
@@ -590,42 +627,41 @@ export const OrderModal: React.FC<OrderModalProps> = ({
                     Ref ID: {orderNumber}
                   </div>
                 </div>
-
-                <div className="flex items-center gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setStep("DETAILS")}
-                    className="px-5 py-3 rounded-xl border-2 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 text-sm font-bold flex items-center gap-2 transition-colors cursor-pointer"
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                    <span>កែប្រែ</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setStep("SUCCESS")}
-                    className="flex-1 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black flex items-center justify-center gap-2 shadow-lg transition-all cursor-pointer"
-                  >
-                    <Check className="w-5 h-5 stroke-[2.5]" />
-                    <span>បញ្ជាក់ការទូទាត់រួចរាល់ (Simulate Paid)</span>
-                  </button>
-                </div>
               </div>
 
-              {/* Right Side: Big Official Scannable KHQR Code */}
-              <div className="flex flex-col items-center justify-center p-6 rounded-2xl bg-slate-50 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700">
-                <div className="w-60 h-60 bg-white border-2 border-slate-300 rounded-2xl p-3 flex items-center justify-center relative shadow-lg">
-                  <QrCode className="w-52 h-52 text-slate-950" />
-                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div className="w-10 h-10 rounded-full bg-red-600 text-white flex items-center justify-center text-xs font-black border-2 border-white shadow-md">
-                      KH
-                    </div>
-                  </div>
-                </div>
-                <div className="text-xs text-slate-500 font-mono font-bold mt-3">
-                  Scan to Pay • Merchant: VEHICLEHUB
-                </div>
+              {/* Right Side: Live Real Bakong KHQR Card + NBC Verification */}
+              <div>
+                <BakongKHQRCard
+                  orderId={createdOrderId}
+                  orderNo={orderNumber}
+                  amount={currentPayAmount}
+                  currency="USD"
+                  mobileNumber={customerPhone}
+                  description={`${product.name} (${bookingType === "DEPOSIT" ? "Deposit" : "Full"})`}
+                  onBack={() => setStep("DETAILS")}
+                  onPaid={(tx) => {
+                    setStep("SUCCESS");
+                    onOrderCreated({
+                      id: createdOrderId || "ord-" + Date.now(),
+                      order_no: orderNumber,
+                      branch_id: selectedBranchId,
+                      branch_name: selectedBranch?.name || "Phnom Penh Main Showroom (HQ)",
+                      customer_name: customerName,
+                      customer_phone: customerPhone,
+                      payment_method: "bakong_khqr",
+                      booking_type: bookingType,
+                      paid_amount: currentPayAmount,
+                      remaining_amount: remainingAmount,
+                      total_amount: product.base_price,
+                      bakong_hash: tx?.hash || "",
+                      notes: notes,
+                      status: "CONFIRMED",
+                      payment_status: "PAID",
+                      created_at: new Date().toISOString(),
+                    });
+                  }}
+                />
               </div>
-
             </div>
           </div>
         )}

@@ -57,9 +57,9 @@ DATABASE_URL=postgresql://postgres:[YOUR-PASSWORD]@db.[YOUR-PROJECT-REF].supabas
 .\start.ps1
 ```
 
-### វិធីទី ៣៖ ប្រើ npm
+### វិធីទី ៣៖ ប្រើ pnpm / npm
 ```bash
-npm start
+pnpm dev   # ឬ npm run dev (នៅក្នុង folder frontend)
 ```
 
 ### 🛑 របៀបបិទ Services ទាំងអស់វិញ (One-Command Stop)

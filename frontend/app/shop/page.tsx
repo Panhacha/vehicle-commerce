@@ -22,7 +22,8 @@ import {
   ChevronDown,
   Loader2,
   ShoppingCart,
-  Plus
+  Plus,
+  Heart
 } from "lucide-react";
 import { MOCK_PRODUCTS, MOCK_CATEGORIES, MOCK_BRANCHES } from "@/components/mockData";
 import { Product, Branch } from "@/components/types";
@@ -31,22 +32,25 @@ import { LoanCalculatorModal } from "@/components/LoanCalculatorModal";
 import { TradeInModal } from "@/components/TradeInModal";
 import { CategoryBrandCarousel } from "@/components/CategoryBrandCarousel";
 import { useCustomerAuth } from "@/components/CustomerAuthContext";
+import { readStorage, writeStorage, useSavedVehicles } from "@/components/persistedState";
+import { ProductDetailModal } from "@/components/ProductDetailModal";
+import { useLanguage } from "@/components/LanguageContext";
 
 const API_BASE =
   process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/$/, "") ??
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
   "http://localhost:8080/api/v1";
 
-// Body Types & Categories (ភេទនៃឡាន & ប្រភេទផលិតផល)
+// Body Types & Categories
 const BODY_TYPE_FILTERS = [
-  { id: "all", label: "ទាំងអស់ (All Products)", icon: "🚗" },
-  { id: "suv", label: "SUV & Crossover", icon: "🚙" },
-  { id: "sedan", label: "Sedan & Sport", icon: "🏎️" },
-  { id: "truck", label: "Truck & Pickup", icon: "🛻" },
-  { id: "ev", label: "Electric & Hybrid", icon: "⚡" },
-  { id: "minivan", label: "Minivan & Family", icon: "🚐" },
-  { id: "ebike", label: "កង់អគ្គិសនី (E-Bikes)", icon: "🚲" },
-  { id: "parts", label: "គ្រឿងបន្លាស់ (Spare Parts)", icon: "🔧" },
+  { id: "all", label: "All Vehicles" },
+  { id: "suv", label: "SUV & Crossover" },
+  { id: "sedan", label: "Sedan & Sport" },
+  { id: "truck", label: "Truck & Pickup" },
+  { id: "ev", label: "Electric & Hybrid" },
+  { id: "minivan", label: "Minivan" },
+  { id: "ebike", label: "E-Bikes" },
+  { id: "parts", label: "Spare Parts" },
 ];
 
 function ShopContent() {
@@ -54,6 +58,8 @@ function ShopContent() {
   const searchParams = useSearchParams();
   const { addItem, cart, totalItemCount } = useCart();
   const { isLoggedIn, openAuthModal } = useCustomerAuth();
+  const { isSaved, toggleSave } = useSavedVehicles();
+  const { t } = useLanguage();
 
   const handleBookCar = (carId: string, carName: string) => {
     if (!isLoggedIn) {
@@ -92,33 +98,75 @@ function ShopContent() {
     }, 2200);
   };
 
-  const initialCat = searchParams.get("category") || "all";
-  const initialBrand = searchParams.get("brand") || "all";
-  const [selectedBodyType, setSelectedBodyType] = useState<string>(initialCat);
-  const [selectedBrand, setSelectedBrand] = useState<string>(initialBrand);
-
-  useEffect(() => {
-    const cat = searchParams.get("category");
-    if (cat) setSelectedBodyType(cat);
-    const br = searchParams.get("brand");
-    if (br) setSelectedBrand(br);
-  }, [searchParams]);
+  const [selectedBodyType, setSelectedBodyType] = useState<string>("all");
+  const [selectedBrand, setSelectedBrand] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [sortBy, setSortBy] = useState<"featured" | "price-asc" | "price-desc" | "year-desc">("featured");
   const [selectedBranchId, setSelectedBranchId] = useState<string>(MOCK_BRANCHES[0]?.id || "");
+  const [filtersHydrated, setFiltersHydrated] = useState<boolean>(false);
+
+  // Restore saved filters on mount (URL params take priority when explicitly present)
+  useEffect(() => {
+    const saved = readStorage<{
+      category?: string;
+      brand?: string;
+      q?: string;
+      sortBy?: "featured" | "price-asc" | "price-desc" | "year-desc";
+    }>("drivex_shop_filters_v1", {});
+
+    const urlCat = searchParams.get("category");
+    const urlBrand = searchParams.get("brand");
+    const urlQ = searchParams.get("q");
+
+    setSelectedBodyType(urlCat || saved.category || "all");
+    setSelectedBrand(urlBrand || saved.brand || "all");
+    setSearchQuery(urlQ !== null ? urlQ : saved.q || "");
+    if (saved.sortBy) setSortBy(saved.sortBy);
+
+    const savedBranch = readStorage<string>("drivex_selected_branch_id", "");
+    if (savedBranch) setSelectedBranchId(savedBranch);
+
+    const cached = readStorage<Product[]>("drivex_products_cache_v1", []);
+    if (cached.length > 0) setProductsList(cached);
+
+    setFiltersHydrated(true);
+  }, [searchParams]);
+
+  // Persist Shop filters on every change after initial hydration
+  useEffect(() => {
+    if (!filtersHydrated) return;
+    writeStorage("drivex_shop_filters_v1", {
+      category: selectedBodyType,
+      brand: selectedBrand,
+      q: searchQuery,
+      sortBy,
+    });
+  }, [selectedBodyType, selectedBrand, searchQuery, sortBy, filtersHydrated]);
 
   // Live Database Products State
   const [productsList, setProductsList] = useState<Product[]>(MOCK_PRODUCTS);
   const [isLiveDbConnected, setIsLiveDbConnected] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
-  // Fetch Live Products from Supabase DB via Go Backend API
+    // Fetch Live Products from Supabase DB via Go Backend API
+    // Use stale-while-revalidate: show cached first, then update silently
   useEffect(() => {
+    // Load from localStorage cache immediately (instant render)
+    const cached = readStorage<Product[]>("drivex_products_cache_v1", []);
+    if (cached.length > 0) {
+      setProductsList(cached);
+      setIsLiveDbConnected(true);
+    }
+
     let isMounted = true;
     async function loadLiveProducts() {
       try {
-        setIsLoading(true);
-        const res = await fetch(`${API_BASE}/products`);
+        if (!cached.length) setIsLoading(true);
+        const res = await fetch(`${API_BASE}/products`, {
+          // tell browser to serve stale cache while revalidating in background
+          cache: "default",
+          next: { revalidate: 60 },
+        } as RequestInit);
         if (res.ok) {
           const json = await res.json();
           if (json.data && Array.isArray(json.data) && json.data.length > 0) {
@@ -137,7 +185,7 @@ function ShopContent() {
                 try {
                   const arr = JSON.parse(liveProd.images);
                   if (Array.isArray(arr) && arr.length > 0) parsedImages = arr;
-                } catch (e) {}
+                } catch (e) { }
               } else if (mockMatch?.images && mockMatch.images.length > 0) {
                 parsedImages = mockMatch.images;
               }
@@ -148,7 +196,7 @@ function ShopContent() {
               } else if (typeof liveProd.specs === "string") {
                 try {
                   parsedSpecs = JSON.parse(liveProd.specs);
-                } catch (e) {}
+                } catch (e) { }
               } else if (mockMatch?.specs) {
                 parsedSpecs = mockMatch.specs;
               }
@@ -161,10 +209,10 @@ function ShopContent() {
                   : liveProd.name?.toLowerCase().includes("camry") ||
                     liveProd.name?.toLowerCase().includes("corolla") ||
                     liveProd.name?.toLowerCase().includes("prius")
-                  ? "Sedan"
-                  : liveProd.name?.toLowerCase().includes("sienna")
-                  ? "Minivan"
-                  : "SUV");
+                    ? "Sedan"
+                    : liveProd.name?.toLowerCase().includes("sienna")
+                      ? "Minivan"
+                      : "SUV");
 
               return {
                 ...mockMatch,
@@ -195,6 +243,7 @@ function ShopContent() {
             if (isMounted) {
               setProductsList(liveMerged);
               setIsLiveDbConnected(true);
+              writeStorage("drivex_products_cache_v1", liveMerged);
             }
           }
         }
@@ -217,6 +266,8 @@ function ShopContent() {
 
   const [tradeInProduct, setTradeInProduct] = useState<Product | null>(null);
   const [isTradeInOpen, setIsTradeInOpen] = useState(false);
+
+  const [detailProduct, setDetailProduct] = useState<Product | null>(null);
 
   // Available Brands list from live products
   const availableBrands = useMemo(() => {
@@ -313,7 +364,7 @@ function ShopContent() {
     }
 
     return list;
-  }, [searchQuery, selectedBrand, selectedBodyType, sortBy]);
+  }, [productsList, searchQuery, selectedBrand, selectedBodyType, sortBy]);
 
   // Selected Branch Object
   const currentBranch = useMemo(() => {
@@ -334,32 +385,18 @@ function ShopContent() {
 
   return (
     <div className="min-h-screen bg-[#f8fafc] dark:bg-[#090d16] text-slate-900 dark:text-slate-100 font-sans pb-24 transition-colors">
-      
-      {/* 1. BRAND & CATEGORY CARD SLIDER (Scrolls naturally and hides on scroll) */}
-      <section className="bg-gradient-to-b from-slate-900 via-[#0f172a] to-[#090d16] text-white py-5 sm:py-6 border-b border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <CategoryBrandCarousel
-            selectedCategory={selectedBodyType}
-            onSelectCategory={(id) => setSelectedBodyType(id)}
-            selectedBrand={selectedBrand}
-            onSelectBrand={(brand) => setSelectedBrand(brand)}
-            products={productsList}
-            darkVariant={true}
-          />
-        </div>
-      </section>
 
-      {/* 3. SEARCH & CONTROLS TOOLBAR */}
+      {/* 1. SEARCH & SORT TOOLBAR */}
       <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-2xs py-4">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-            
+
             {/* Search Input */}
             <div className="relative w-full sm:max-w-md">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="ស្វែងរកតាមឈ្មោះ ឬម៉ូឌែល (ឧ. Camry, 4Runner, Tacoma...)"
+                placeholder={t("ស្វែងរកតាមឈ្មោះ ឬម៉ូឌែល...", "Search by model, brand or keyword...")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm font-medium focus:ring-2 focus:ring-amber-400 focus:outline-hidden"
@@ -375,23 +412,8 @@ function ShopContent() {
               )}
             </div>
 
-            {/* Filter Dropdowns (Brand, Sort) */}
+            {/* Sort Filter & Reset */}
             <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
-              
-              {/* Brand Filter */}
-              <div className="relative">
-                <select
-                  value={selectedBrand}
-                  onChange={(e) => setSelectedBrand(e.target.value)}
-                  className="appearance-none pl-3 pr-8 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer focus:ring-2 focus:ring-amber-400 focus:outline-hidden"
-                >
-                  <option value="all">គ្រប់ម៉ាក (All Brands)</option>
-                  {availableBrands.map((b) => (
-                    <option key={b} value={b}>{b}</option>
-                  ))}
-                </select>
-                <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-              </div>
 
               {/* Sort Filter */}
               <div className="relative">
@@ -400,10 +422,10 @@ function ShopContent() {
                   onChange={(e) => setSortBy(e.target.value as any)}
                   className="appearance-none pl-3 pr-8 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer focus:ring-2 focus:ring-amber-400 focus:outline-hidden"
                 >
-                  <option value="featured">លំដាប់លំនាំដើម (Featured)</option>
-                  <option value="price-asc">តម្លៃ៖ ទាប → ខ្ពស់</option>
-                  <option value="price-desc">តម្លៃ៖ ខ្ពស់ → ទាប</option>
-                  <option value="year-desc">ឆ្នាំផលិត៖ ថ្មីបំផុត</option>
+                  <option value="featured">{t("ការពេញនិយម", "Featured")}</option>
+                  <option value="price-asc">{t("តម្លៃ៖ ទាបទៅខ្ពស់", "Price: Low to High")}</option>
+                  <option value="price-desc">{t("តម្លៃ៖ ខ្ពស់ទៅទាប", "Price: High to Low")}</option>
+                  <option value="year-desc">{t("ឆ្នាំផលិត៖ ថ្មីបំផុត", "Year: Newest")}</option>
                 </select>
                 <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               </div>
@@ -414,10 +436,10 @@ function ShopContent() {
                   type="button"
                   onClick={handleResetFilters}
                   className="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5 transition-colors cursor-pointer"
-                  title="Reset all filters"
+                  title={t("សម្អាតតម្រងទាំងអស់", "Reset all filters")}
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span className="hidden md:inline">Reset</span>
+                  <span className="hidden md:inline">{t("សម្អាត", "Reset")}</span>
                 </button>
               )}
 
@@ -427,201 +449,225 @@ function ShopContent() {
         </div>
       </div>
 
-      {/* 4. MAIN VEHICLES GRID */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
-        
-        {/* Results Counter */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">
-            បង្ហាញចំនួន <strong className="text-slate-900 dark:text-white font-mono text-base">{filteredProducts.length}</strong> រថយន្តក្នុងស្តុក
-          </div>
+      {/* 2. SIDEBAR FILTERS + VEHICLES GRID */}
+      <main className="w-full px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
+        <div className="flex flex-col lg:flex-row items-start gap-6">
+          {/* Left Filter Sidebar: Categories & Brands (smooth hidden-scrollbar scroll) */}
+          <aside className="w-full lg:w-64 xl:w-72 shrink-0 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pb-6 sidebar-scroll">
+            <CategoryBrandCarousel
+              selectedCategory={selectedBodyType}
+              onSelectCategory={(id) => setSelectedBodyType(id)}
+              selectedBrand={selectedBrand}
+              onSelectBrand={(brand) => setSelectedBrand(brand)}
+              products={productsList}
+            />
+          </aside>
 
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>ស្តុកមានស្រាប់ ដឹកជូនទូទាំងប្រទេស</span>
-          </div>
-        </div>
+          {/* Right Main Inventory Column */}
+          <div className="flex-1 min-w-0 w-full">
+            {/* Results Counter */}
+            <div className="flex items-center justify-between mb-5">
+              <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                {t("រថយន្តក្នុងស្តុក៖", "Vehicles in Stock:")}{" "}
+                <strong className="text-slate-900 dark:text-white font-mono text-sm">
+                  {filteredProducts.length} {t("គ្រឿង", "units")}
+                </strong>
+              </div>
 
-        {/* Empty State */}
-        {filteredProducts.length === 0 && (
-          <div className="bg-white dark:bg-slate-900 rounded-3xl p-12 text-center border border-slate-200 dark:border-slate-800 my-8">
-            <div className="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-4 text-slate-400">
-              <Search className="w-8 h-8" />
+              <div className="flex items-center gap-1.5 text-xs text-slate-400 font-medium">
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                <span>{t("ដឹកជូនទូទាំងប្រទេស", "Nationwide Delivery")}</span>
+              </div>
             </div>
-            <h3 className="text-lg font-black text-slate-900 dark:text-white">មិនមានរថយន្តត្រូវនឹងលក្ខខណ្ឌស្វែងរក</h3>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1">សូមសាកល្បងប្តូរពាក្យគន្លឹះ ឬជ្រើសរើសប្រភេទផ្សេង</p>
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className="mt-4 px-5 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs hover:bg-amber-500 transition-colors cursor-pointer"
-            >
-              សម្អាតតម្រងទាំងអស់ (Reset Filters)
-            </button>
-          </div>
-        )}
 
-        {/* Vehicle Grid: Clean, Compact & Direct */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+            {/* Empty State */}
+            {filteredProducts.length === 0 && (
+              <div className="bg-white dark:bg-slate-900 rounded-3xl p-12 text-center border border-slate-200 dark:border-slate-800 my-8">
+                <div className="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-4 text-slate-400">
+                  <Search className="w-8 h-8" />
+                </div>
+                <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                  {t("មិនមានរថយន្តត្រូវនឹងលក្ខខណ្ឌស្វែងរក", "No vehicles match your search")}
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                  {t("សូមសាកល្បងប្តូរពាក្យគន្លឹះ ឬជ្រើសរើសប្រភេទផ្សេង", "Try changing your keyword or selecting another category")}
+                </p>
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="mt-4 px-5 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs hover:bg-amber-500 transition-colors cursor-pointer"
+                >
+                  {t("សម្អាតតម្រង", "Clear Filters")}
+                </button>
+              </div>
+            )}
+
+            {/* Vehicle Grid: Clean, Compact & Direct */}
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5">
           {filteredProducts.map((car) => {
             const monthlyEst = Math.round((car.base_price * 0.7 * 0.085) / 12);
-            const isPartOrBike = car.category_type === "SPARE_PART" || car.body_type === "Parts" || car.category_type === "BICYCLE" || car.body_type === "Bicycle";
+            const isPartOrBike =
+              car.category_type === "SPARE_PART" ||
+              car.body_type === "Parts" ||
+              car.category_type === "BICYCLE" ||
+              car.body_type === "Bicycle";
             const inCartQty = cart.items
               .filter((it) => it.product_id === car.id)
               .reduce((sum, it) => sum + it.quantity, 0);
             const isJustAdded = justAddedId === car.id;
+            const imgSrc = car.images?.[0] || "/angles/suv_34.jpg";
+            const isStudioPhoto =
+              imgSrc.includes("fmt=png-alpha") ||
+              imgSrc.includes("bg=fff") ||
+              imgSrc.includes("aemassets.toyota.com") ||
+              imgSrc.includes("cosy.bmw") ||
+              imgSrc.startsWith("/angles/");
 
             return (
               <div
                 key={car.id}
-                className={`bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-4 sm:p-5 border transition-all duration-300 flex flex-col justify-between group ${
+                className={`bg-white dark:bg-slate-900 rounded-2xl border overflow-hidden transition-all duration-200 flex flex-col justify-between group ${
                   isJustAdded
-                    ? "border-emerald-500 shadow-xl shadow-emerald-500/10"
-                    : inCartQty > 0
-                    ? "border-emerald-500/50 shadow-xs hover:shadow-lg hover:border-emerald-500"
-                    : "border-slate-200/90 dark:border-slate-800 hover:border-amber-400 dark:hover:border-amber-400/80 shadow-xs hover:shadow-xl"
+                    ? "border-emerald-500 shadow-lg"
+                    : "border-slate-200/80 dark:border-slate-800 hover:border-amber-400/80 hover:shadow-lg"
                 }`}
               >
-                <div>
-                  {/* Top Badges */}
-                  <div className="flex items-center justify-between gap-2 mb-2.5">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-[11px] font-black px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 uppercase tracking-wider">
-                        {car.brand} • {car.year}
-                      </span>
-                      {inCartQty > 0 && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 flex items-center gap-1">
-                          <Check className="w-3 h-3 text-emerald-600" />
-                          <span>ក្នុងកន្ត្រក ({inCartQty})</span>
-                        </span>
-                      )}
-                      {car.top_label && (
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
-                          car.top_label.includes("Hybrid") || car.top_label.includes("EV")
-                            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
-                            : "bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20"
-                        }`}>
-                          {car.top_label}
-                        </span>
-                      )}
-                    </div>
-
-                    <span className="text-[10.5px] font-bold text-slate-400 group-hover:text-amber-500 transition-colors">
-                      {car.body_type || "SUV"}
+                {/* Edge-to-Edge Top Image Stage (No Cropping on Studio Renders) */}
+                <Link
+                  href={`/product/${car.id}`}
+                  className={`relative h-48 flex items-center justify-center overflow-hidden cursor-pointer ${
+                    isStudioPhoto
+                      ? "bg-white dark:bg-slate-900 p-3"
+                      : "bg-slate-100/70 dark:bg-slate-800/40"
+                  }`}
+                >
+                  {inCartQty > 0 && (
+                    <span className="absolute top-3 left-3 z-10 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black flex items-center gap-1 shadow-xs">
+                      <Check className="w-3 h-3 stroke-[2.5]" />
+                      <span>ក្នុងកន្ត្រក ({inCartQty})</span>
                     </span>
-                  </div>
+                  )}
 
-                  {/* Clean Showcase Stage - Click navigates to checkout */}
-                  <Link
-                    href={`/checkout?id=${car.id}`}
-                    className="relative rounded-2xl bg-gradient-to-b from-slate-50 via-slate-100/50 to-slate-200/40 dark:from-slate-800/40 dark:via-slate-900/60 dark:to-slate-950 border border-slate-200/60 dark:border-slate-800/70 p-3 flex items-center justify-center h-40 sm:h-44 overflow-hidden group/img cursor-pointer block"
+                  <span className="absolute top-3 right-3 z-10 px-2 py-0.5 rounded-md bg-slate-100/90 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 text-[10px] font-extrabold">
+                    {car.year || 2026}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      toggleSave({
+                        id: car.id,
+                        name: car.name,
+                        brand: car.brand,
+                        year: car.year || 2026,
+                        base_price: car.base_price,
+                        body_type: car.body_type,
+                        imageUrl: imgSrc,
+                      });
+                    }}
+                    aria-label="Save vehicle"
+                    title={isSaved(car.id) ? "ដកចេញពីបញ្ជីចូលចិត្ត" : "រក្សាទុករថយន្តនេះ"}
+                    className={`absolute bottom-2.5 right-2.5 z-10 w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                      isSaved(car.id)
+                        ? "bg-rose-500 text-white shadow-xs"
+                        : "bg-white/90 dark:bg-slate-800/90 text-slate-400 hover:text-rose-500 opacity-0 group-hover:opacity-100 border border-slate-200/80 dark:border-slate-700"
+                    }`}
                   >
-                    <img
-                      src={car.images?.[0] || "/angles/suv_34.jpg"}
-                      alt={car.name}
-                      className="max-h-32 sm:max-h-36 w-full object-contain filter drop-shadow-md group-hover/img:scale-108 transition-transform duration-300"
-                      onError={(e: any) => {
-                        e.target.src = "/angles/suv_34.jpg";
-                      }}
-                    />
-                  </Link>
+                    <Heart className={`w-3.5 h-3.5 ${isSaved(car.id) ? "fill-current" : ""}`} />
+                  </button>
 
-                  {/* Car Identity */}
-                  <div className="mt-3.5">
+                  <img
+                    src={imgSrc}
+                    alt={car.name}
+                    className={
+                      isStudioPhoto
+                        ? "max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-300"
+                        : "w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    }
+                    onError={(e: any) => {
+                      e.target.src = "/angles/suv_34.jpg";
+                    }}
+                  />
+                </Link>
+
+                {/* Clean Card Body */}
+                <div className="p-4 flex-1 flex flex-col justify-between gap-4">
+                  <div>
+                    <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                      {car.brand} • {car.body_type || "SUV"}
+                    </div>
                     <Link
-                      href={`/checkout?id=${car.id}`}
-                      className="text-base sm:text-lg font-black text-slate-900 dark:text-white hover:text-amber-500 transition-colors leading-snug truncate block"
+                      href={`/product/${car.id}`}
+                      className="text-base font-black text-slate-900 dark:text-white hover:text-amber-500 transition-colors leading-snug line-clamp-1 mt-0.5 block"
                     >
                       {car.name}
                     </Link>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
-                      {car.model || car.brand} • {isPartOrBike ? "គ្រឿងបន្លាស់ផ្លូវការ" : "រថយន្តផ្លូវការ"}
-                    </p>
                   </div>
-                </div>
 
-                {/* Bottom Pricing & Actions */}
-                <div className="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800/80">
-                  <div className="flex items-baseline justify-between mb-3">
-                    <div>
-                      <div className="text-[10px] text-slate-400 font-medium">
-                        {isPartOrBike ? "តម្លៃគ្រឿងបន្លាស់" : "តម្លៃយានយន្ត"}
+                  {/* Price & Monthly */}
+                  <div className="space-y-3">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <div className="text-xl font-black text-slate-900 dark:text-white font-mono">
+                        ${car.base_price.toLocaleString()}
                       </div>
-                      <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white font-mono leading-none">
-                        ${car.base_price.toLocaleString()} <span className="text-xs font-bold text-slate-400">USD</span>
-                      </div>
-                    </div>
-
-                    {!isPartOrBike && (
-                      <div className="text-right">
+                      {!isPartOrBike && (
                         <button
                           type="button"
                           onClick={() => handleOpenLoan(car)}
-                          className="text-[11px] text-blue-600 dark:text-blue-400 font-bold bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-md hover:underline cursor-pointer"
+                          className="text-xs font-bold text-slate-500 hover:text-amber-500 transition-colors cursor-pointer"
                         >
-                          ~${monthlyEst}/ខែ (រំលស់)
+                          ~${monthlyEst}/{t("ខែ", "mo")}
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Clean 2-Button Action Row */}
+                    <div className="flex items-center gap-2">
+                      <div className="relative">
+                        {isJustAdded && (
+                          <div className="absolute -top-8 left-1/2 -translate-x-1/2 z-20 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black whitespace-nowrap pointer-events-none">
+                            +1
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => handleAddToCart(e, car)}
+                          title={t("ដាក់ចូលកន្ត្រក", "Add to Cart")}
+                          className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-all cursor-pointer relative ${
+                            isJustAdded
+                              ? "bg-emerald-500 border-emerald-500 text-white"
+                              : inCartQty > 0
+                              ? "border-emerald-500/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400"
+                              : "border-slate-200 dark:border-slate-700 hover:border-amber-400 text-slate-700 dark:text-slate-200"
+                          }`}
+                        >
+                          {isJustAdded ? (
+                            <Check className="w-4 h-4 stroke-[2.5]" />
+                          ) : (
+                            <ShoppingCart className="w-4 h-4" />
+                          )}
                         </button>
                       </div>
-                    )}
-                  </div>
-
-                  {/* Clean Buttons: Quick Cart with Live Animation + Book Now */}
-                  <div className="flex items-center gap-2">
-                    <div className="relative">
-                      {/* Floating "+1 ចូលកន្ត្រក!" Pop Bubble */}
-                      {isJustAdded && (
-                        <div className="absolute -top-9 left-1/2 -translate-x-1/2 z-20 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black shadow-lg shadow-emerald-500/40 whitespace-nowrap pointer-events-none animate-bounce flex items-center gap-1">
-                          <Check className="w-3 h-3 stroke-[3]" />
-                          <span>+1 ចូលកន្ត្រក!</span>
-                        </div>
-                      )}
 
                       <button
                         type="button"
-                        onClick={(e) => handleAddToCart(e, car)}
-                        title={
-                          inCartQty > 0
-                            ? `ក្នុងកន្ត្រកមាន ${inCartQty} គ្រឿង (ចុចដើម្បីបន្ថែម)`
-                            : "ដាក់ចូលកន្ត្រកទំនិញ"
-                        }
-                        className={`p-2.5 rounded-xl border transition-all duration-300 flex items-center justify-center cursor-pointer relative ${
-                          isJustAdded
-                            ? "bg-emerald-500 border-emerald-500 text-white scale-110 shadow-lg shadow-emerald-500/30 ring-2 ring-emerald-400/50"
-                            : inCartQty > 0
-                            ? "border-emerald-500/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 active:scale-95"
-                            : "border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-amber-400 hover:border-amber-400 hover:text-slate-950 text-slate-700 dark:text-slate-200 active:scale-95"
-                        }`}
+                        onClick={() => handleBookCar(car.id, car.name)}
+                        className="flex-1 h-10 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                       >
-                        {isJustAdded ? (
-                          <Check className="w-4 h-4 text-white stroke-[2.5] animate-in zoom-in duration-200" />
-                        ) : (
-                          <ShoppingCart className="w-4 h-4 transition-transform active:scale-125" />
-                        )}
-
-                        {/* Cart Quantity Badge (Permanent indicator so user knows it's added) */}
-                        {inCartQty > 0 && !isJustAdded && (
-                          <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-500 text-white text-[10px] font-black flex items-center justify-center shadow-xs border-2 border-white dark:border-slate-900 animate-in zoom-in">
-                            {inCartQty}
-                          </span>
-                        )}
+                        <span>{isPartOrBike ? t("ទិញភ្លាមៗ", "Buy Now") : t("កក់ឡាននេះ", "Book Vehicle")}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleBookCar(car.id, car.name)}
-                      className="flex-1 py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 transition-all shadow-xs hover:shadow-md cursor-pointer group/btn"
-                    >
-                      <span>{isPartOrBike ? "ទិញភ្លាមៗ" : "កក់ឡាននេះ"}</span>
-                      <ArrowRight className="w-3.5 h-3.5 group-hover/btn:translate-x-1 transition-transform" />
-                    </button>
                   </div>
                 </div>
-
               </div>
             );
           })}
+            </div>
+          </div>
         </div>
-
       </main>
 
       {/* Attractive Floating Toast Notification when item added to cart */}
@@ -643,9 +689,13 @@ function ShopContent() {
               <Check className="w-3.5 h-3.5 stroke-[2.5]" />
               <span>បានដាក់ចូលកន្ត្រកជោគជ័យ!</span>
             </div>
-            <div className="text-xs font-bold text-white truncate mt-0.5">
-              {toastProduct.name}
-            </div>
+            <button
+              type="button"
+              onClick={() => setDetailProduct(toastProduct)}
+              className="text-xs font-bold text-white hover:text-amber-400 truncate mt-0.5 block text-left cursor-pointer"
+            >
+              {toastProduct.name} • មើលលម្អិត
+            </button>
             <div className="text-[11px] font-mono text-slate-400">
               ${toastProduct.base_price.toLocaleString()} USD
             </div>
@@ -686,6 +736,19 @@ function ShopContent() {
         targetProduct={tradeInProduct}
         products={MOCK_PRODUCTS}
         branches={MOCK_BRANCHES}
+      />
+
+      {/* Product Details Modal */}
+      <ProductDetailModal
+        isOpen={Boolean(detailProduct)}
+        onClose={() => setDetailProduct(null)}
+        product={detailProduct}
+        onAddToCart={(prod) => {
+          addItem(prod, { color: prod.colors?.[0]?.name || "Standard", trim: "Standard Edition" }, 1);
+          setJustAddedId(prod.id);
+          setToastProduct(prod);
+        }}
+        onBookNow={(prod) => handleBookCar(prod.id, prod.name)}
       />
 
     </div>

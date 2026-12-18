@@ -196,3 +196,56 @@ export interface NotificationLog {
   error_message?: string;
   timestamp: string;
 }
+
+export interface AdminCustomerSummary {
+  id: string;
+  username: string;
+  email: string;
+  full_name: string;
+  phone: string;
+  status: string;
+  address: string;
+  national_id: string;
+  preferred_branch_id: string;
+  preferred_branch_name: string;
+  total_orders: number;
+  total_spent: number;
+  installment_count: number;
+  trade_in_count: number;
+  last_order_at?: string;
+  last_login_at?: string;
+  created_at: string;
+}
+
+export interface CategoryRecord {
+  id: string;
+  name: string;
+  slug: string;
+  type: string;
+  description?: string;
+}
+
+export interface AdminProductMetric {
+  id: string;
+  category_id: string;
+  category_name: string;
+  category_type: string;
+  sku: string;
+  name: string;
+  brand: string;
+  model: string;
+  year: number;
+  base_price: number;
+  condition: string;
+  description: string;
+  images: string[] | string;
+  specs: Record<string, unknown> | string;
+  is_active: boolean;
+  total_stock: number;
+  available_stock: number;
+  reserved_stock: number;
+  total_sold: number;
+  total_revenue: number;
+  last_sold_at?: string;
+  created_at: string;
+}

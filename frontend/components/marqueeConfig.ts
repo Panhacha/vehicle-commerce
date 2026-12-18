@@ -81,17 +81,17 @@ export const ICON_OPTIONS: Array<{ key: string; label: string; icon: React.FC<{ 
 export const DEFAULT_MARQUEE_CONFIG: MarqueeConfig = {
   speed: 40,
   categories: [
-    { id: "all", name: "ទាំងអស់ (All Products)", iconKey: "all" },
+    { id: "all", name: "All Vehicles", iconKey: "all" },
     { id: "suv", name: "SUV & Crossover", iconKey: "suv" },
     { id: "sedan", name: "Sedan & Sport", iconKey: "sedan" },
     { id: "truck", name: "Truck & Pickup", iconKey: "truck" },
     { id: "ev", name: "Electric & Hybrid", iconKey: "ev" },
-    { id: "minivan", name: "Minivan & Family", iconKey: "minivan" },
-    { id: "ebike", name: "កង់អគ្គិសនី (E-Bikes)", iconKey: "ebike" },
-    { id: "parts", name: "គ្រឿងបន្លាស់ (Parts)", iconKey: "parts" },
+    { id: "minivan", name: "Minivan", iconKey: "minivan" },
+    { id: "ebike", name: "E-Bikes", iconKey: "ebike" },
+    { id: "parts", name: "Spare Parts", iconKey: "parts" },
   ],
   brands: [
-    { id: "all", name: "គ្រប់ប្រេន (All Brands)", iconKey: "sparkles" },
+    { id: "all", name: "All Brands", iconKey: "all" },
     { id: "Toyota", name: "Toyota", iconKey: "Toyota" },
     { id: "Lexus", name: "Lexus", iconKey: "Lexus" },
     { id: "Ford", name: "Ford", iconKey: "Ford" },

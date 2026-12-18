@@ -1,10 +1,14 @@
 "use client";
 
-import React from "react";
+import React, { lazy, Suspense } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Navbar } from "./Navbar";
-import { CarChatbot } from "./CarChatbot";
 import { MOCK_PRODUCTS, MOCK_BRANCHES } from "./mockData";
+
+// Lazy load CarChatbot — it's 2000 lines & heavy; defer it after page interactive
+const CarChatbot = lazy(() =>
+  import("./CarChatbot").then((m) => ({ default: m.CarChatbot }))
+);
 
 /**
  * GlobalHeader renders the signature DriveX Topbar & Navigation Bar
@@ -23,13 +27,16 @@ export function GlobalHeader() {
   return (
     <>
       <Navbar />
-      <CarChatbot
-        products={MOCK_PRODUCTS}
-        branches={MOCK_BRANCHES}
-        onOpenOrderModal={(product) => {
-          router.push(`/checkout?id=${product.id}`);
-        }}
-      />
+      {/* CarChatbot is lazy-loaded so it never blocks first paint */}
+      <Suspense fallback={null}>
+        <CarChatbot
+          products={MOCK_PRODUCTS}
+          branches={MOCK_BRANCHES}
+          onOpenOrderModal={(product) => {
+            router.push(`/checkout?id=${product.id}`);
+          }}
+        />
+      </Suspense>
     </>
   );
 }

@@ -31,6 +31,9 @@ func main() {
 		if err := db.RunMigrations(migPath); err != nil {
 			log.Fatalf("Failed to apply database migrations: %v", err)
 		}
+		if err := db.EnsureBakongTables(); err != nil {
+			log.Printf("[Warning] Failed to initialize Bakong tables: %v", err)
+		}
 	}
 
 	// 2. Initialize Telegram Bot Service

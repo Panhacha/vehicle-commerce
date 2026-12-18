@@ -58,6 +58,20 @@ func (h *Handler) InitRouter() *gin.Engine {
 		api.POST("/orders", h.CreateOrder)
 		api.GET("/orders/track", h.TrackCustomerOrder)
 		api.POST("/orders/:id/confirm-payment", h.ConfirmCustomerPayment)
+		api.POST("/payments/bakong/khqr", h.GenerateBakongKHQR)
+		api.POST("/payments/bakong/check", h.CheckBakongPayment)
+
+		// Authenticated Customer Profile & Self-Service Portal
+		customer := api.Group("/customer")
+		customer.Use(h.AuthMiddleware())
+		{
+			customer.GET("/profile", h.GetCustomerProfile)
+			customer.PATCH("/profile", h.UpdateCustomerProfile)
+			customer.POST("/password", h.ChangeCustomerPassword)
+			customer.GET("/orders", h.GetCustomerOrders)
+			customer.GET("/installments", h.GetCustomerInstallments)
+			customer.GET("/trade-ins", h.GetCustomerTradeIns)
+		}
 
 		// Admin & Staff Operations
 		admin := api.Group("/admin")
@@ -86,11 +100,24 @@ func (h *Handler) InitRouter() *gin.Engine {
 			admin.POST("/users", h.RequireRoles("SUPER_ADMIN"), h.CreateAdminUser)
 			admin.PATCH("/users/:id", h.RequireRoles("SUPER_ADMIN"), h.UpdateAdminUser)
 			admin.DELETE("/users/:id", h.RequireRoles("SUPER_ADMIN"), h.DeleteAdminUser)
+			admin.GET("/customers", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.GetAdminCustomers)
+			admin.GET("/customers/:id/activity", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.GetAdminCustomerActivity)
+			admin.PATCH("/customers/:id/status", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.UpdateCustomerStatus)
+			admin.PATCH("/customers/:id/password", h.RequireRoles("SUPER_ADMIN"), h.ResetCustomerPassword)
+			admin.DELETE("/customers/:id", h.RequireRoles("SUPER_ADMIN"), h.DeleteAdminCustomer)
+			admin.GET("/products", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN", "STAFF"), h.GetAdminProducts)
+			admin.POST("/products", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.CreateAdminProduct)
+			admin.PUT("/products/:id", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.UpdateAdminProduct)
+			admin.PATCH("/products/:id/status", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.ToggleAdminProductStatus)
+			admin.DELETE("/products/:id", h.RequireRoles("SUPER_ADMIN"), h.DeleteAdminProduct)
 			admin.GET("/telegram/status", h.RequireRoles("SUPER_ADMIN"), h.GetTelegramStatus)
 			admin.GET("/telegram/logs", h.RequireRoles("SUPER_ADMIN"), h.GetNotificationLogs)
 			admin.DELETE("/telegram/logs", h.RequireRoles("SUPER_ADMIN"), h.ClearNotificationLogs)
 			admin.POST("/telegram/logs/:id/resend", h.RequireRoles("SUPER_ADMIN"), h.ResendNotification)
 			admin.POST("/telegram/test", h.RequireRoles("SUPER_ADMIN"), h.TestTelegramAlert)
+			admin.GET("/bakong/settings", h.RequireRoles("SUPER_ADMIN"), h.GetAdminBakongSettings)
+			admin.POST("/bakong/settings", h.RequireRoles("SUPER_ADMIN"), h.SaveAdminBakongSettings)
+			admin.POST("/bakong/verify-account", h.RequireRoles("SUPER_ADMIN"), h.VerifyAdminBakongAccount)
 		}
 	}
 
@@ -150,15 +177,97 @@ func (h *Handler) CustomerLogin(c *gin.Context) {
 
 	resp, err := h.svc.Login(req.Identifier, req.Password)
 	if err != nil {
+		if strings.Contains(err.Error(), "disabled") {
+			c.JSON(http.StatusForbidden, gin.H{"error": "គណនីរបស់អ្នកត្រូវបានផ្អាកបណ្តោះអាសន្ន សូមទាក់ទង Admin!"})
+			return
+		}
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "លេខទូរស័ព្ទ អ៊ីមែល ឬលេខសម្ងាត់មិនត្រឹមត្រូវ"})
 		return
 	}
+
+	h.svc.RecordCustomerLoginAudit(resp.User.ID, "CUSTOMER_LOGIN", c.ClientIP(), c.GetHeader("User-Agent"))
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "ចូលប្រើប្រាស់ជោគជ័យ",
 		"token":   resp.Token,
 		"user":    resp.User,
 	})
+}
+
+func (h *Handler) GetCustomerProfile(c *gin.Context) {
+	userID := c.GetString("user_id")
+	profile, err := h.svc.GetCustomerProfile(userID)
+	if errors.Is(err, sql.ErrNoRows) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Profile not found"})
+		return
+	}
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"data": profile})
+}
+
+func (h *Handler) UpdateCustomerProfile(c *gin.Context) {
+	userID := c.GetString("user_id")
+	var req domain.UpdateCustomerProfileRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	profile, err := h.svc.UpdateCustomerProfile(userID, &req)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"message": "រក្សាទុកព័ត៌មានគណនីជោគជ័យ",
+		"data":    profile,
+	})
+}
+
+func (h *Handler) ChangeCustomerPassword(c *gin.Context) {
+	userID := c.GetString("user_id")
+	var req domain.ChangeCustomerPasswordRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if err := h.svc.ChangeCustomerPassword(userID, &req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "ប្តូរលេខសម្ងាត់ជោគជ័យ!"})
+}
+
+func (h *Handler) GetCustomerOrders(c *gin.Context) {
+	userID := c.GetString("user_id")
+	orders, err := h.svc.GetCustomerOrders(userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"data": orders})
+}
+
+func (h *Handler) GetCustomerInstallments(c *gin.Context) {
+	userID := c.GetString("user_id")
+	apps, err := h.svc.GetCustomerInstallments(userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"data": apps})
+}
+
+func (h *Handler) GetCustomerTradeIns(c *gin.Context) {
+	userID := c.GetString("user_id")
+	list, err := h.svc.GetCustomerTradeIns(userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"data": list})
 }
 
 func (h *Handler) GetBranches(c *gin.Context) {
@@ -738,6 +847,160 @@ func (h *Handler) DeleteAdminUser(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "Admin user deleted or archived successfully"})
+}
+
+func (h *Handler) GetAdminCustomers(c *gin.Context) {
+	list, err := h.svc.GetAdminCustomers()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"data": list})
+}
+
+func (h *Handler) GetAdminCustomerActivity(c *gin.Context) {
+	data, err := h.svc.GetAdminCustomerActivity(c.Param("id"))
+	if errors.Is(err, sql.ErrNoRows) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Customer user not found"})
+		return
+	}
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"data": data})
+}
+
+func (h *Handler) UpdateCustomerStatus(c *gin.Context) {
+	var body struct {
+		Status string `json:"status" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if body.Status != "ACTIVE" && body.Status != "DISABLED" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Status must be ACTIVE or DISABLED"})
+		return
+	}
+	err := h.svc.UpdateCustomerStatus(c.Param("id"), body.Status, c.GetString("user_id"))
+	if errors.Is(err, sql.ErrNoRows) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Customer account not found"})
+		return
+	}
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "Customer status updated successfully"})
+}
+
+func (h *Handler) ResetCustomerPassword(c *gin.Context) {
+	var body struct {
+		Password string `json:"password" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	err := h.svc.AdminResetCustomerPassword(c.Param("id"), body.Password, c.GetString("user_id"))
+	if errors.Is(err, sql.ErrNoRows) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Customer account not found"})
+		return
+	}
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "Customer password reset successfully"})
+}
+
+func (h *Handler) DeleteAdminCustomer(c *gin.Context) {
+	err := h.svc.DeleteAdminCustomer(c.Param("id"), c.GetString("user_id"))
+	if errors.Is(err, sql.ErrNoRows) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Customer account not found"})
+		return
+	}
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "Customer account removed or suspended"})
+}
+
+func (h *Handler) GetAdminProducts(c *gin.Context) {
+	branchID := c.Query("branch_id")
+	list, err := h.svc.GetAdminProductsMetrics(branchID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"data": list})
+}
+
+func (h *Handler) CreateAdminProduct(c *gin.Context) {
+	var req domain.AdminUpsertProductRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	prod, err := h.svc.CreateAdminProduct(&req, c.GetString("user_id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusCreated, gin.H{"message": "Product created successfully", "data": prod})
+}
+
+func (h *Handler) UpdateAdminProduct(c *gin.Context) {
+	var req domain.AdminUpsertProductRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	err := h.svc.UpdateAdminProduct(c.Param("id"), &req, c.GetString("user_id"))
+	if errors.Is(err, sql.ErrNoRows) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Product not found"})
+		return
+	}
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "Product updated successfully"})
+}
+
+func (h *Handler) ToggleAdminProductStatus(c *gin.Context) {
+	var body struct {
+		IsActive bool `json:"is_active"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	err := h.svc.ToggleAdminProductStatus(c.Param("id"), body.IsActive, c.GetString("user_id"))
+	if errors.Is(err, sql.ErrNoRows) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Product not found"})
+		return
+	}
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "Product visibility updated"})
+}
+
+func (h *Handler) DeleteAdminProduct(c *gin.Context) {
+	err := h.svc.DeleteAdminProduct(c.Param("id"), c.GetString("user_id"))
+	if errors.Is(err, sql.ErrNoRows) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Product not found"})
+		return
+	}
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "Product deleted or archived"})
 }
 
 func (h *Handler) TestTelegramAlert(c *gin.Context) {

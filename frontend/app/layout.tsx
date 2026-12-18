@@ -1,3 +1,4 @@
+import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import "./tailwind.css";
 import "./globals.css";
@@ -58,7 +59,9 @@ export default function RootLayout({
       </head>
       <body className="antialiased selection:bg-amber-400 selection:text-slate-950" suppressHydrationWarning>
         <Providers>
-          <GlobalHeader />
+          <Suspense fallback={null}>
+            <GlobalHeader />
+          </Suspense>
           {children}
         </Providers>
       </body>

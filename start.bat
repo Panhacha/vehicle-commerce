@@ -7,19 +7,9 @@ echo           STARTING SERVICES (Supabase Powered)
 echo ========================================================
 echo.
 
-:: 0. Auto-detect Node.js / npm path if not in standard PATH
-if exist "C:\node.exe" set "PATH=C:\;%PATH%"
-if exist "C:\Program Files\nodejs\node.exe" set "PATH=C:\Program Files\nodejs;%PATH%"
-
-:: Check prerequisites
-where npm >nul 2>nul
-if errorlevel 1 (
-    echo [ERROR] Node.js / npm is not recognized or not in your PATH!
-    echo Please install Node.js or ensure it is added to your PATH.
-    echo.
-    pause
-    exit /b 1
-)
+:: 0. Auto-detect Node.js path
+if exist "%USERPROFILE%\AppData\Roaming\npm" set "PATH=%USERPROFILE%\AppData\Roaming\npm;%PATH%"
+if exist "C:\Program Files\nodejs" set "PATH=C:\Program Files\nodejs;%PATH%"
 
 :: 1. Build and start the Go Backend API from the current source
 echo [1/2] Starting Go Backend API (Port 8080)...
@@ -32,10 +22,20 @@ if errorlevel 1 (
 )
 start "Vehicle Commerce - Go Backend" cmd /k "api.exe"
 
-:: 2. Start Next.js Frontend
+:: 2. Start Next.js Frontend (Auto-detects pnpm, npm, or direct node)
 echo [2/2] Starting Next.js Frontend (Port 3000)...
 cd /d "%~dp0frontend"
-start "Vehicle Commerce - Next.js" cmd /k "if exist C:\node.exe set PATH=C:\;%%PATH%%& cd /d %~dp0frontend & npm run dev"
+where pnpm >nul 2>nul
+if %errorlevel% equ 0 (
+    start "Vehicle Commerce - Next.js" cmd /k "cd /d %~dp0frontend && pnpm run dev"
+) else (
+    where npm >nul 2>nul
+    if %errorlevel% equ 0 (
+        start "Vehicle Commerce - Next.js" cmd /k "cd /d %~dp0frontend && npm run dev"
+    ) else (
+        start "Vehicle Commerce - Next.js" cmd /k "cd /d %~dp0frontend && node scripts/build-css.js && node node_modules/next/dist/bin/next dev"
+    )
+)
 
 :: Wait 3 seconds then open browser
 timeout /t 3 /nobreak >nul

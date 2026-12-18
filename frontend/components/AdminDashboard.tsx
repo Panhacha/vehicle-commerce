@@ -48,6 +48,9 @@ import {
 } from "lucide-react";
 import {
   AdminUser,
+  AdminCustomerSummary,
+  AdminProductMetric,
+  CategoryRecord,
   Branch,
   Order,
   TradeInRequest,
@@ -62,6 +65,11 @@ import {
 } from "./types";
 import { adminApi } from "./adminApi";
 import { MarqueeAdminModal } from "./MarqueeAdminModal";
+import { AdminCustomerMonitor } from "./AdminCustomerMonitor";
+import { AdminInventoryManager } from "./AdminInventoryManager";
+import { AdminBakongSettings } from "./AdminBakongSettings";
+import { readStorage, writeStorage } from "./persistedState";
+import { LanguageToggle, useLanguage } from "./LanguageContext";
 
 interface AdminDashboardProps {
   branches?: Branch[];
@@ -70,10 +78,13 @@ interface AdminDashboardProps {
   installments?: InstallmentApplication[];
   inventory?: BranchInventoryItem[];
   products?: Product[];
+  adminProducts?: AdminProductMetric[];
+  categories?: CategoryRecord[];
   transfers?: StockTransfer[];
   movements?: StockMovement[];
   schedules?: InstallmentPaymentSchedule[];
   users?: AdminUser[];
+  customers?: AdminCustomerSummary[];
   telegramStatus?: TelegramStatus | null;
   notificationLogs?: NotificationLog[];
   token: string;
@@ -91,9 +102,11 @@ type TabType =
   | "orders"
   | "payments"
   | "tradein"
+  | "customers"
   | "loans"
   | "schedules"
   | "telegram"
+  | "bakong"
   | "users"
   | "categories";
 
@@ -104,10 +117,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   installments: initialInstallments = [],
   inventory: initialInventory = [],
   products = [],
+  adminProducts: initialAdminProducts = [],
+  categories = [],
   transfers: initialTransfers = [],
   movements: initialMovements = [],
   schedules: initialSchedules = [],
   users: initialUsers = [],
+  customers: initialCustomers = [],
   telegramStatus: initialTelegramStatus = null,
   notificationLogs: initialNotificationLogs = [],
   token,
@@ -116,12 +132,40 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   assignedBranchID,
   onExitAdmin,
 }) => {
-  // Navigation & Filtering State
+  const { t } = useLanguage();
+  // Navigation & Filtering State (persisted across reloads/navigation)
   const [activeTab, setActiveTab] = useState<TabType>("overview");
   const [selectedBranchId, setSelectedBranchId] = useState<string>(assignedBranchID || "ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [sidebarSearch, setSidebarSearch] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [uiHydrated, setUiHydrated] = useState(false);
+
+  useEffect(() => {
+    const saved = readStorage<{
+      activeTab?: TabType;
+      selectedBranchId?: string;
+      searchQuery?: string;
+      viewMode?: "grid" | "list";
+    }>("drivex_admin_ui_state_v1", {});
+    if (saved.activeTab) setActiveTab(saved.activeTab);
+    if (saved.selectedBranchId && (!assignedBranchID || currentRole === "SUPER_ADMIN")) {
+      setSelectedBranchId(saved.selectedBranchId);
+    }
+    if (typeof saved.searchQuery === "string") setSearchQuery(saved.searchQuery);
+    if (saved.viewMode) setViewMode(saved.viewMode);
+    setUiHydrated(true);
+  }, [assignedBranchID, currentRole]);
+
+  useEffect(() => {
+    if (!uiHydrated) return;
+    writeStorage("drivex_admin_ui_state_v1", {
+      activeTab,
+      selectedBranchId,
+      searchQuery,
+      viewMode,
+    });
+  }, [activeTab, selectedBranchId, searchQuery, viewMode, uiHydrated]);
 
   // Collapsible Accordion Groups State
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
@@ -142,11 +186,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   useEffect(() => {
     if (["inventory", "transfers", "history"].includes(activeTab)) {
       setExpandedGroups((prev) => ({ ...prev, inventory: true }));
-    } else if (["orders", "payments", "tradein"].includes(activeTab)) {
+    } else if (["orders", "payments", "tradein", "customers"].includes(activeTab)) {
       setExpandedGroups((prev) => ({ ...prev, sales: true }));
     } else if (["loans", "schedules"].includes(activeTab)) {
       setExpandedGroups((prev) => ({ ...prev, finance: true }));
-    } else if (["telegram", "categories", "users"].includes(activeTab)) {
+    } else if (["telegram", "bakong", "categories", "users"].includes(activeTab)) {
       setExpandedGroups((prev) => ({ ...prev, system: true }));
     }
   }, [activeTab]);
@@ -160,6 +204,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [movementsList] = useState(initialMovements ?? []);
   const [schedulesList, setSchedulesList] = useState(initialSchedules ?? []);
   const [usersList, setUsersList] = useState(initialUsers ?? []);
+  const [customersList, setCustomersList] = useState<AdminCustomerSummary[]>(initialCustomers ?? []);
+  const [adminProductsList, setAdminProductsList] = useState<AdminProductMetric[]>(initialAdminProducts ?? []);
   const [telegramStatus, setTelegramStatus] = useState(initialTelegramStatus);
   const [notificationLogsList, setNotificationLogsList] = useState(initialNotificationLogs ?? []);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -172,6 +218,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   useEffect(() => {
     if (initialInventory) setInventoryList(initialInventory);
   }, [initialInventory]);
+
+  useEffect(() => {
+    if (initialCustomers) setCustomersList(initialCustomers);
+  }, [initialCustomers]);
+
+  useEffect(() => {
+    if (initialAdminProducts) setAdminProductsList(initialAdminProducts);
+  }, [initialAdminProducts]);
 
   // Real-time Fetch & Refresh Orders and Inventory from Backend & Supabase
   const fetchOrdersAndData = useCallback(async (silent = false) => {
@@ -188,6 +242,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       const invRes = await adminApi<{ data: BranchInventoryItem[] }>(`/admin/inventory${branchQuery}`, token).catch(() => null);
       if (invRes && Array.isArray(invRes.data)) {
         setInventoryList(invRes.data);
+      }
+
+      const prodRes = await adminApi<{ data: AdminProductMetric[] }>(`/admin/products${branchQuery}`, token).catch(() => null);
+      if (prodRes && Array.isArray(prodRes.data)) {
+        setAdminProductsList(prodRes.data);
       }
     } catch (e: any) {
       console.warn("Failed to refresh orders in Admin:", e);
@@ -250,14 +309,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [apiError, setApiError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
 
-  // Product categories
+  // Product categories (use adminProductsList first so even Hidden parts/bikes remain selectable!)
+  const allCatalogProducts = useMemo(
+    () => (adminProductsList.length > 0 ? adminProductsList : products ?? []),
+    [adminProductsList, products]
+  );
   const stockableProducts = useMemo(
-    () => (products ?? []).filter((p) => p.category_type === "SPARE_PART" || p.category_type === "BICYCLE"),
-    [products]
+    () =>
+      allCatalogProducts.filter(
+        (p) => p.category_type === "SPARE_PART" || p.category_type === "BICYCLE"
+      ),
+    [allCatalogProducts]
   );
   const vehicleProducts = useMemo(
-    () => (products ?? []).filter((p) => p.category_type === "GASOLINE_VEHICLE" || p.category_type === "ELECTRIC_VEHICLE"),
-    [products]
+    () =>
+      allCatalogProducts.filter(
+        (p) => p.category_type === "GASOLINE_VEHICLE" || p.category_type === "ELECTRIC_VEHICLE"
+      ),
+    [allCatalogProducts]
   );
 
   // Transfer Form State
@@ -285,6 +354,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     cost_price: 35000,
     selling_price: 42000,
   });
+
+  // Sync default selected IDs whenever product catalog updates asynchronously
+  useEffect(() => {
+    if (stockableProducts.length > 0 && !stockableProducts.some((p) => p.id === stockProductID)) {
+      setStockProductID(stockableProducts[0].id);
+    }
+    if (stockableProducts.length > 0 && !stockableProducts.some((p) => p.id === transferProductId)) {
+      setTransferProductId(stockableProducts[0].id);
+    }
+  }, [stockableProducts, stockProductID, transferProductId]);
+
+  useEffect(() => {
+    if (vehicleProducts.length > 0 && !vehicleProducts.some((p) => p.id === vehicleForm.product_id)) {
+      setVehicleForm((prev) => ({ ...prev, product_id: vehicleProducts[0].id }));
+    }
+  }, [vehicleProducts, vehicleForm.product_id]);
 
   // User Form State
   const [userForm, setUserForm] = useState({
@@ -373,8 +458,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           min_threshold: stockThreshold,
         }),
       });
-      const response = await adminApi<{ data: BranchInventoryItem[] }>("/admin/inventory", token);
-      setInventoryList(response.data);
+      await fetchOrdersAndData(true);
       notifySuccess("Inventory stock replenished successfully.");
       setStockModalOpen(false);
     } catch (err) {
@@ -390,8 +474,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         method: "POST",
         body: JSON.stringify(vehicleForm),
       });
-      const response = await adminApi<{ data: BranchInventoryItem[] }>("/admin/inventory", token);
-      setInventoryList(response.data);
+      await fetchOrdersAndData(true);
       notifySuccess(`Vehicle unit (VIN: ${vehicleForm.vin || "Auto"}) registered successfully.`);
       setVehicleModalOpen(false);
       setVehicleForm({
@@ -848,13 +931,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     return branches.find((b) => b.id === selectedBranchId)?.name || "Assigned Branch";
   }, [selectedBranchId, branches]);
 
-  // Helper to find image for product
+  // Helper to find image for product cleanly (without Red Camry fallback)
   const getProductImage = (productId: string) => {
     const prod = products.find((p) => p.id === productId);
     if (prod && prod.images && prod.images.length > 0) {
       return prod.images[0];
     }
-    return "https://tmna.aemassets.toyota.com/is/image/toyota/toyota/jellies/relative/2026/camry/base.png?bg=fff&fmt=webp&qlt=90&wid=600";
+    const adminProd = adminProductsList.find((p) => p.id === productId);
+    if (adminProd && Array.isArray(adminProd.images) && adminProd.images.length > 0) {
+      return adminProd.images[0];
+    }
+    return "/angles/suv_34.jpg";
   };
 
   const getProductInfo = (productId: string) => {
@@ -893,7 +980,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
-                placeholder="Search operations..."
+                placeholder={t("ស្វែងរកមុខងារ...", "Search operations...")}
                 value={sidebarSearch}
                 onChange={(e) => setSidebarSearch(e.target.value)}
                 className="w-full pl-8 pr-7 py-1.5 bg-[#0e1322] border border-white/[0.08] rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:bg-[#12182a] transition-all font-medium"
@@ -927,7 +1014,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               >
                 <div className="flex items-center gap-2.5">
                   <LayoutDashboard className={`w-4 h-4 ${activeTab === "overview" ? "text-blue-400" : "text-slate-400"}`} />
-                  <span className="text-xs font-bold">Dashboard Overview</span>
+                  <span className="text-xs font-bold">{t("ទិដ្ឋភាពទូទៅ", "Dashboard Overview")}</span>
                 </div>
               </button>
             )}
@@ -945,7 +1032,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 >
                   <div className="flex items-center gap-2.5">
                     <Car className={`w-4 h-4 ${["inventory", "transfers", "history"].includes(activeTab) ? "text-blue-400" : "text-slate-400"}`} />
-                    <span className="text-xs font-bold">Inventory & Logistics</span>
+                    <span className="text-xs font-bold">{t("ឃ្លាំង និងស្តុកយានយន្ត", "Inventory & Logistics")}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     {(!expandedGroups.inventory && !sidebarSearch) && (
@@ -974,7 +1061,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     >
                       <span className="flex items-center gap-2">
                         <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "inventory" ? "bg-blue-400 shadow-[0_0_6px_rgba(59,130,246,0.8)]" : "bg-slate-600"}`}></span>
-                        <span>Vehicles & Warehouse</span>
+                        <span>{t("យានយន្ត និងឃ្លាំងស្តុក", "Vehicles & Warehouse")}</span>
                       </span>
                       <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-white/[0.06] text-slate-300 font-mono font-bold border border-white/5">
                         {inventoryList.length}
@@ -991,7 +1078,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     >
                       <span className="flex items-center gap-2">
                         <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "transfers" ? "bg-blue-400 shadow-[0_0_6px_rgba(59,130,246,0.8)]" : "bg-slate-600"}`}></span>
-                        <span>Inter-Branch Transfers</span>
+                        <span>{t("ផ្ទេរស្តុករវាងសាខា", "Inter-Branch Transfers")}</span>
                       </span>
                       {pendingTransfersCount > 0 && (
                         <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 font-bold">
@@ -1010,7 +1097,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     >
                       <span className="flex items-center gap-2">
                         <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "history" ? "bg-blue-400 shadow-[0_0_6px_rgba(59,130,246,0.8)]" : "bg-slate-600"}`}></span>
-                        <span>Stock Audit Movements</span>
+                        <span>{t("ប្រវត្តិចលនាស្តុក", "Stock Audit Movements")}</span>
                       </span>
                     </button>
                   </div>
@@ -1031,7 +1118,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 >
                   <div className="flex items-center gap-2.5">
                     <ShoppingCart className={`w-4 h-4 ${["orders", "payments", "tradein"].includes(activeTab) ? "text-blue-400" : "text-slate-400"}`} />
-                    <span className="text-xs font-bold">Sales & Orders</span>
+                    <span className="text-xs font-bold">{t("ការលក់ និងការកុម្ម៉ង់", "Sales & Orders")}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     {(!expandedGroups.sales && !sidebarSearch && pendingOrdersCount > 0) && (
@@ -1060,7 +1147,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     >
                       <span className="flex items-center gap-2">
                         <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "orders" ? "bg-blue-400 shadow-[0_0_6px_rgba(59,130,246,0.8)]" : "bg-slate-600"}`}></span>
-                        <span>Customer Orders</span>
+                        <span>{t("ការកុម្ម៉ង់អតិថិជន", "Customer Orders")}</span>
                       </span>
                       {pendingOrdersCount > 0 && (
                         <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-blue-500/15 text-blue-400 border border-blue-500/30 font-bold">
@@ -1079,7 +1166,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     >
                       <span className="flex items-center gap-2">
                         <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "payments" ? "bg-blue-400 shadow-[0_0_6px_rgba(59,130,246,0.8)]" : "bg-slate-600"}`}></span>
-                        <span>POS Payment Desk</span>
+                        <span>{t("បញ្ជរទូទាត់ POS", "POS Payment Desk")}</span>
                       </span>
                     </button>
 
@@ -1093,9 +1180,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     >
                       <span className="flex items-center gap-2">
                         <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "tradein" ? "bg-blue-400 shadow-[0_0_6px_rgba(59,130,246,0.8)]" : "bg-slate-600"}`}></span>
-                        <span>Trade-In Valuations</span>
+                        <span>{t("វាយតម្លៃដោះដូររថយន្ត", "Trade-In Valuations")}</span>
                       </span>
                     </button>
+
+                    {(currentRole === "SUPER_ADMIN" || currentRole === "BRANCH_ADMIN") && (
+                      <button
+                        onClick={() => setActiveTab("customers")}
+                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                          activeTab === "customers"
+                            ? "bg-blue-600/20 text-blue-400 font-bold border border-blue-500/30 shadow-[0_0_12px_rgba(59,130,246,0.15)]"
+                            : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "customers" ? "bg-blue-400 shadow-[0_0_6px_rgba(59,130,246,0.8)]" : "bg-slate-600"}`}></span>
+                          <span>{t("តាមដានអតិថិជន", "Customer Tracking")}</span>
+                        </span>
+                        <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-white/[0.06] text-slate-300 font-mono font-bold border border-white/5">
+                          {customersList.length}
+                        </span>
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -1114,12 +1220,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 >
                   <div className="flex items-center gap-2.5">
                     <DollarSign className={`w-4 h-4 ${["loans", "schedules"].includes(activeTab) ? "text-blue-400" : "text-slate-400"}`} />
-                    <span className="text-xs font-bold">Finance & Loans</span>
+                    <span className="text-xs font-bold">{t("ហិរញ្ញវត្ថុ និងប្រាក់កម្ចី", "Finance & Loans")}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     {(!expandedGroups.finance && !sidebarSearch && overdueSchedulesCount > 0) && (
                       <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30 font-bold">
-                        {overdueSchedulesCount} Due
+                        {overdueSchedulesCount} {t("យឺត", "Due")}
                       </span>
                     )}
                     <ChevronDown
@@ -1143,7 +1249,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     >
                       <span className="flex items-center gap-2">
                         <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "loans" ? "bg-blue-400 shadow-[0_0_6px_rgba(59,130,246,0.8)]" : "bg-slate-600"}`}></span>
-                        <span>Financing & Loans</span>
+                        <span>{t("សំណើបង់រំលស់", "Financing & Loans")}</span>
                       </span>
                       {pendingLoansCount > 0 && (
                         <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 font-bold">
@@ -1162,11 +1268,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     >
                       <span className="flex items-center gap-2">
                         <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "schedules" ? "bg-blue-400 shadow-[0_0_6px_rgba(59,130,246,0.8)]" : "bg-slate-600"}`}></span>
-                        <span>Payment Schedules</span>
+                        <span>{t("តារាងបង់ប្រាក់ប្រចាំខែ", "Payment Schedules")}</span>
                       </span>
                       {overdueSchedulesCount > 0 && (
                         <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30 font-bold">
-                          {overdueSchedulesCount} Due
+                          {overdueSchedulesCount} {t("យឺត", "Due")}
                         </span>
                       )}
                     </button>
@@ -1176,19 +1282,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             )}
 
             {/* 5. MAIN CATEGORY: System & Administration (ប្រព័ន្ធ និងការកំណត់) */}
-            {(!sidebarSearch || "system settings telegram bot marquee categories staff roles".includes(sidebarSearch.toLowerCase())) && (
+            {(!sidebarSearch || "system settings telegram bakong khqr bot marquee categories staff roles".includes(sidebarSearch.toLowerCase())) && (
               <div className="rounded-xl border border-white/[0.06] bg-[#0c101c]/80 overflow-hidden">
                 <div
                   onClick={() => toggleGroup("system")}
                   className={`w-full flex items-center justify-between px-3 py-2 transition-all cursor-pointer select-none ${
-                    ["telegram", "categories", "users"].includes(activeTab)
+                    ["telegram", "bakong", "categories", "users"].includes(activeTab)
                       ? "text-blue-300 font-bold bg-blue-500/10 border-b border-blue-500/20"
                       : "text-slate-300 hover:text-white hover:bg-white/[0.04]"
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
                     <SlidersHorizontal className={`w-4 h-4 ${["telegram", "categories", "users"].includes(activeTab) ? "text-blue-400" : "text-slate-400"}`} />
-                    <span className="text-xs font-bold">System & Settings</span>
+                    <span className="text-xs font-bold">{t("ប្រព័ន្ធ និងការកំណត់", "System & Settings")}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <ChevronDown
@@ -1212,7 +1318,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     >
                       <span className="flex items-center gap-2">
                         <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "telegram" ? "bg-blue-400 shadow-[0_0_6px_rgba(59,130,246,0.8)]" : "bg-slate-600"}`}></span>
-                        <span>Telegram Bot Alerts</span>
+                        <span>{t("ការជូនដំណឹង Telegram", "Telegram Bot Alerts")}</span>
                       </span>
                     </button>
 
@@ -1226,12 +1332,31 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     >
                       <span className="flex items-center gap-2">
                         <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "categories" ? "bg-amber-400" : "bg-slate-600"}`}></span>
-                        <span>Categories & Marquee</span>
+                        <span>{t("ប្រភេទ និងស្លាករំកិល", "Categories & Marquee")}</span>
                       </span>
                       <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold">
-                        Speed
+                        {t("ល្បឿន", "Speed")}
                       </span>
                     </button>
+
+                    {currentRole === "SUPER_ADMIN" && (
+                      <button
+                        onClick={() => setActiveTab("bakong")}
+                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                          activeTab === "bakong"
+                            ? "bg-red-600/20 text-red-400 font-bold border border-red-500/30 shadow-2xs"
+                            : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "bakong" ? "bg-red-400" : "bg-slate-600"}`}></span>
+                          <span>{t("តភ្ជាប់ Bakong KHQR", "Bakong KHQR API")}</span>
+                        </span>
+                        <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-red-500/15 text-red-300 border border-red-500/30 font-bold">
+                          NBC
+                        </span>
+                      </button>
+                    )}
 
                     {currentRole === "SUPER_ADMIN" && (
                       <button
@@ -1244,7 +1369,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       >
                         <span className="flex items-center gap-2">
                           <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "users" ? "bg-blue-400 shadow-[0_0_6px_rgba(59,130,246,0.8)]" : "bg-slate-600"}`}></span>
-                          <span>Staff & Role Permissions</span>
+                          <span>{t("បុគ្គលិក និងសិទ្ធិប្រើប្រាស់", "Staff & Role Permissions")}</span>
                         </span>
                         <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-white/[0.06] text-slate-300 font-mono font-bold border border-white/5">
                           {usersList.length}
@@ -1266,15 +1391,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <Sparkles className="w-3.5 h-3.5" />
               </div>
               <div className="truncate">
-                <p className="text-[11px] font-bold text-white truncate">Multi-Branch Cloud</p>
-                <p className="text-[9px] text-slate-400 truncate">Live Showroom Sync</p>
+                <p className="text-[11px] font-bold text-white truncate">{t("សាខារួម Cloud", "Multi-Branch Cloud")}</p>
+                <p className="text-[9px] text-slate-400 truncate">{t("សមកាលកម្មផ្ទាល់", "Live Showroom Sync")}</p>
               </div>
             </div>
             <button
               onClick={() => setSelectedBranchId("ALL")}
               className="py-0.5 px-2 rounded bg-white/[0.06] border border-white/10 text-slate-200 text-[10px] font-bold hover:bg-white/[0.1] shadow-2xs shrink-0 cursor-pointer"
             >
-              All
+              {t("ទាំងអស់", "All")}
             </button>
           </div>
 
@@ -1286,7 +1411,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
               <div className="truncate">
                 <p className="font-bold text-white text-[11px] truncate">
-                  {currentRole === "SUPER_ADMIN" ? "Super Admin" : "Branch Admin"}
+                  {currentRole === "SUPER_ADMIN" ? t("អ្នកគ្រប់គ្រងជាន់ខ្ពស់", "Super Admin") : t("ប្រធានសាខា", "Branch Admin")}
                 </p>
                 <p className="text-[9px] text-blue-400 font-semibold uppercase">{currentRole}</p>
               </div>
@@ -1311,39 +1436,43 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <div className="flex items-center gap-3">
             <div>
               <div className="flex items-center gap-1.5 text-xs text-slate-400 font-semibold mb-0.5">
-                <span>Operations</span>
+                <span>{t("ប្រតិបត្តិការ", "Operations")}</span>
                 <ChevronRight className="w-3 h-3 text-slate-600" />
                 <span className="text-blue-400 font-bold capitalize">{activeTab}</span>
               </div>
               <h1 className="text-lg font-bold text-white tracking-tight">
-                {activeTab === "overview" && "Warehouse & Showroom Operations"}
-                {activeTab === "inventory" && "Vehicles & Warehouse Inventory"}
-                {activeTab === "transfers" && "Inter-Branch Stock Transfers"}
-                {activeTab === "history" && "Audit Log & Stock Movements"}
-                {activeTab === "orders" && "Customer Orders & Reservations"}
-                {activeTab === "payments" && "Point of Sale (POS) Payment Desk"}
-                {activeTab === "tradein" && "Trade-In Vehicle Valuations"}
-                {activeTab === "loans" && "Installment Financing Loans"}
-                {activeTab === "schedules" && "Customer Monthly Payment Schedules"}
-                {activeTab === "telegram" && "Telegram Dispatch Monitor"}
-                {activeTab === "users" && "Staff Accounts & Role Permissions"}
-                {activeTab === "categories" && "Categories, Brands & Marquee Speed Controls"}
+                {activeTab === "overview" && t("ប្រតិបត្តិការឃ្លាំង និងសាខាលក់រថយន្ត", "Warehouse & Showroom Operations")}
+                {activeTab === "inventory" && t("ស្តុកយានយន្ត និងផលិតផល ១០០%", "Vehicles & Warehouse Inventory")}
+                {activeTab === "transfers" && t("ការផ្ទេរស្តុករវាងសាខា", "Inter-Branch Stock Transfers")}
+                {activeTab === "history" && t("កំណត់ត្រាចលនាស្តុក", "Audit Log & Stock Movements")}
+                {activeTab === "orders" && t("ការកុម្ម៉ង់ និងការកក់របស់អតិថិជន", "Customer Orders & Reservations")}
+                {activeTab === "payments" && t("បញ្ជរទូទាត់ប្រាក់ POS", "Point of Sale (POS) Payment Desk")}
+                {activeTab === "tradein" && t("ការវាយតម្លៃដោះដូររថយន្ត", "Trade-In Vehicle Valuations")}
+                {activeTab === "customers" && t("គណនី និងការតាមដានអតិថិជន", "Customer Accounts & Activity Tracking")}
+                {activeTab === "loans" && t("សំណើប្រាក់កម្ចីបង់រំលស់", "Installment Financing Loans")}
+                {activeTab === "schedules" && t("តារាងកាលវិភាគបង់ប្រាក់ប្រចាំខែ", "Customer Monthly Payment Schedules")}
+                {activeTab === "telegram" && t("ការតាមដានប្រព័ន្ធ Telegram", "Telegram Dispatch Monitor")}
+                {activeTab === "bakong" && t("ការតភ្ជាប់ Bakong Open API & KHQR", "Bakong Open API & KHQR Settings")}
+                {activeTab === "users" && t("គណនីបុគ្គលិក និងសិទ្ធិប្រើប្រាស់", "Staff Accounts & Role Permissions")}
+                {activeTab === "categories" && t("ប្រភេទ ម៉ាក និងល្បឿន Marquee", "Categories, Brands & Marquee Speed Controls")}
               </h1>
             </div>
           </div>
 
-          {/* Top Controls: Refresh, Branch Selector, Quick Action (Electric Blue Gradient CTA) */}
+          {/* Top Controls: Language Switcher, Refresh, Branch Selector, Quick Action */}
           <div className="flex items-center gap-2.5">
+            <LanguageToggle variant="dark" compact />
+
             <button
               onClick={async () => {
                 await fetchOrdersAndData(false);
-                notifySuccess("Data refreshed from Supabase Cloud.");
+                notifySuccess(t("បានធ្វើបច្ចុប្បន្នភាពទិន្នន័យពី Cloud រួចរាល់។", "Data refreshed from Supabase Cloud."));
               }}
               disabled={isRefreshing}
               className="px-3 py-1.5 rounded-lg border border-white/10 bg-[#0e1322] text-slate-300 hover:text-white hover:border-white/20 transition-all text-xs font-semibold flex items-center gap-1.5 shadow-2xs cursor-pointer disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-blue-400" : ""}`} />
-              <span>{isRefreshing ? "Refreshing..." : "Refresh"}</span>
+              <span>{isRefreshing ? t("កំពុងទាញ...", "Refreshing...") : t("ធ្វើបច្ចុប្បន្នភាព", "Refresh")}</span>
             </button>
 
             {/* Branch Selector Dropdown */}
@@ -1354,7 +1483,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 disabled={currentRole !== "SUPER_ADMIN"}
                 className="appearance-none bg-[#0e1322] border border-white/10 text-white text-xs font-semibold px-3 py-1.5 pr-8 rounded-lg shadow-2xs outline-none cursor-pointer hover:border-blue-500/50 transition-all"
               >
-                {currentRole === "SUPER_ADMIN" && <option value="ALL" className="bg-[#0e1322] text-white">All Branches (Consolidated)</option>}
+                {currentRole === "SUPER_ADMIN" && <option value="ALL" className="bg-[#0e1322] text-white">{t("គ្រប់សាខាទាំងអស់ (Consolidated)", "All Branches (Consolidated)")}</option>}
                 {branches.map((b) => (
                   <option key={b.id} value={b.id} className="bg-[#0e1322] text-white">
                     {b.name}
@@ -1370,7 +1499,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-bold shadow-lg shadow-blue-500/25 transition-all cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>+ Add Vehicle Unit</span>
+              <span>{t("+ បន្ថែមរថយន្តថ្មី", "+ Add Vehicle Unit")}</span>
             </button>
           </div>
         </header>
@@ -1413,11 +1542,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <Sparkles className="w-4 h-4" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-white tracking-tight">Warehouse & Fleet Overview</h3>
-                      <p className="text-xs text-slate-400 mt-0.5">Real-time consolidated fleet status & sales pulse</p>
+                      <h3 className="text-sm font-bold text-white tracking-tight">{t("ទិដ្ឋភាពទូទៅនៃឃ្លាំង និងស្តុករថយន្ត", "Warehouse & Fleet Overview")}</h3>
+                      <p className="text-xs text-slate-400 mt-0.5">{t("ស្ថានភាពស្តុករួម និងចរន្តលក់ផ្ទាល់ពេលនេះ", "Real-time consolidated fleet status & sales pulse")}</p>
                     </div>
                   </div>
-                  <span className="text-xs text-slate-500 font-medium font-mono">Last updated: Today, 11:45 AM</span>
+                  <span className="text-xs text-slate-500 font-medium font-mono">{t("ធ្វើបច្ចុប្បន្នភាពចុងក្រោយ", "Last updated")}: {t("ថ្ងៃនេះ", "Today")}</span>
                 </div>
 
                 {/* 4 Connected KPI Columns */}
@@ -1425,47 +1554,47 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div className="py-1 md:py-0 md:px-4 first:pl-0">
                     <div className="flex items-center gap-2 text-xs font-semibold text-slate-400">
                       <Car className="w-3.5 h-3.5 text-blue-400" />
-                      <span>Vehicles inside</span>
+                      <span>{t("រថយន្តក្នុងស្តុកសរុប", "Vehicles inside")}</span>
                     </div>
                     <div className="mt-1.5">
                       <span className="text-2xl font-black text-white tracking-tight">{totalVehiclesInStock}</span>
                     </div>
-                    <p className="text-xs text-slate-400 mt-0.5 font-medium">{filteredInventory.length} model variants available</p>
+                    <p className="text-xs text-slate-400 mt-0.5 font-medium">{filteredInventory.length} {t("ម៉ូដែលមានក្នុងស្តុក", "model variants available")}</p>
                   </div>
 
                   <div className="py-1 md:py-0 md:px-4">
                     <div className="flex items-center gap-2 text-xs font-semibold text-slate-400">
                       <ShoppingCart className="w-3.5 h-3.5 text-indigo-400" />
-                      <span>Total shipments & orders</span>
+                      <span>{t("ការដឹកជញ្ជូន និងកុម្ម៉ង់សរុប", "Total shipments & orders")}</span>
                     </div>
                     <div className="mt-1.5">
                       <span className="text-2xl font-black text-white tracking-tight">{filteredOrders.length}</span>
                     </div>
-                    <p className="text-xs text-slate-400 mt-0.5 font-medium">{pendingOrdersCount} pending delivery</p>
+                    <p className="text-xs text-slate-400 mt-0.5 font-medium">{pendingOrdersCount} {t("កំពុងរង់ចាំដឹកជញ្ជូន", "pending delivery")}</p>
                   </div>
 
                   <div className="py-1 md:py-0 md:px-4">
                     <div className="flex items-center gap-2 text-xs font-semibold text-slate-400">
                       <DollarSign className="w-3.5 h-3.5 text-purple-400" />
-                      <span>Active financing loans</span>
+                      <span>{t("កម្ចីបង់រំលស់សកម្ម", "Active financing loans")}</span>
                     </div>
                     <div className="mt-1.5">
                       <span className="text-2xl font-black text-white tracking-tight">{filteredLoans.length}</span>
                     </div>
-                    <p className="text-xs text-slate-400 mt-0.5 font-medium">{pendingLoansCount} awaiting credit review</p>
+                    <p className="text-xs text-slate-400 mt-0.5 font-medium">{pendingLoansCount} {t("កំពុងរង់ចាំពិនិត្យ", "awaiting credit review")}</p>
                   </div>
 
                   <div className="py-1 md:py-0 md:px-4 last:pr-0">
                     <div className="flex items-center gap-2 text-xs font-semibold text-slate-400">
                       <Clock className="w-3.5 h-3.5 text-rose-400" />
-                      <span>Overdue payment alerts</span>
+                      <span>{t("ការជូនដំណឹងបង់យឺត", "Overdue payment alerts")}</span>
                     </div>
                     <div className="mt-1.5">
                       <span className="text-2xl font-black text-rose-400 tracking-tight">
                         {overdueSchedulesCount < 10 ? `0${overdueSchedulesCount}` : overdueSchedulesCount}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-400 mt-0.5 font-medium">Ready for Telegram reminder</p>
+                    <p className="text-xs text-slate-400 mt-0.5 font-medium">{t("រួចរាល់សម្រាប់រំលឹកតាម Telegram", "Ready for Telegram reminder")}</p>
                   </div>
                 </div>
               </div>
@@ -1477,14 +1606,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div>
                     <div className="p-3.5 border-b border-white/[0.06] flex items-center justify-between">
                       <div>
-                        <h4 className="text-sm font-bold text-white">Recent Customer Orders</h4>
-                        <p className="text-xs text-slate-400 mt-0.5">Latest vehicle bookings and sales across showrooms</p>
+                        <h4 className="text-sm font-bold text-white">{t("ការកុម្ម៉ង់ថ្មីៗរបស់អតិថិជន", "Recent Customer Orders")}</h4>
+                        <p className="text-xs text-slate-400 mt-0.5">{t("ការកក់ និងការលក់រថយន្តចុងក្រោយតាមសាខា", "Latest vehicle bookings and sales across showrooms")}</p>
                       </div>
                       <button
                         onClick={() => setActiveTab("orders")}
                         className="text-xs font-bold text-blue-400 hover:text-blue-300 flex items-center gap-1 transition-colors cursor-pointer"
                       >
-                        <span>View All Orders ({filteredOrders.length})</span>
+                        <span>{t(`មើលការកុម្ម៉ង់ទាំងអស់ (${filteredOrders.length})`, `View All Orders (${filteredOrders.length})`)}</span>
                         <ArrowUpRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
@@ -1493,12 +1622,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <table className="w-full text-left text-xs">
                         <thead className="bg-[#0e1322] text-slate-400 font-bold uppercase tracking-wider text-[11px] border-b border-white/[0.06]">
                           <tr>
-                            <th className="py-2.5 px-3.5">Order ID</th>
-                            <th className="py-2.5 px-3">Customer</th>
-                            <th className="py-2.5 px-3">Branch</th>
-                            <th className="py-2.5 px-3 text-right">Amount</th>
-                            <th className="py-2.5 px-3 text-center">Payment</th>
-                            <th className="py-2.5 px-3 text-center">Status</th>
+                            <th className="py-2.5 px-3.5">{t("លេខកុម្ម៉ង់", "Order ID")}</th>
+                            <th className="py-2.5 px-3">{t("អតិថិជន", "Customer")}</th>
+                            <th className="py-2.5 px-3">{t("សាខា", "Branch")}</th>
+                            <th className="py-2.5 px-3 text-right">{t("ទឹកប្រាក់", "Amount")}</th>
+                            <th className="py-2.5 px-3 text-center">{t("ការទូទាត់", "Payment")}</th>
+                            <th className="py-2.5 px-3 text-center">{t("ស្ថានភាព", "Status")}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-white/[0.04] text-slate-200">
@@ -1543,7 +1672,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             <tr>
                               <td colSpan={6} className="py-8 text-center text-slate-500">
                                 <ShoppingCart className="w-8 h-8 mx-auto mb-1 opacity-25 text-slate-500" />
-                                <p className="font-medium text-xs">No recent customer orders</p>
+                                <p className="font-medium text-xs">{t("មិនទាន់មានការកុម្ម៉ង់ថ្មីៗទេ", "No recent customer orders")}</p>
                               </td>
                             </tr>
                           )}
@@ -1554,10 +1683,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                   <div className="p-2.5 bg-[#0e1322]/60 border-t border-white/[0.06] flex items-center justify-between text-xs">
                     <span className="text-[11px] text-slate-400 font-medium">
-                      Showing latest 5 orders
+                      {t("កំពុងបង្ហាញ ៥ កុម្ម៉ង់ចុងក្រោយ", "Showing latest 5 orders")}
                     </span>
                     <span className="text-slate-400 text-xs">
-                      Total Sales Volume: <strong className="text-white font-bold font-mono">${totalOrdersAmount.toLocaleString()}</strong>
+                      {t("ទំហំលក់សរុប", "Total Sales Volume")}: <strong className="text-white font-bold font-mono">${totalOrdersAmount.toLocaleString()}</strong>
                     </span>
                   </div>
                 </div>
@@ -1567,11 +1696,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div>
                     <div className="flex items-center justify-between mb-3">
                       <div>
-                        <h4 className="text-sm font-bold text-white">Showroom Fleet Allocation</h4>
-                        <p className="text-xs text-slate-400 mt-0.5">Stock capacity by showroom branch</p>
+                        <h4 className="text-sm font-bold text-white">{t("ការបែងចែកស្តុកតាមសាខា", "Showroom Fleet Allocation")}</h4>
+                        <p className="text-xs text-slate-400 mt-0.5">{t("បរិមាណស្តុកតាមសាខាលក់នីមួយៗ", "Stock capacity by showroom branch")}</p>
                       </div>
                       <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-white/[0.06] text-slate-300 border border-white/10">
-                        {branches.length} Branches
+                        {branches.length} {t("សាខា", "Branches")}
                       </span>
                     </div>
 
@@ -1585,11 +1714,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 <Building2 className="w-3.5 h-3.5 text-blue-400 shrink-0" />
                                 <span className="truncate" title={branch.name}>{branch.name}</span>
                               </div>
-                              <span className="font-mono text-blue-400 font-black">{totalQty} units</span>
+                              <span className="font-mono text-blue-400 font-black">{totalQty} {t("គ្រឿង", "units")}</span>
                             </div>
                             <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1">
-                              <span>Avail: <strong className="text-slate-200 font-semibold">{availableQty}</strong> | Rsv: <strong className="text-amber-400 font-semibold">{reservedQty}</strong></span>
-                              <span className="font-mono font-medium text-slate-500">{pct}% of fleet</span>
+                              <span>{t("នៅសល់", "Avail")}: <strong className="text-slate-200 font-semibold">{availableQty}</strong> | {t("កក់", "Rsv")}: <strong className="text-amber-400 font-semibold">{reservedQty}</strong></span>
+                              <span className="font-mono font-medium text-slate-500">{pct}%</span>
                             </div>
                             <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1.5">
                               <div className="h-full bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full shadow-[0_0_8px_rgba(59,130,246,0.4)]" style={{ width: `${pct}%` }}></div>
@@ -1605,7 +1734,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     className="w-full mt-3 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.09] border border-white/10 text-slate-200 text-xs font-bold transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
                   >
                     <Car className="w-3.5 h-3.5 text-blue-400" />
-                    <span>Open Inventory Catalog</span>
+                    <span>{t("បើកមើលបញ្ជីស្តុកទាំងអស់", "Open Inventory Catalog")}</span>
                   </button>
                 </div>
               </div>
@@ -1617,10 +1746,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
                       <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shadow-[0_0_8px_rgba(251,191,36,0.8)]"></span>
-                      <h4 className="text-sm font-bold text-white">Low Stock & Restock Warnings</h4>
+                      <h4 className="text-sm font-bold text-white">{t("ការព្រមានស្តុកជិតអស់", "Low Stock & Restock Warnings")}</h4>
                     </div>
                     <span className="text-[11px] font-bold text-amber-400 bg-amber-500/15 px-2 py-0.5 rounded-full border border-amber-500/30">
-                      {lowStockItems.length} Variants
+                      {lowStockItems.length} {t("មុខ", "Variants")}
                     </span>
                   </div>
 
@@ -1635,7 +1764,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           </div>
                           <div className="flex items-center gap-3">
                             <span className="font-mono text-xs font-bold text-amber-400 bg-amber-500/15 px-2 py-0.5 rounded border border-amber-500/30">
-                              {avail} in stock
+                              {avail} {t("នៅសល់", "in stock")}
                             </span>
                             <button
                               onClick={() => {
@@ -1644,7 +1773,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               }}
                               className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.1] text-slate-200 text-[11px] font-bold border border-white/10 shadow-2xs cursor-pointer"
                             >
-                              + Stock
+                              {t("+ បន្ថែមស្តុក", "+ Stock")}
                             </button>
                           </div>
                         </div>
@@ -1653,7 +1782,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     {lowStockItems.length === 0 && (
                       <div className="py-6 text-center text-slate-500">
                         <CheckCircle className="w-6 h-6 text-emerald-400 mx-auto mb-1 opacity-60" />
-                        <p className="text-xs font-medium text-slate-400">All vehicles are well-stocked above thresholds</p>
+                        <p className="text-xs font-medium text-slate-400">{t("ស្តុករថយន្តទាំងអស់នៅមានគ្រប់គ្រាន់", "All vehicles are well-stocked above thresholds")}</p>
                       </div>
                     )}
                   </div>
@@ -1664,13 +1793,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
                       <History className="w-4 h-4 text-blue-400" />
-                      <h4 className="text-sm font-bold text-white">Recent Stock Movements</h4>
+                      <h4 className="text-sm font-bold text-white">{t("ចលនាស្តុកថ្មីៗ", "Recent Stock Movements")}</h4>
                     </div>
                     <button
                       onClick={() => setActiveTab("history")}
                       className="text-xs font-bold text-blue-400 hover:text-blue-300 flex items-center gap-1 cursor-pointer"
                     >
-                      <span>Audit Ledger</span>
+                      <span>{t("ប្រវត្តិលម្អិត", "Audit Ledger")}</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -1700,7 +1829,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     ))}
                     {filteredMovements.length === 0 && (
                       <div className="py-6 text-center text-slate-500">
-                        <p className="text-xs font-medium">No recent stock movements recorded</p>
+                        <p className="text-xs font-medium">{t("មិនទាន់មានចលនាស្តុកថ្មីៗទេ", "No recent stock movements recorded")}</p>
                       </div>
                     )}
                   </div>
@@ -1710,266 +1839,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           )}
 
           {/* ======================================================== */}
-          {/* 2. VIEW: VEHICLES & INVENTORY (Dedicated Inventory Catalog) */}
+          {/* 2. VIEW: VEHICLES & INVENTORY (100% Product Control + Smart Filters) */}
           {/* ======================================================== */}
           {activeTab === "inventory" && (
-            <div className="space-y-3.5">
-              {/* Dedicated Inventory KPI Strip */}
-              <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 shadow-2xs">
-                <div className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-slate-100 gap-3 md:gap-0">
-                  <div className="py-1 md:py-0 md:px-4 first:pl-0">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-                      <Car className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Total Units in Stock</span>
-                    </div>
-                    <div className="mt-1">
-                      <span className="text-2xl font-black text-slate-900">{totalVehiclesInStock}</span>
-                    </div>
-                    <p className="text-xs text-slate-500 mt-0.5 font-medium">{filteredInventory.length} model variants</p>
-                  </div>
-
-                  <div className="py-1 md:py-0 md:px-4">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-                      <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Available for Sale</span>
-                    </div>
-                    <div className="mt-1">
-                      <span className="text-2xl font-black text-emerald-600">
-                        {filteredInventory.reduce((acc, c) => acc + (c.available_qty ?? (c.quantity - (c.reserved_qty || 0))), 0)}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-500 mt-0.5 font-medium">Ready for immediate delivery</p>
-                  </div>
-
-                  <div className="py-1 md:py-0 md:px-4">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-                      <Clock className="w-3.5 h-3.5 text-amber-600" />
-                      <span>Reserved for Orders</span>
-                    </div>
-                    <div className="mt-1">
-                      <span className="text-2xl font-black text-amber-600">
-                        {filteredInventory.reduce((acc, c) => acc + (c.reserved_qty || 0), 0)}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-500 mt-0.5 font-medium">Pending customer pickup</p>
-                  </div>
-
-                  <div className="py-1 md:py-0 md:px-4 last:pr-0">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-                      <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
-                      <span>Low Stock Variants</span>
-                    </div>
-                    <div className="mt-1">
-                      <span className="text-2xl font-black text-rose-600">
-                        {lowStockItems.length < 10 ? `0${lowStockItems.length}` : lowStockItems.length}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-500 mt-0.5 font-medium">Replenishment suggested</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Card Section Header & Filter Controls */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">Vehicles & Warehouse Catalog</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">Inventory breakdown with live stock, branches, and specs</p>
-                </div>
-
-                <div className="flex items-center gap-2.5">
-                  {/* Search inside card section */}
-                  <div className="relative">
-                    <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                    <input
-                      type="text"
-                      placeholder="Search for vehicle model..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500 shadow-2xs w-48 sm:w-56"
-                    />
-                  </div>
-
-                  {/* Filter Button */}
-                  <button
-                    onClick={() => setStockModalOpen(true)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-semibold shadow-2xs hover:bg-slate-50 cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Add Parts Stock</span>
-                  </button>
-
-                  <button
-                    onClick={() => setTransferModalOpen(true)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-semibold shadow-2xs hover:bg-slate-50 cursor-pointer"
-                  >
-                    <ArrowRightLeft className="w-3.5 h-3.5 text-blue-600" />
-                    <span>Transfer</span>
-                  </button>
-
-                  {/* Grid vs List Toggle Switch (Exact match to reference!) */}
-                  <div className="flex items-center bg-white border border-slate-200 rounded-lg p-0.5 shadow-2xs">
-                    <button
-                      onClick={() => setViewMode("grid")}
-                      className={`p-1.5 rounded-md text-xs transition-all cursor-pointer ${
-                        viewMode === "grid" ? "bg-slate-100 text-slate-900 shadow-2xs font-bold" : "text-slate-400 hover:text-slate-700"
-                      }`}
-                      title="Grid View"
-                    >
-                      <Grid className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => setViewMode("list")}
-                      className={`p-1.5 rounded-md text-xs transition-all cursor-pointer ${
-                        viewMode === "list" ? "bg-slate-100 text-slate-900 shadow-2xs font-bold" : "text-slate-400 hover:text-slate-700"
-                      }`}
-                      title="List View"
-                    >
-                      <List className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* GRID VIEW (Compact Modern ERP Style) */}
-              {viewMode === "grid" ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-3.5">
-                  {filteredInventory.map((item) => {
-                    const avail = item.available_qty ?? (item.quantity - (item.reserved_qty || 0));
-                    const totalQty = item.quantity || 1;
-                    const progressPct = Math.min(100, Math.round((avail / totalQty) * 100));
-                    const imgUrl = getProductImage(item.product_id);
-                    const prod = getProductInfo(item.product_id);
-
-                    return (
-                      <div
-                        key={item.id}
-                        className="bg-white rounded-xl border border-slate-200/80 p-3.5 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between group"
-                      >
-                        <div>
-                          {/* Top Card Row: Status Pill & Price */}
-                          <div className="flex items-center justify-between gap-2">
-                            <span
-                              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                avail === 0
-                                  ? "bg-rose-50 text-rose-700 border border-rose-200"
-                                  : avail <= (item.min_threshold || 2)
-                                  ? "bg-amber-50 text-amber-700 border border-amber-200"
-                                  : "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              }`}
-                            >
-                              <span
-                                className={`w-1.5 h-1.5 rounded-full ${
-                                  avail === 0 ? "bg-rose-500" : avail <= (item.min_threshold || 2) ? "bg-amber-500" : "bg-emerald-500"
-                                }`}
-                              ></span>
-                              <span>{avail === 0 ? "Out of Stock" : avail <= (item.min_threshold || 2) ? "Low Stock" : "In Warehouse"}</span>
-                            </span>
-
-                            <span className="text-xs font-mono font-black text-slate-900 shrink-0">
-                              ${item.selling_price ? item.selling_price.toLocaleString() : "Contact"}
-                            </span>
-                          </div>
-
-                          {/* Vehicle Title & Model ID */}
-                          <div className="mt-2">
-                            <h4 className="text-sm font-bold text-slate-900 tracking-tight truncate group-hover:text-emerald-700 transition-colors" title={item.product_name}>
-                              {item.product_name}
-                            </h4>
-                            <p className="text-[11px] text-slate-400 font-medium truncate mt-0.5">
-                              {prod?.year || 2026} • {prod?.category_type?.replace(/_/g, " ") || "VEHICLE"}
-                            </p>
-                          </div>
-
-                          {/* Center Vehicle Image */}
-                          <div className="h-24 sm:h-28 my-2.5 flex items-center justify-center overflow-hidden bg-slate-50/80 rounded-lg p-2">
-                            <img
-                              src={imgUrl}
-                              alt={item.product_name}
-                              className="h-full w-full object-contain transform group-hover:scale-105 transition-transform duration-300"
-                              loading="lazy"
-                            />
-                          </div>
-
-                          {/* Branch Route / Location */}
-                          <div className="flex items-center justify-between text-xs py-1.5 border-t border-slate-100">
-                            <span className="font-semibold text-slate-700 text-xs truncate max-w-[120px]" title={item.branch_name}>
-                              {item.branch_name}
-                            </span>
-                            <span className="text-slate-500 font-mono text-[11px]">
-                              Total: <strong className="text-slate-800 font-bold">{item.quantity}</strong> | Rsv:{" "}
-                              <strong className="text-amber-600 font-bold">{item.reserved_qty || 0}</strong>
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Bottom Stock Progress Bar */}
-                        <div className="mt-2 pt-2 border-t border-slate-100">
-                          <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600 mb-1">
-                            <span>Availability status</span>
-                            <span className="font-mono text-emerald-700 font-bold">{avail} units ({progressPct}%)</span>
-                          </div>
-                          <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                            <div
-                              className="h-full bg-emerald-500 rounded-full transition-all duration-500"
-                              style={{ width: `${progressPct}%` }}
-                            ></div>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                /* LIST VIEW (Crisp Table) */
-                <div className="bg-white rounded-xl border border-slate-200/80 overflow-hidden shadow-2xs">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
-                        <tr>
-                          <th className="py-2.5 px-4">Product Model</th>
-                          <th className="py-2.5 px-3">Branch Location</th>
-                          <th className="py-2.5 px-3 text-center">Total Stock</th>
-                          <th className="py-2.5 px-3 text-center">Reserved</th>
-                          <th className="py-2.5 px-3 text-center">Available</th>
-                          <th className="py-2.5 px-3 text-right">Selling Price</th>
-                          <th className="py-2.5 px-4 text-center">Status</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100 text-slate-800">
-                        {filteredInventory.map((item) => {
-                          const avail = item.available_qty ?? (item.quantity - (item.reserved_qty || 0));
-                          return (
-                            <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
-                              <td className="py-2.5 px-4 font-bold text-slate-900">{item.product_name}</td>
-                              <td className="py-2.5 px-3 text-slate-600 font-medium">{item.branch_name}</td>
-                              <td className="py-2.5 px-3 text-center font-mono font-semibold">{item.quantity}</td>
-                              <td className="py-2.5 px-3 text-center font-mono text-amber-600 font-bold">{item.reserved_qty || 0}</td>
-                              <td className="py-2.5 px-3 text-center font-mono font-bold text-emerald-600">{avail}</td>
-                              <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900">
-                                ${item.selling_price ? item.selling_price.toLocaleString() : "N/A"}
-                              </td>
-                              <td className="py-2.5 px-4 text-center">
-                                <span
-                                  className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                                    avail === 0
-                                      ? "bg-rose-50 text-rose-700"
-                                      : avail <= (item.min_threshold || 2)
-                                      ? "bg-amber-50 text-amber-700"
-                                      : "bg-emerald-50 text-emerald-700"
-                                  }`}
-                                >
-                                  {avail === 0 ? "Out of Stock" : avail <= (item.min_threshold || 2) ? "Low Stock" : "In Stock"}
-                                </span>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-            </div>
+            <AdminInventoryManager
+              adminProducts={adminProductsList}
+              inventory={inventoryList}
+              categories={categories}
+              selectedBranchId={selectedBranchId}
+              token={token}
+              currentRole={currentRole}
+              onProductsChange={setAdminProductsList}
+              onOpenAddUnit={() => setVehicleModalOpen(true)}
+              onOpenAddPartsStock={() => setStockModalOpen(true)}
+              onOpenTransfer={() => setTransferModalOpen(true)}
+              onSuccess={notifySuccess}
+              onError={setApiError}
+            />
           )}
 
           {/* ======================================================== */}
@@ -2150,8 +2036,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm">
               <div className="p-6 border-b border-slate-100 flex items-center justify-between">
                 <div>
-                  <h3 className="text-lg font-bold text-slate-900">Customer Sales & Reservations</h3>
-                  <p className="text-sm text-slate-500 mt-0.5">Order pipeline and payment statuses</p>
+                  <h3 className="text-lg font-bold text-slate-900">{t("ការលក់ និងការកក់របស់អតិថិជន", "Customer Sales & Reservations")}</h3>
+                  <p className="text-sm text-slate-500 mt-0.5">{t("បញ្ជីការកុម្ម៉ង់ និងស្ថានភាពទូទាត់ប្រាក់", "Order pipeline and payment statuses")}</p>
                 </div>
               </div>
 
@@ -2159,13 +2045,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <table className="w-full text-left text-sm">
                   <thead className="bg-slate-50 text-slate-600 font-extrabold uppercase tracking-wider text-xs border-b border-slate-200">
                     <tr>
-                      <th className="py-4 px-6">Order ID</th>
-                      <th className="py-4 px-5">Customer Details</th>
-                      <th className="py-4 px-5">Branch</th>
-                      <th className="py-4 px-5 text-right">Order Value</th>
-                      <th className="py-4 px-5 text-center">Payment Status</th>
-                      <th className="py-4 px-5 text-center">Fulfillment Status</th>
-                      <th className="py-4 px-6 text-right">Update Status</th>
+                      <th className="py-4 px-6">{t("លេខកុម្ម៉ង់", "Order ID")}</th>
+                      <th className="py-4 px-5">{t("ព័ត៌មានអតិថិជន", "Customer Details")}</th>
+                      <th className="py-4 px-5">{t("សាខា", "Branch")}</th>
+                      <th className="py-4 px-5 text-right">{t("ទឹកប្រាក់", "Order Value")}</th>
+                      <th className="py-4 px-5 text-center">{t("ស្ថានភាពទូទាត់", "Payment Status")}</th>
+                      <th className="py-4 px-5 text-center">{t("ស្ថានភាពកុម្ម៉ង់", "Fulfillment Status")}</th>
+                      <th className="py-4 px-6 text-right">{t("កែប្រែស្ថានភាព", "Update Status")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-slate-800">
@@ -2173,8 +2059,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <tr>
                         <td colSpan={7} className="py-16 text-center text-slate-400">
                           <ShoppingCart className="w-10 h-10 mx-auto mb-2 opacity-30 text-slate-400" />
-                          <p className="font-bold text-sm text-slate-700">No customer orders found</p>
-                          <p className="text-xs text-slate-400 mt-1">Orders placed by customers will automatically appear here in real-time.</p>
+                          <p className="font-bold text-sm text-slate-700">{t("មិនមានការកុម្ម៉ង់ទេ", "No customer orders found")}</p>
+                          <p className="text-xs text-slate-400 mt-1">{t("ការកុម្ម៉ង់ថ្មីៗរបស់អតិថិជននឹងបង្ហាញនៅទីនេះដោយស្វ័យប្រវត្តិ។", "Orders placed by customers will automatically appear here in real-time.")}</p>
                         </td>
                       </tr>
                     ) : (
@@ -2897,6 +2783,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           )}
 
+          {activeTab === "customers" && (currentRole === "SUPER_ADMIN" || currentRole === "BRANCH_ADMIN") && (
+            <AdminCustomerMonitor
+              customers={customersList}
+              token={token}
+              currentRole={currentRole}
+              onCustomersChange={setCustomersList}
+              onSuccess={notifySuccess}
+              onError={setApiError}
+            />
+          )}
+
           {/* ======================================================== */}
           {/* VIEW: CATEGORIES, BRANDS & MARQUEE CONTROLS */}
           {/* ======================================================== */}
@@ -2908,6 +2805,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 isEmbedded={true}
               />
             </div>
+          )}
+
+          {/* ======================================================== */}
+          {/* VIEW: BAKONG OPEN API & KHQR SETTINGS */}
+          {/* ======================================================== */}
+          {activeTab === "bakong" && currentRole === "SUPER_ADMIN" && (
+            <AdminBakongSettings
+              token={token}
+              onSuccess={notifySuccess}
+              onError={setApiError}
+            />
           )}
         </div>
       </main>
@@ -3070,17 +2978,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <form onSubmit={handleAddStock} className="p-6 space-y-4 text-sm">
               <div>
                 <label className="block text-slate-700 mb-1.5 font-bold">Select Part / Product</label>
-                <select
-                  value={stockProductID}
-                  onChange={(e) => setStockProductID(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-800 outline-none font-bold cursor-pointer"
-                >
-                  {stockableProducts.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
+                {stockableProducts.length === 0 ? (
+                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
+                    មិនទាន់មាន Spare Part ឬ E-Bike នៅក្នុងប្រព័ន្ធទេ។ សូមបង្កើត Product ប្រភេទ Spare Part ឬ E-Bike ជាមុនសិន!
+                  </div>
+                ) : (
+                  <select
+                    value={stockProductID || stockableProducts[0]?.id || ""}
+                    onChange={(e) => setStockProductID(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-800 outline-none font-bold cursor-pointer"
+                  >
+                    {stockableProducts.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
 
               <div>

@@ -10,7 +10,19 @@ export interface CustomerUser {
   phone: string;
   role: string;
   status: string;
+  address?: string;
+  national_id?: string;
+  preferred_branch_id?: string;
   created_at?: string;
+}
+
+export interface UpdateProfilePayload {
+  full_name: string;
+  phone: string;
+  email?: string;
+  address?: string;
+  national_id?: string;
+  preferred_branch_id?: string;
 }
 
 interface CustomerAuthContextType {
@@ -23,6 +35,9 @@ interface CustomerAuthContextType {
   login: (identifier: string, pass: string) => Promise<{ success: boolean; error?: string }>;
   register: (fullName: string, phone: string, email: string, pass: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
+  refreshProfile: () => Promise<void>;
+  updateProfile: (payload: UpdateProfilePayload) => Promise<{ success: boolean; error?: string }>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<{ success: boolean; error?: string; message?: string }>;
   openAuthModal: (callback?: () => void, promptMessage?: string) => void;
   closeAuthModal: () => void;
   executePendingAction: () => void;
@@ -179,6 +194,113 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
     }
   }, []);
 
+  const persistUser = useCallback((userObj: CustomerUser) => {
+    setCustomer(userObj);
+    try {
+      localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(userObj));
+    } catch {
+      // storage fallback
+    }
+  }, []);
+
+  const refreshProfile = useCallback(async () => {
+    const activeToken = token || (typeof window !== "undefined" ? localStorage.getItem(STORAGE_TOKEN_KEY) : null);
+    if (!activeToken) return;
+    try {
+      const res = await fetch(`${API_BASE}/customer/profile`, {
+        headers: { Authorization: `Bearer ${activeToken}` },
+      });
+      if (res.status === 401) {
+        logout();
+        return;
+      }
+      if (!res.ok) return;
+      const json = await res.json();
+      if (json?.data) {
+        persistUser(json.data as CustomerUser);
+      }
+    } catch {
+      // keep existing local state if network temporarily unavailable
+    }
+  }, [token, logout, persistUser]);
+
+  useEffect(() => {
+    if (token) {
+      refreshProfile();
+    }
+  }, [token, refreshProfile]);
+
+  const updateProfile = useCallback(
+    async (payload: UpdateProfilePayload): Promise<{ success: boolean; error?: string }> => {
+      const activeToken = token || (typeof window !== "undefined" ? localStorage.getItem(STORAGE_TOKEN_KEY) : null);
+      if (!activeToken) {
+        return { success: false, error: "សូមចូលគណនីជាមុនសិន" };
+      }
+      try {
+        const res = await fetch(`${API_BASE}/customer/profile`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${activeToken}`,
+          },
+          body: JSON.stringify(payload),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return { success: false, error: json.error || "មិនអាចរក្សាទុកព័ត៌មានបានទេ" };
+        }
+        if (json?.data) {
+          persistUser(json.data as CustomerUser);
+          if (json.data.preferred_branch_id) {
+            try {
+              localStorage.setItem("drivex_selected_branch_id", JSON.stringify(json.data.preferred_branch_id));
+              window.dispatchEvent(
+                new CustomEvent("drivex-branch-change", { detail: json.data.preferred_branch_id })
+              );
+            } catch {}
+          }
+        }
+        return { success: true };
+      } catch (err: any) {
+        return { success: false, error: err.message || "មិនអាចភ្ជាប់ទៅកាន់ប្រព័ន្ធបានទេ" };
+      }
+    },
+    [token, persistUser]
+  );
+
+  const changePassword = useCallback(
+    async (
+      currentPassword: string,
+      newPassword: string
+    ): Promise<{ success: boolean; error?: string; message?: string }> => {
+      const activeToken = token || (typeof window !== "undefined" ? localStorage.getItem(STORAGE_TOKEN_KEY) : null);
+      if (!activeToken) {
+        return { success: false, error: "សូមចូលគណនីជាមុនសិន" };
+      }
+      try {
+        const res = await fetch(`${API_BASE}/customer/password`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${activeToken}`,
+          },
+          body: JSON.stringify({
+            current_password: currentPassword,
+            new_password: newPassword,
+          }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return { success: false, error: json.error || "ប្តូរលេខសម្ងាត់មិនបានជោគជ័យ" };
+        }
+        return { success: true, message: json.message || "ប្តូរលេខសម្ងាត់ជោគជ័យ!" };
+      } catch (err: any) {
+        return { success: false, error: err.message || "មិនអាចភ្ជាប់ទៅកាន់ប្រព័ន្ធបានទេ" };
+      }
+    },
+    [token]
+  );
+
   return (
     <CustomerAuthContext.Provider
       value={{
@@ -191,6 +313,9 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
         login,
         register,
         logout,
+        refreshProfile,
+        updateProfile,
+        changePassword,
         openAuthModal,
         closeAuthModal,
         executePendingAction

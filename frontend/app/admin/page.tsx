@@ -18,10 +18,14 @@ import {
 } from "lucide-react";
 import { AdminDashboard } from "@/components/AdminDashboard";
 import { adminApi, AdminSession } from "@/components/adminApi";
+import { LanguageToggle, useLanguage } from "@/components/LanguageContext";
 import {
   Branch,
   BranchInventoryItem,
   AdminUser,
+  AdminCustomerSummary,
+  AdminProductMetric,
+  CategoryRecord,
   InstallmentPaymentSchedule,
   InstallmentApplication,
   NotificationLog,
@@ -52,6 +56,9 @@ interface DashboardData {
   movements: StockMovement[];
   schedules: InstallmentPaymentSchedule[];
   users: AdminUser[];
+  customers: AdminCustomerSummary[];
+  adminProducts: AdminProductMetric[];
+  categories: CategoryRecord[];
   telegramStatus: TelegramStatus | null;
   notificationLogs: NotificationLog[];
 }
@@ -67,12 +74,16 @@ const emptyDashboard: DashboardData = {
   movements: [],
   schedules: [],
   users: [],
+  customers: [],
+  adminProducts: [],
+  categories: [],
   telegramStatus: null,
   notificationLogs: [],
 };
 
 export default function AdminPage() {
   const router = useRouter();
+  const { t } = useLanguage();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -95,6 +106,7 @@ export default function AdminPage() {
       });
       await loadDashboard(response.token);
       sessionStorage.setItem("drivex_admin_token", response.token);
+      localStorage.setItem("drivex_admin_token", response.token);
       setToken(response.token);
       setPassword("");
     } catch (loginError) {
@@ -112,7 +124,9 @@ export default function AdminPage() {
       : "";
     const requests = [
       adminApi<ApiList<Branch>>("/branches"),
+      adminApi<ApiList<CategoryRecord>>("/categories"),
       adminApi<ApiList<Product>>("/products"),
+      adminApi<ApiList<AdminProductMetric>>(`/admin/products${branchQuery}`, authToken),
       adminApi<ApiList<BranchInventoryItem>>(`/admin/inventory${branchQuery}`, authToken),
       session.role !== "STAFF"
         ? adminApi<ApiList<StockTransfer>>(`/admin/inventory/transfers${branchQuery}`, authToken)
@@ -133,6 +147,9 @@ export default function AdminPage() {
       isSuperAdmin
         ? adminApi<ApiList<AdminUser>>("/admin/users", authToken)
         : Promise.resolve({ data: [] as AdminUser[] }),
+      isSuperAdmin || session.role === "BRANCH_ADMIN"
+        ? adminApi<ApiList<AdminCustomerSummary>>("/admin/customers", authToken)
+        : Promise.resolve({ data: [] as AdminCustomerSummary[] }),
       isSuperAdmin
         ? adminApi<{ data: TelegramStatus }>("/admin/telegram/status", authToken)
         : Promise.resolve({ data: null as TelegramStatus | null }),
@@ -142,7 +159,9 @@ export default function AdminPage() {
     ] as const;
     const [
       branches,
+      categories,
       products,
+      adminProducts,
       inventory,
       transfers,
       movements,
@@ -151,6 +170,7 @@ export default function AdminPage() {
       installments,
       schedules,
       users,
+      customers,
       telegramStatus,
       notificationLogs,
     ] =
@@ -159,7 +179,9 @@ export default function AdminPage() {
     setAdmin(session);
     setDashboard({
       branches: branches?.data ?? [],
+      categories: categories?.data ?? [],
       products: products?.data ?? [],
+      adminProducts: adminProducts?.data ?? [],
       inventory: inventory?.data ?? [],
       orders: orders?.data ?? [],
       tradeIns: tradeIns?.data ?? [],
@@ -168,6 +190,7 @@ export default function AdminPage() {
       movements: movements?.data ?? [],
       schedules: schedules?.data ?? [],
       users: users?.data ?? [],
+      customers: customers?.data ?? [],
       telegramStatus: telegramStatus?.data ?? null,
       notificationLogs: notificationLogs?.data ?? [],
     });
@@ -175,7 +198,8 @@ export default function AdminPage() {
 
   useEffect(() => {
     void Promise.resolve().then(async () => {
-      const storedToken = sessionStorage.getItem("drivex_admin_token");
+      const storedToken =
+        localStorage.getItem("drivex_admin_token") || sessionStorage.getItem("drivex_admin_token");
       if (!storedToken) {
         setCheckingSession(false);
         return;
@@ -185,6 +209,7 @@ export default function AdminPage() {
         setToken(storedToken);
       } catch {
         sessionStorage.removeItem("drivex_admin_token");
+        localStorage.removeItem("drivex_admin_token");
       } finally {
         setCheckingSession(false);
       }
@@ -202,6 +227,7 @@ export default function AdminPage() {
       });
       await loadDashboard(response.token);
       sessionStorage.setItem("drivex_admin_token", response.token);
+      localStorage.setItem("drivex_admin_token", response.token);
       setToken(response.token);
       setPassword("");
     } catch (loginError) {
@@ -213,6 +239,7 @@ export default function AdminPage() {
 
   const handleLogout = () => {
     sessionStorage.removeItem("drivex_admin_token");
+    localStorage.removeItem("drivex_admin_token");
     setToken(null);
     setAdmin(null);
     setDashboard(emptyDashboard);
@@ -222,7 +249,7 @@ export default function AdminPage() {
   if (checkingSession || (loading && !token)) {
     return (
       <main className="min-h-screen flex items-center justify-center bg-slate-950 text-white">
-        <p>Loading Admin Portal...</p>
+        <p>{t("កំពុងផ្ទុកផ្ទាំងគ្រប់គ្រង Admin...", "Loading Admin Portal...")}</p>
       </main>
     );
   }
@@ -373,7 +400,7 @@ export default function AdminPage() {
                 href="/"
                 className="inline-flex items-center gap-1.5 text-xs text-slate-300 hover:text-white transition-colors group"
               >
-                <span>Visit Customer Showroom</span>
+                <span>{t("ចូលមើលគេហទំព័រអតិថិជន", "Visit Customer Showroom")}</span>
                 <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </Link>
             </div>
@@ -382,13 +409,14 @@ export default function AdminPage() {
 
         {/* Right Column: Clean White Authentication Form */}
         <div className="p-8 sm:p-12 flex flex-col justify-between bg-white relative">
-          {/* Top navigation link */}
-          <div className="flex justify-end mb-4">
+          {/* Top navigation link + Language Switcher */}
+          <div className="flex items-center justify-between mb-4 gap-3">
+            <LanguageToggle variant="light" compact />
             <Link
               href="/"
               className="text-xs font-semibold text-slate-600 hover:text-slate-950 transition-colors flex items-center gap-1"
             >
-              <span>&larr; Back to Showroom</span>
+              <span>&larr; {t("ត្រឡប់ទៅគេហទំព័រលក់", "Back to Showroom")}</span>
             </Link>
           </div>
 
@@ -396,27 +424,27 @@ export default function AdminPage() {
           <div className="w-full max-w-sm mx-auto my-auto">
             <div className="mb-6">
               <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-950">
-                Sign in to your account
+                {t("ចូលគណនី Admin", "Sign in to your account")}
               </h1>
               <p className="text-xs font-medium text-slate-500 mt-1">
-                ចូលគ្រប់គ្រងប្រព័ន្ធ Admin Showroom
+                {t("ចូលគ្រប់គ្រងប្រព័ន្ធ Admin Showroom", "Manage Showroom Inventory, Orders & Finance")}
               </p>
               <p className="text-xs text-slate-500 mt-1">
-                Enter your email or username below to access your desk
+                {t("បញ្ចូលឈ្មោះគណនី ឬអ៊ីមែល ដើម្បីចូលផ្ទាំងគ្រប់គ្រង", "Enter your email or username below to access your desk")}
               </p>
             </div>
 
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1.5" htmlFor="admin-username">
-                  Email or Username
+                  {t("អ៊ីមែល ឬ ឈ្មោះគណនី", "Email or Username")}
                 </label>
                 <input
                   id="admin-username"
                   autoComplete="username"
                   value={username}
                   onChange={(event) => setUsername(event.target.value)}
-                  placeholder="name@drivex.com or username"
+                  placeholder={t("name@drivex.com ឬ ឈ្មោះគណនី", "name@drivex.com or username")}
                   required
                   className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900 transition-all shadow-xs"
                 />
@@ -425,7 +453,7 @@ export default function AdminPage() {
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="block text-xs font-medium text-slate-700" htmlFor="admin-password">
-                    Password
+                    {t("លេខសម្ងាត់", "Password")}
                   </label>
                 </div>
                 <div className="relative">
@@ -465,12 +493,12 @@ export default function AdminPage() {
                 {loading ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Signing in...</span>
+                    <span>{t("កំពុងចូល...", "Signing in...")}</span>
                   </>
                 ) : (
                   <>
                     <LockKeyhole className="h-4 w-4" />
-                    <span>Sign in with Email</span>
+                    <span>{t("ចូលផ្ទាំងគ្រប់គ្រង", "Sign in with Email")}</span>
                   </>
                 )}
               </button>
@@ -483,7 +511,7 @@ export default function AdminPage() {
               </div>
               <div className="relative flex justify-center text-xs uppercase">
                 <span className="bg-white px-3 text-slate-400 font-medium tracking-wider text-[11px]">
-                  OR QUICK DEMO ACCOUNTS
+                  {t("ឬ ចូលគណនីសាកល្បងរហ័ស", "OR QUICK DEMO ACCOUNTS")}
                 </span>
               </div>
             </div>
@@ -498,10 +526,10 @@ export default function AdminPage() {
               >
                 <div className="flex items-center gap-2.5">
                   <Shield className="h-4 w-4 text-purple-600 group-hover:scale-110 transition-transform" />
-                  <span className="font-semibold text-slate-900">Super Administrator (HQ)</span>
+                  <span className="font-semibold text-slate-900">{t("អ្នកគ្រប់គ្រងជាន់ខ្ពស់ (HQ)", "Super Administrator (HQ)")}</span>
                 </div>
                 <span className="text-[10px] bg-purple-50 text-purple-700 font-semibold px-2 py-0.5 rounded-full border border-purple-200">
-                  Full Access
+                  {t("សិទ្ធិពេញលេញ", "Full Access")}
                 </span>
               </button>
 
@@ -513,10 +541,10 @@ export default function AdminPage() {
               >
                 <div className="flex items-center gap-2.5">
                   <Building2 className="h-4 w-4 text-blue-600 group-hover:scale-110 transition-transform" />
-                  <span className="font-semibold text-slate-900">Branch Manager (Phnom Penh)</span>
+                  <span className="font-semibold text-slate-900">{t("ប្រធានសាខា (ភ្នំពេញ)", "Branch Manager (Phnom Penh)")}</span>
                 </div>
                 <span className="text-[10px] bg-blue-50 text-blue-700 font-semibold px-2 py-0.5 rounded-full border border-blue-200">
-                  Showroom Desk
+                  {t("គ្រប់គ្រងសាខា", "Showroom Desk")}
                 </span>
               </button>
 
@@ -528,23 +556,23 @@ export default function AdminPage() {
               >
                 <div className="flex items-center gap-2.5">
                   <Users className="h-4 w-4 text-emerald-600 group-hover:scale-110 transition-transform" />
-                  <span className="font-semibold text-slate-900">Sales Consultant (Staff Dara)</span>
+                  <span className="font-semibold text-slate-900">{t("បុគ្គលិកលក់ (ដារ៉ា)", "Sales Consultant (Staff Dara)")}</span>
                 </div>
                 <span className="text-[10px] bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded-full border border-emerald-200">
-                  Inventory & Sales
+                  {t("ស្តុក និងការលក់", "Inventory & Sales")}
                 </span>
               </button>
             </div>
 
             {/* Terms & Privacy Disclaimer */}
             <p className="text-[11px] text-slate-400 text-center leading-relaxed mt-6">
-              By clicking sign in, you agree to our{" "}
+              {t("ដោយចុចចូលគណនី អ្នកយល់ព្រមតាម ", "By clicking sign in, you agree to our ")}
               <Link href="/privacy" className="underline hover:text-slate-600 transition-colors">
-                Terms of Service
+                {t("លក្ខខណ្ឌសេវាកម្ម", "Terms of Service")}
               </Link>{" "}
-              and{" "}
+              {t("និង", "and")}{" "}
               <Link href="/privacy" className="underline hover:text-slate-600 transition-colors">
-                Privacy Policy
+                {t("គោលការណ៍ឯកជនភាព", "Privacy Policy")}
               </Link>
               .
             </p>

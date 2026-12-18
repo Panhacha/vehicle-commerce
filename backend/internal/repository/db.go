@@ -51,7 +51,8 @@ func (db *DB) RunMigrations(migrationDir string) error {
 	setupFile := filepath.Join(migrationDir, "supabase_setup.sql")
 	setupApplied := false
 	if content, err := os.ReadFile(setupFile); err == nil {
-		if _, err := db.Exec(string(content)); err != nil {
+		sqlText := strings.TrimPrefix(string(content), "\ufeff")
+		if _, err := db.Exec(sqlText); err != nil {
 			log.Printf("[DB Migrations Notice] Execution notice on supabase_setup.sql: %v", err)
 		} else {
 			setupApplied = true
@@ -72,7 +73,8 @@ func (db *DB) RunMigrations(migrationDir string) error {
 		if err != nil {
 			return fmt.Errorf("read migration %s: %w", file, err)
 		}
-		if _, err := db.Exec(string(content)); err != nil {
+		sqlText := strings.TrimPrefix(string(content), "\ufeff")
+		if _, err := db.Exec(sqlText); err != nil {
 			return fmt.Errorf("apply migration %s: %w", file, err)
 		} else {
 			log.Printf("[DB Migrations] Applied %s", file)
@@ -327,17 +329,27 @@ func (db *DB) RegisterCustomer(req *domain.CustomerRegisterRequest, passwordHash
 	cleanPhone := strings.TrimSpace(req.Phone)
 	cleanEmail := strings.ToLower(strings.TrimSpace(req.Email))
 	cleanName := strings.TrimSpace(req.FullName)
-	cleanNoSpaces := strings.ReplaceAll(cleanPhone, " ", "")
+	cleanNoSpaces := strings.ReplaceAll(strings.ReplaceAll(cleanPhone, " ", ""), "-", "")
+
+	if len(cleanNoSpaces) < 8 {
+		return nil, fmt.Errorf("លេខទូរស័ព្ទត្រូវមានយ៉ាងហោចណាស់ ៨ ខ្ទង់ (Invalid phone number)")
+	}
+
+	// Ensure users.email (UNIQUE NOT NULL) never collides if optional email is left blank
+	if cleanEmail == "" {
+		cleanEmail = fmt.Sprintf("%s@customer.drivex.local", cleanNoSpaces)
+	}
 
 	// Check if already exists
 	var existingID string
 	err := db.QueryRow(`
 		SELECT id FROM users 
-		WHERE REPLACE(COALESCE(phone, ''), ' ', '') = $1 
-		   OR ($2 <> '' AND LOWER(email) = $2)
+		WHERE REPLACE(REPLACE(COALESCE(phone, ''), ' ', ''), '-', '') = $1 
+		   OR LOWER(email) = $2
+		   OR LOWER(username) = LOWER($1)
 		LIMIT 1`, cleanNoSpaces, cleanEmail).Scan(&existingID)
 	if err == nil {
-		return nil, fmt.Errorf("phone or email already registered")
+		return nil, fmt.Errorf("លេខទូរស័ព្ទ ឬអ៊ីមែលនេះមានគណនីរួចហើយ (Phone or email already registered)")
 	}
 
 	userID := uuid.New().String()
@@ -366,6 +378,11 @@ func (db *DB) RegisterCustomer(req *domain.CustomerRegisterRequest, passwordHash
 		INSERT INTO customers (id, user_id, full_name, phone, email, created_at)
 		VALUES ($1, $2, $3, $4, $5, NOW())`,
 		customerID, userID, cleanName, cleanPhone, cleanEmail)
+
+	_, _ = tx.Exec(`
+		INSERT INTO audit_logs (id, user_id, action, entity_name, entity_id, created_at)
+		VALUES ($1, $2::uuid, 'CUSTOMER_REGISTER', 'users', $3, NOW())`,
+		uuid.New().String(), userID, userID)
 
 	if err := tx.Commit(); err != nil {
 		return nil, err

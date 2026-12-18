@@ -54,29 +54,15 @@ interface CartContextType {
   lastAddedItemName: string | null;
 }
 
-const DEFAULT_SAMPLE_CART: CartData = {
-  cart_id: "cart_123456",
-  customer_id: "user_789",
-  items: [
-    {
-      cart_item_id: "item_001",
-      product_id: "prod_taicoma_2026",
-      product_name: "Toyota Tacoma 2026",
-      selected_variant: {
-        color: "Blue",
-        trim: "TRD Off-Road",
-      },
-      unit_price: 38500,
-      quantity: 1,
-      total_price: 38500,
-      image_url: "https://images.unsplash.com/photo-1559416523-140ddc3d238c?w=800&auto=format&fit=crop&q=80",
-    },
-  ],
+const DEFAULT_EMPTY_CART: CartData = {
+  cart_id: "cart_local",
+  customer_id: "guest",
+  items: [],
   summary: {
-    subtotal: 38500,
+    subtotal: 0,
     discount_amount: 0,
-    estimated_shipping: 500,
-    grand_total: 39000,
+    estimated_shipping: 0,
+    grand_total: 0,
     currency: "USD",
   },
 };
@@ -98,7 +84,7 @@ function recalculateSummary(items: CartItem[]): CartSummary {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [cart, setCart] = useState<CartData>(DEFAULT_SAMPLE_CART);
+  const [cart, setCart] = useState<CartData>(DEFAULT_EMPTY_CART);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [lastAddedItemName, setLastAddedItemName] = useState<string | null>(null);
 

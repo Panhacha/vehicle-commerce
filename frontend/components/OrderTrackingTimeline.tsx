@@ -149,13 +149,13 @@ export const OrderTrackingTimeline: React.FC<OrderTrackingTimelineProps> = ({
     }
   }, [orderNo]);
 
-  // Polling every 5 seconds for live status updates
+  // Polling every 15 seconds for live status updates (reduced from 5s to cut Supabase round-trips)
   useEffect(() => {
     if (!orderNo) return;
     fetchOrder(true);
     const interval = setInterval(() => {
       fetchOrder(true);
-    }, 5000);
+    }, 15000);
     return () => clearInterval(interval);
   }, [orderNo, fetchOrder]);
 
@@ -330,122 +330,7 @@ export const OrderTrackingTimeline: React.FC<OrderTrackingTimelineProps> = ({
         </div>
       </div>
 
-      {/* 2. Visual 5-Stage Milestone Stepper */}
-      <div className="p-6 sm:p-8 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800">
-        
-        <div className="flex items-center justify-between mb-4">
-          <div className="text-xs font-black text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-            <Car className="w-4 h-4 text-amber-500" />
-            <span>ដំណាក់កាលនៃសកម្មភាពកក់ និងដឹកជញ្ជូនរថយន្ត (Milestone Progress)</span>
-          </div>
-          <span className="text-xs font-mono font-bold text-amber-500">
-            {currentStageIndex > 5 ? "៥ / ៥ សម្រេច ១០០%" : `ដំណាក់កាលទី ${Math.min(currentStageIndex, 5)} នៃ ៥`}
-          </span>
-        </div>
-
-        {/* Stepper Grid on Desktop / Vertical on Mobile */}
-        <div className="relative">
-          
-          {/* Progress Bar Line Background */}
-          <div className="hidden lg:block absolute top-6 left-12 right-12 h-1 bg-slate-200 dark:bg-slate-800 -z-0">
-            <div
-              className="h-full bg-linear-to-r from-emerald-500 via-amber-400 to-amber-500 transition-all duration-700 ease-out"
-              style={{
-                width:
-                  currentStageIndex <= 1
-                    ? "0%"
-                    : currentStageIndex === 2
-                    ? "25%"
-                    : currentStageIndex === 3
-                    ? "50%"
-                    : currentStageIndex === 4
-                    ? "75%"
-                    : "100%"
-              }}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 lg:gap-2">
-            {MILESTONE_STAGES.map((stg) => {
-              const isPast = currentStageIndex > stg.id;
-              const isCurrent = currentStageIndex === stg.id;
-              const isFuture = currentStageIndex < stg.id;
-              const IconComp = stg.icon;
-
-              return (
-                <div
-                  key={stg.id}
-                  className={`relative flex lg:flex-col items-start lg:items-center text-left lg:text-center p-3 rounded-2xl transition-all ${
-                    isCurrent
-                      ? "bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/80 shadow-sm"
-                      : isPast
-                      ? "bg-white/60 dark:bg-slate-800/40 border border-transparent"
-                      : "opacity-60 bg-transparent"
-                  }`}
-                >
-                  {/* Step Circle with Icon */}
-                  <div className="relative z-10 shrink-0 mr-3 lg:mr-0 lg:mb-2.5">
-                    <div
-                      className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all ${
-                        isPast
-                          ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/20"
-                          : isCurrent
-                          ? "bg-amber-400 text-slate-950 font-black ring-4 ring-amber-400/30 animate-pulse shadow-md shadow-amber-400/30"
-                          : "bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500"
-                      }`}
-                    >
-                      {isPast ? <Check className="w-6 h-6 stroke-[3]" /> : <IconComp className="w-5 h-5" />}
-                    </div>
-
-                    {isCurrent && (
-                      <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-3 w-3 bg-amber-500"></span>
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Stage Texts */}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 lg:justify-center">
-                      <span
-                        className={`text-[11px] font-black uppercase tracking-wider ${
-                          isCurrent
-                            ? "text-amber-600 dark:text-amber-400"
-                            : isPast
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-slate-400"
-                        }`}
-                      >
-                        {isPast ? "សម្រេច" : isCurrent ? "កំពុងដំណើរការ" : `ជំហានទី ${stg.id}`}
-                      </span>
-                    </div>
-
-                    <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white mt-0.5 leading-snug line-clamp-2">
-                      {stg.titleKh}
-                    </h4>
-
-                    <div className="text-[10px] text-slate-400 font-medium hidden sm:block truncate mt-0.5">
-                      {stg.titleEn}
-                    </div>
-
-                    {isCurrent && (
-                      <div className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-200 dark:bg-amber-900/60 text-slate-900 dark:text-amber-200 text-[10px] font-bold">
-                        <Clock className="w-3 h-3 text-amber-700 dark:text-amber-300" />
-                        <span>{stg.estimatedTime}</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-        </div>
-
-      </div>
-
-      {/* 3. Real-time Activity Feed & In-Transit Live Simulation */}
+      {/* 2. Real-time Activity Feed & In-Transit Live Simulation */}
       <div className="p-6 sm:p-8 space-y-6">
         
         {/* Dynamic Highlight Card for Current Active Milestone */}

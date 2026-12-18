@@ -277,28 +277,59 @@ export const CarChatbot: React.FC<CarChatbotProps> = ({
     note: ""
   });
 
+  const [chatHydrated, setChatHydrated] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Initial welcome message with warm consultant greeting
+  // Restore saved conversation & open state on mount; fall back to welcome greeting
   useEffect(() => {
-    if (messages.length === 0) {
-      const initialMsg: Message = {
-        id: "msg-init",
-        sender: "bot",
-        text: "បាទជម្រាបសួរអតិថិជនជាទីគោរព! 🙏\n\nខ្ញុំបាទឈ្មោះ **វិបុល (Vibol)** ជាទីប្រឹក្សាជាន់ខ្ពស់ផ្នែកលក់រថយន្តប្រចាំ Showroom VehicleHub។\n\nបងអាចជជែកសួរនាំខ្ញុំបានដោយសេរី ដូចបងកំពុងមកដល់ Showroom ជជែកជាមួយខ្ញុំផ្ទាល់ចឹងបាទ! មិនថាបងចង់ដឹងអំពីរថយន្តតាមថវិកា, ចង់ឱ្យណែនាំឡានដំបូង, ឡានគ្រួសារ, ការបង់រំលស់, ឬប្រៀបធៀបម៉ូឌែលផ្សេងៗនោះទេ...\n\nតើថ្ងៃនេះបងកំពុងស្វែងរករថយន្តសម្រាប់ប្រើប្រាស់លក្ខណៈបែបណាដែរ ឬមានកម្រិតថវិកាប៉ុន្មានក្នុងចិត្តដែរទេបាទ?",
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        type: "quick_actions",
-        suggestions: [
-          "ខ្ញុំចង់បានឡានពណ៌ក្រហមមួយ តើមានទេ",
-          "ខ្ញុំចង់ទិញឡានមួយសម្រាប់គ្រួសារខ្ញុំដែលមានគ្នា៥នាក់",
-          "តើមានឡានណាតម្លៃក្រោម២០០០០អត់?",
-          "ឡានណាដែលស៊ីសាំងតិច ជិះធ្វើការ?",
-          "បង់រំលស់ត្រូវការប្រាក់ខែប៉ុន្មាន?"
-        ]
-      };
-      setMessages([initialMsg]);
-    }
+    try {
+      const raw = localStorage.getItem("drivex_chatbot_state_v1");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.isOpen === "boolean") setIsOpen(parsed.isOpen);
+        if (parsed.bookingForm) setBookingForm(parsed.bookingForm);
+        if (parsed.leadForm) setLeadForm(parsed.leadForm);
+        if (Array.isArray(parsed.messages) && parsed.messages.length > 0) {
+          setMessages(parsed.messages);
+          setChatHydrated(true);
+          return;
+        }
+      }
+    } catch {}
+
+    const initialMsg: Message = {
+      id: "msg-init",
+      sender: "bot",
+      text: "បាទជម្រាបសួរអតិថិជនជាទីគោរព! 🙏\n\nខ្ញុំបាទឈ្មោះ **វិបុល (Vibol)** ជាទីប្រឹក្សាជាន់ខ្ពស់ផ្នែកលក់រថយន្តប្រចាំ Showroom VehicleHub។\n\nបងអាចជជែកសួរនាំខ្ញុំបានដោយសេរី ដូចបងកំពុងមកដល់ Showroom ជជែកជាមួយខ្ញុំផ្ទាល់ចឹងបាទ! មិនថាបងចង់ដឹងអំពីរថយន្តតាមថវិកា, ចង់ឱ្យណែនាំឡានដំបូង, ឡានគ្រួសារ, ការបង់រំលស់, ឬប្រៀបធៀបម៉ូឌែលផ្សេងៗនោះទេ...\n\nតើថ្ងៃនេះបងកំពុងស្វែងរករថយន្តសម្រាប់ប្រើប្រាស់លក្ខណៈបែបណាដែរ ឬមានកម្រិតថវិកាប៉ុន្មានក្នុងចិត្តដែរទេបាទ?",
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      type: "quick_actions",
+      suggestions: [
+        "ខ្ញុំចង់បានឡានពណ៌ក្រហមមួយ តើមានទេ",
+        "ខ្ញុំចង់ទិញឡានមួយសម្រាប់គ្រួសារខ្ញុំដែលមានគ្នា៥នាក់",
+        "តើមានឡានណាតម្លៃក្រោម២០០០០អត់?",
+        "ឡានណាដែលស៊ីសាំងតិច ជិះធ្វើការ?",
+        "បង់រំលស់ត្រូវការប្រាក់ខែប៉ុន្មាន?"
+      ]
+    };
+    setMessages([initialMsg]);
+    setChatHydrated(true);
   }, []);
+
+  // Persist chatbot conversation, open state, and draft forms
+  useEffect(() => {
+    if (!chatHydrated) return;
+    try {
+      localStorage.setItem(
+        "drivex_chatbot_state_v1",
+        JSON.stringify({
+          isOpen,
+          messages: messages.slice(-40),
+          bookingForm,
+          leadForm,
+        })
+      );
+    } catch {}
+  }, [isOpen, messages, bookingForm, leadForm, chatHydrated]);
 
   // Auto scroll
   useEffect(() => {
