@@ -166,13 +166,7 @@ export default function Home() {
 
   useEffect(() => {
     setMounted(true);
-    const savedTheme = localStorage.getItem("vehiclehub_theme");
-    if (
-      savedTheme === "dark" ||
-      (!savedTheme && window.matchMedia("(prefers-color-scheme: dark)").matches)
-    ) {
-      setIsDark(true);
-    }
+    setIsDark(false);
 
     const savedBranchId = readStorage<string>("drivex_selected_branch_id", "");
     if (savedBranchId) {
@@ -342,9 +336,7 @@ export default function Home() {
 
   return (
     <div
-      className={`min-h-screen ${
-        isDark ? "dark" : ""
-      } bg-[#F9F9F9] dark:bg-[#000000] text-[#000000] dark:text-[#F9F9F9] flex flex-col justify-between transition-colors`}
+      className="min-h-screen bg-[#F9F9F9] text-[#000000] flex flex-col justify-between transition-colors"
     >
       <main>
         {/* ══════════════════════════════════════════════════
