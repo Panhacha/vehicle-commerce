@@ -34,11 +34,7 @@ import { readStorage, writeStorage } from "@/components/persistedState";
 import { ProductDetailModal } from "@/components/ProductDetailModal";
 import { useLanguage } from "@/components/LanguageContext";
 import { BakongKHQRCard, BakongVerifiedTransaction } from "@/components/BakongKHQRCard";
-
-const API_BASE =
-  process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/$/, "") ??
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
-  "http://localhost:8080/api/v1";
+import { API_BASE } from "@/lib/api";
 
 interface SwatchOption {
   id: string;

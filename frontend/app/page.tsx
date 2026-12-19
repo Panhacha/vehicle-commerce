@@ -11,6 +11,7 @@ import { TradeInModal } from "@/components/TradeInModal";
 import { ColorStudioModal } from "@/components/ColorStudioModal";
 import { readStorage, writeStorage, usePersistedState } from "@/components/persistedState";
 import { useLanguage } from "@/components/LanguageContext";
+import { API_BASE } from "@/lib/api";
 import {
   Car,
   Users,
@@ -33,11 +34,6 @@ import {
   ChevronRight,
   Sparkles,
 } from "lucide-react";
-
-const API_BASE =
-  process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/$/, "") ??
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
-  "http://localhost:8080/api/v1";
 
 interface NewsArticle {
   id: string;

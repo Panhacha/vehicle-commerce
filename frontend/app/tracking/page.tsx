@@ -15,11 +15,7 @@ import {
 import { OrderTrackingTimeline } from "@/components/OrderTrackingTimeline";
 import { readStorage } from "@/components/persistedState";
 import { useLanguage } from "@/components/LanguageContext";
-
-const API_BASE =
-  process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/$/, "") ??
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
-  "http://localhost:8080/api/v1";
+import { API_BASE } from "@/lib/api";
 
 function TrackingContent() {
   const { t } = useLanguage();

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { X, Repeat, Check, Car, ArrowRight, Loader2, AlertCircle } from "lucide-react";
 import { Product, Branch } from "./types";
+import { API_BASE } from "@/lib/api";
 
 interface TradeInModalProps {
   isOpen: boolean;
@@ -11,11 +12,6 @@ interface TradeInModalProps {
   products: Product[];
   branches: Branch[];
 }
-
-const API_BASE =
-  process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/$/, "") ??
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
-  "http://localhost:8080/api/v1";
 
 export const TradeInModal: React.FC<TradeInModalProps> = ({
   isOpen,

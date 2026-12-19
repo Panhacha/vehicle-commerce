@@ -12,11 +12,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { useLanguage } from "./LanguageContext";
-
-const API_BASE =
-  process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/$/, "") ??
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
-  "http://localhost:8080/api/v1";
+import { API_BASE } from "@/lib/api";
 
 export interface BakongVerifiedTransaction {
   hash?: string;

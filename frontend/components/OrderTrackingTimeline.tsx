@@ -20,6 +20,7 @@ import {
   Package,
   ExternalLink
 } from "lucide-react";
+import { API_BASE } from "@/lib/api";
 
 export interface OrderTrackingTimelineProps {
   orderNo: string;
@@ -34,11 +35,6 @@ export interface OrderTrackingTimelineProps {
   deliveryAddress?: string;
   compact?: boolean;
 }
-
-const API_BASE =
-  process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/$/, "") ??
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
-  "http://localhost:8080/api/v1";
 
 interface MilestoneStage {
   id: number;

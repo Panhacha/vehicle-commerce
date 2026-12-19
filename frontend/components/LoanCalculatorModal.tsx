@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { X, Calculator, Check, Send, Loader2, AlertCircle } from "lucide-react";
 import { Product, Branch } from "./types";
+import { API_BASE } from "@/lib/api";
 
 interface LoanCalculatorModalProps {
   isOpen: boolean;
@@ -10,11 +11,6 @@ interface LoanCalculatorModalProps {
   initialProduct?: Product | null;
   branches: Branch[];
 }
-
-const API_BASE =
-  process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/$/, "") ??
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
-  "http://localhost:8080/api/v1";
 
 export const LoanCalculatorModal: React.FC<LoanCalculatorModalProps> = ({
   isOpen,

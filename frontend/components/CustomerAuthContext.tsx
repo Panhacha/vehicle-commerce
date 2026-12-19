@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { API_BASE } from "@/lib/api";
 
 export interface CustomerUser {
   id: string;
@@ -44,11 +45,6 @@ interface CustomerAuthContextType {
 }
 
 const CustomerAuthContext = createContext<CustomerAuthContextType | undefined>(undefined);
-
-const API_BASE =
-  process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/$/, "") ??
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
-  "http://localhost:8080/api/v1";
 
 const STORAGE_USER_KEY = "drivex_customer_user";
 const STORAGE_TOKEN_KEY = "drivex_customer_token";
