@@ -1,5 +1,5 @@
-﻿# Backend Dockerfile (Multi-stage Go build)
-FROM golang:1.24-alpine AS builder
+# Backend Dockerfile (Multi-stage Go build)
+FROM golang:1.27-alpine AS builder
 
 WORKDIR /app
 COPY go.mod go.sum ./
