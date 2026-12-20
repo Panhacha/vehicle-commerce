@@ -81,26 +81,24 @@ export const LanguageToggle: React.FC<LanguageToggleProps> = ({
 
   const wrapperClass =
     variant === "dark"
-      ? "inline-flex items-center bg-white/10 border border-white/15 rounded-lg p-0.5 text-[11px] font-bold"
-      : "inline-flex items-center bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-0.5 text-[11px] font-bold";
+      ? "inline-flex items-center bg-slate-100 border border-slate-200 rounded-lg p-0.5 text-[11px] font-bold"
+      : "inline-flex items-center bg-slate-100 border border-slate-200 rounded-lg p-0.5 text-[11px] font-bold";
 
   const activeClass =
     variant === "dark"
-      ? "bg-amber-400 text-slate-950 font-black shadow-2xs"
-      : "bg-slate-900 dark:bg-amber-400 text-white dark:text-slate-950 font-black shadow-2xs";
+      ? "bg-[#E85002] text-white font-black shadow-2xs"
+      : "bg-[#E85002] text-white font-black shadow-2xs";
 
   const inactiveClass =
     variant === "dark"
-      ? "text-slate-300 hover:text-white"
-      : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white";
+      ? "text-slate-600 hover:text-slate-900"
+      : "text-slate-600 hover:text-slate-900";
 
   return (
     <div className={wrapperClass} role="group" aria-label="Language switcher">
       {!compact && (
         <Globe
-          className={`w-3.5 h-3.5 mx-1.5 shrink-0 ${
-            variant === "dark" ? "text-slate-300" : "text-slate-500"
-          }`}
+          className="w-3.5 h-3.5 mx-1.5 shrink-0 text-slate-500"
         />
       )}
       <button

@@ -4,156 +4,70 @@
 @variant dark (&:where(.dark, .dark *));
 
 /* ==========================================================================
-   Strict Brand Color System:
-   - Branding Orange : #E85002
-   - Gradient Stops  : #000000 -> #C10801 -> #F16001 -> #D9C3AB
-   - Neutrals        : #F9F9F9, #A7A7A7, #646464, #333333, #000000
-   Designed with 60-30-10 comfort ratios to prevent eye strain.
+   Clean White Automotive Showroom Color System (60-30-10)
+   - 60% Backgrounds : #FFFFFF (cards/surfaces), #F8FAFC (canvas), #F1F5F9 (soft)
+   - 30% Text/Chrome : #0F172A (headings), #334155 (body), #64748B (muted), #E2E8F0 (borders)
+   - 10% Brand Accent: #E85002 (primary orange), #C2410C (hover), #FFF4ED (soft tint)
+   Semantic colors (emerald, blue, amber, red/rose) stay natural for clear status reading.
    ========================================================================== */
 @theme {
-  --color-slate-50: #F9F9F9;
-  --color-slate-100: #F1F1F1;
-  --color-slate-200: #E4E4E4;
-  --color-slate-300: #CCCCCC;
-  --color-slate-400: #A7A7A7;
-  --color-slate-500: #646464;
-  --color-slate-600: #4D4D4D;
-  --color-slate-700: #333333;
-  --color-slate-800: #1F1F1F;
-  --color-slate-900: #121212;
-  --color-slate-950: #000000;
+  --color-slate-50: #F8FAFC;
+  --color-slate-100: #F1F5F9;
+  --color-slate-200: #E2E8F0;
+  --color-slate-300: #CBD5E1;
+  --color-slate-400: #94A3B8;
+  --color-slate-500: #64748B;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1E293B;
+  --color-slate-900: #0F172A;
+  --color-slate-950: #020617;
 
-  --color-gray-50: #F9F9F9;
-  --color-gray-100: #F1F1F1;
-  --color-gray-200: #E4E4E4;
-  --color-gray-300: #CCCCCC;
-  --color-gray-400: #A7A7A7;
-  --color-gray-500: #646464;
-  --color-gray-600: #4D4D4D;
-  --color-gray-700: #333333;
-  --color-gray-800: #1F1F1F;
-  --color-gray-900: #121212;
-  --color-gray-950: #000000;
+  --color-gray-50: #F9FAFB;
+  --color-gray-100: #F3F4F6;
+  --color-gray-200: #E5E7EB;
+  --color-gray-300: #D1D5DB;
+  --color-gray-400: #9CA3AF;
+  --color-gray-500: #6B7280;
+  --color-gray-600: #4B5563;
+  --color-gray-700: #374151;
+  --color-gray-800: #1F2937;
+  --color-gray-900: #111827;
+  --color-gray-950: #030712;
 
-  --color-amber-50: #FAF5F0;
-  --color-amber-100: #F2E7DC;
-  --color-amber-200: #D9C3AB;
-  --color-amber-300: #D9C3AB;
-  --color-amber-400: #F16001;
-  --color-amber-500: #E85002;
-  --color-amber-600: #C10801;
-  --color-amber-700: #990801;
-  --color-amber-800: #5C0501;
-  --color-amber-900: #333333;
-  --color-amber-950: #000000;
-
-  --color-orange-50: #FAF5F0;
-  --color-orange-100: #F2E7DC;
-  --color-orange-200: #D9C3AB;
-  --color-orange-300: #D9C3AB;
-  --color-orange-400: #F16001;
+  --color-orange-50: #FFF7ED;
+  --color-orange-100: #FFEDD5;
+  --color-orange-200: #FED7AA;
+  --color-orange-300: #FDBA74;
+  --color-orange-400: #FB923C;
   --color-orange-500: #E85002;
-  --color-orange-600: #C10801;
-  --color-orange-700: #990801;
-  --color-orange-800: #5C0501;
-  --color-orange-900: #333333;
-  --color-orange-950: #000000;
-
-  --color-red-50: #FAF5F0;
-  --color-red-100: #F2E7DC;
-  --color-red-200: #D9C3AB;
-  --color-red-300: #D9C3AB;
-  --color-red-400: #F16001;
-  --color-red-500: #E85002;
-  --color-red-600: #E85002;
-  --color-red-700: #C10801;
-  --color-red-800: #8B0601;
-  --color-red-900: #333333;
-  --color-red-950: #000000;
-
-  --color-blue-50: #FAF5F0;
-  --color-blue-100: #F2E7DC;
-  --color-blue-200: #D9C3AB;
-  --color-blue-300: #D9C3AB;
-  --color-blue-400: #F16001;
-  --color-blue-500: #E85002;
-  --color-blue-600: #E85002;
-  --color-blue-700: #C10801;
-  --color-blue-800: #333333;
-  --color-blue-900: #1A1A1A;
-  --color-blue-950: #000000;
-
-  --color-indigo-50: #FAF5F0;
-  --color-indigo-100: #F2E7DC;
-  --color-indigo-200: #D9C3AB;
-  --color-indigo-300: #D9C3AB;
-  --color-indigo-400: #F16001;
-  --color-indigo-500: #E85002;
-  --color-indigo-600: #E85002;
-  --color-indigo-700: #C10801;
-  --color-indigo-800: #333333;
-  --color-indigo-900: #1A1A1A;
-  --color-indigo-950: #000000;
-
-  --color-sky-50: #F9F9F9;
-  --color-sky-100: #F1F1F1;
-  --color-sky-200: #D9C3AB;
-  --color-sky-300: #A7A7A7;
-  --color-sky-400: #F16001;
-  --color-sky-500: #E85002;
-  --color-sky-600: #C10801;
-
-  --color-rose-50: #FAF5F0;
-  --color-rose-100: #F2E7DC;
-  --color-rose-400: #F16001;
-  --color-rose-500: #E85002;
-  --color-rose-600: #C10801;
-
-  --color-emerald-50: #FAF5F0;
-  --color-emerald-100: #F2E7DC;
-  --color-emerald-200: #D9C3AB;
-  --color-emerald-400: #F16001;
-  --color-emerald-500: #E85002;
-  --color-emerald-600: #E85002;
-  --color-emerald-700: #C10801;
-  --color-emerald-950: #121212;
+  --color-orange-600: #D44700;
+  --color-orange-700: #C2410C;
+  --color-orange-800: #9A3412;
+  --color-orange-900: #7C2D12;
+  --color-orange-950: #431407;
 }
 
 @layer base {
-  :root {
-    --bg-main: #F9F9F9;
-    --bg-card: #FFFFFF;
-    --bg-soft: #F2ECE6;
-    --text-primary: #000000;
-    --text-secondary: #333333;
-    --text-muted: #646464;
-    --text-light: #A7A7A7;
-    --border-subtle: #E2E2E2;
-    --border-hover: #A7A7A7;
-    --primary: #E85002;
-    --primary-dark: #C10801;
-    --primary-glow: #F16001;
-    --sand: #D9C3AB;
-    --primary-soft: #FAF5F0;
-    --brand-gradient: linear-gradient(135deg, #E85002 0%, #F16001 45%, #C10801 100%);
-    --brand-dark-gradient: linear-gradient(135deg, #000000 0%, #333333 60%, #C10801 100%);
-  }
-
+  :root,
   .dark {
-    --bg-main: #000000;
-    --bg-card: #141414;
-    --bg-soft: #1F1F1F;
-    --text-primary: #F9F9F9;
-    --text-secondary: #D9C3AB;
-    --text-muted: #A7A7A7;
-    --text-light: #646464;
-    --border-subtle: #333333;
-    --border-hover: #646464;
+    color-scheme: light;
+    --bg-main: #F8FAFC;
+    --bg-card: #FFFFFF;
+    --bg-soft: #F1F5F9;
+    --text-primary: #0F172A;
+    --text-secondary: #334155;
+    --text-muted: #64748B;
+    --text-light: #94A3B8;
+    --border-subtle: #E2E8F0;
+    --border-hover: #CBD5E1;
     --primary: #E85002;
-    --primary-dark: #C10801;
-    --primary-glow: #F16001;
-    --sand: #D9C3AB;
-    --primary-soft: #1F1814;
+    --primary-dark: #C2410C;
+    --primary-glow: #F97316;
+    --sand: #FED7AA;
+    --primary-soft: #FFF4ED;
+    --brand-gradient: linear-gradient(135deg, #E85002 0%, #F97316 55%, #C2410C 100%);
+    --brand-dark-gradient: linear-gradient(135deg, #0F172A 0%, #1E293B 60%, #E85002 100%);
   }
 
   * {
