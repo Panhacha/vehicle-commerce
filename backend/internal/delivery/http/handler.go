@@ -18,12 +18,13 @@ import (
 )
 
 type Handler struct {
-	svc *usecase.Service
-	cfg *config.Config
+	svc    *usecase.Service
+	cfg    *config.Config
+	broker *EventBroker
 }
 
 func NewHandler(svc *usecase.Service, cfg *config.Config) *Handler {
-	return &Handler{svc: svc, cfg: cfg}
+	return &Handler{svc: svc, cfg: cfg, broker: NewEventBroker()}
 }
 
 func (h *Handler) InitRouter() *gin.Engine {
@@ -39,6 +40,7 @@ func (h *Handler) InitRouter() *gin.Engine {
 	api := r.Group("/api/v1")
 	{
 		api.GET("/health", h.HealthCheck)
+		api.GET("/events", h.StreamEvents)
 		api.POST("/auth/login", h.Login)
 		api.POST("/auth/register", h.RegisterCustomer)
 		api.POST("/auth/customer/register", h.RegisterCustomer)
@@ -50,6 +52,7 @@ func (h *Handler) InitRouter() *gin.Engine {
 		api.GET("/products", h.GetProducts)
 		api.GET("/products/:id", h.GetProductByID)
 		api.GET("/vehicles", h.GetVehicleUnits)
+		api.GET("/testimonials", h.GetPublicTestimonials)
 
 		// Public Tools & Services
 		api.POST("/calculator/loan", h.CalculateLoan)
@@ -118,6 +121,8 @@ func (h *Handler) InitRouter() *gin.Engine {
 			admin.GET("/bakong/settings", h.RequireRoles("SUPER_ADMIN"), h.GetAdminBakongSettings)
 			admin.POST("/bakong/settings", h.RequireRoles("SUPER_ADMIN"), h.SaveAdminBakongSettings)
 			admin.POST("/bakong/verify-account", h.RequireRoles("SUPER_ADMIN"), h.VerifyAdminBakongAccount)
+			admin.GET("/testimonials", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.GetAdminTestimonials)
+			admin.PUT("/testimonials", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.SaveAdminTestimonials)
 		}
 	}
 
@@ -399,6 +404,7 @@ func (h *Handler) CreateOrder(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	h.broker.Broadcast("orders")
 	c.JSON(http.StatusCreated, gin.H{"message": "Order placed successfully", "data": order})
 }
 
@@ -507,6 +513,7 @@ func (h *Handler) UpdateOrderStatus(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	h.broker.Broadcast("orders")
 	c.JSON(http.StatusOK, gin.H{"message": "Order status updated"})
 }
 
@@ -536,6 +543,7 @@ func (h *Handler) RecordOrderPayment(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	h.broker.Broadcast("orders")
 	c.JSON(http.StatusCreated, gin.H{"message": "Payment recorded"})
 }
 
@@ -949,6 +957,7 @@ func (h *Handler) CreateAdminProduct(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	h.broker.Broadcast("products")
 	c.JSON(http.StatusCreated, gin.H{"message": "Product created successfully", "data": prod})
 }
 
@@ -967,6 +976,7 @@ func (h *Handler) UpdateAdminProduct(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	h.broker.Broadcast("products")
 	c.JSON(http.StatusOK, gin.H{"message": "Product updated successfully"})
 }
 
@@ -987,6 +997,7 @@ func (h *Handler) ToggleAdminProductStatus(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	h.broker.Broadcast("products")
 	c.JSON(http.StatusOK, gin.H{"message": "Product visibility updated"})
 }
 
@@ -1000,6 +1011,7 @@ func (h *Handler) DeleteAdminProduct(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	h.broker.Broadcast("products")
 	c.JSON(http.StatusOK, gin.H{"message": "Product deleted or archived"})
 }
 

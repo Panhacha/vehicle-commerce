@@ -68,6 +68,7 @@ import { MarqueeAdminModal } from "./MarqueeAdminModal";
 import { AdminCustomerMonitor } from "./AdminCustomerMonitor";
 import { AdminInventoryManager } from "./AdminInventoryManager";
 import { AdminBakongSettings } from "./AdminBakongSettings";
+import { AdminTestimonialsManager } from "./AdminTestimonialsManager";
 import { readStorage, writeStorage } from "./persistedState";
 import { LanguageToggle, useLanguage } from "./LanguageContext";
 
@@ -107,6 +108,7 @@ type TabType =
   | "schedules"
   | "telegram"
   | "bakong"
+  | "testimonials"
   | "users"
   | "categories";
 
@@ -190,7 +192,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setExpandedGroups((prev) => ({ ...prev, sales: true }));
     } else if (["loans", "schedules"].includes(activeTab)) {
       setExpandedGroups((prev) => ({ ...prev, finance: true }));
-    } else if (["telegram", "bakong", "categories", "users"].includes(activeTab)) {
+    } else if (["telegram", "bakong", "testimonials", "categories", "users"].includes(activeTab)) {
       setExpandedGroups((prev) => ({ ...prev, system: true }));
     }
   }, [activeTab]);
@@ -1287,7 +1289,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div
                   onClick={() => toggleGroup("system")}
                   className={`w-full flex items-center justify-between px-3 py-2 transition-all cursor-pointer select-none ${
-                    ["telegram", "bakong", "categories", "users"].includes(activeTab)
+                    ["telegram", "bakong", "testimonials", "categories", "users"].includes(activeTab)
                       ? "text-blue-300 font-bold bg-blue-500/10 border-b border-blue-500/20"
                       : "text-slate-300 hover:text-white hover:bg-white/[0.04]"
                   }`}
@@ -1338,6 +1340,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         {t("ល្បឿន", "Speed")}
                       </span>
                     </button>
+
+                    {(currentRole === "SUPER_ADMIN" || currentRole === "BRANCH_ADMIN") && (
+                      <button
+                        onClick={() => setActiveTab("testimonials")}
+                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                          activeTab === "testimonials"
+                            ? "bg-orange-500/20 text-orange-400 font-bold border border-orange-500/30 shadow-2xs"
+                            : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "testimonials" ? "bg-orange-400" : "bg-slate-600"}`}></span>
+                          <span>{t("មតិយោបល់អតិថិជន", "Customer Reviews")}</span>
+                        </span>
+                        <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-orange-500/15 text-orange-300 border border-orange-500/30 font-bold">
+                          Home
+                        </span>
+                      </button>
+                    )}
 
                     {currentRole === "SUPER_ADMIN" && (
                       <button
@@ -1453,6 +1474,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 {activeTab === "schedules" && t("តារាងកាលវិភាគបង់ប្រាក់ប្រចាំខែ", "Customer Monthly Payment Schedules")}
                 {activeTab === "telegram" && t("ការតាមដានប្រព័ន្ធ Telegram", "Telegram Dispatch Monitor")}
                 {activeTab === "bakong" && t("ការតភ្ជាប់ Bakong Open API & KHQR", "Bakong Open API & KHQR Settings")}
+                {activeTab === "testimonials" && t("គ្រប់គ្រងមតិយោបល់អតិថិជន", "Customer Testimonials Manager")}
                 {activeTab === "users" && t("គណនីបុគ្គលិក និងសិទ្ធិប្រើប្រាស់", "Staff Accounts & Role Permissions")}
                 {activeTab === "categories" && t("ប្រភេទ ម៉ាក និងល្បឿន Marquee", "Categories, Brands & Marquee Speed Controls")}
               </h1>
@@ -2817,6 +2839,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               onError={setApiError}
             />
           )}
+
+          {/* ======================================================== */}
+          {/* VIEW: CUSTOMER TESTIMONIALS MANAGER */}
+          {/* ======================================================== */}
+          {activeTab === "testimonials" &&
+            (currentRole === "SUPER_ADMIN" || currentRole === "BRANCH_ADMIN") && (
+              <AdminTestimonialsManager
+                token={token}
+                onSuccess={notifySuccess}
+                onError={setApiError}
+              />
+            )}
         </div>
       </main>
 

@@ -36,6 +36,7 @@ import { readStorage, writeStorage, useSavedVehicles } from "@/components/persis
 import { ProductDetailModal } from "@/components/ProductDetailModal";
 import { useLanguage } from "@/components/LanguageContext";
 import { API_BASE } from "@/lib/api";
+import { useRealtimeEvents } from "@/lib/realtime";
 
 // Body Types & Categories
 const BODY_TYPE_FILTERS = [
@@ -143,6 +144,11 @@ function ShopContent() {
   const [productsList, setProductsList] = useState<Product[]>(MOCK_PRODUCTS);
   const [isLiveDbConnected, setIsLiveDbConnected] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [realtimeTick, setRealtimeTick] = useState(0);
+
+  useRealtimeEvents(["products"], () => {
+    setRealtimeTick((n) => n + 1);
+  });
 
     // Fetch Live Products from Supabase DB via Go Backend API
     // Use stale-while-revalidate: show cached first, then update silently
@@ -159,10 +165,8 @@ function ShopContent() {
       try {
         if (!cached.length) setIsLoading(true);
         const res = await fetch(`${API_BASE}/products`, {
-          // tell browser to serve stale cache while revalidating in background
-          cache: "default",
-          next: { revalidate: 60 },
-        } as RequestInit);
+          cache: "no-store",
+        });
         if (res.ok) {
           const json = await res.json();
           if (json.data && Array.isArray(json.data) && json.data.length > 0) {
@@ -254,7 +258,7 @@ function ShopContent() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [realtimeTick]);
 
   // Modal States
   const [loanProduct, setLoanProduct] = useState<Product | null>(null);
