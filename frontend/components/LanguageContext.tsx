@@ -81,30 +81,30 @@ export const LanguageToggle: React.FC<LanguageToggleProps> = ({
 
   const wrapperClass =
     variant === "dark"
-      ? "inline-flex items-center bg-slate-100 border border-slate-200 rounded-lg p-0.5 text-[11px] font-bold"
-      : "inline-flex items-center bg-slate-100 border border-slate-200 rounded-lg p-0.5 text-[11px] font-bold";
+      ? "inline-flex items-center bg-[#F5F5F7] border border-[#E5E5EA] rounded-full p-0.5 text-[11px] font-medium"
+      : "inline-flex items-center bg-[#F5F5F7] border border-[#E5E5EA] rounded-full p-0.5 text-[11px] font-medium";
 
   const activeClass =
     variant === "dark"
-      ? "bg-[#E85002] text-white font-black shadow-2xs"
-      : "bg-[#E85002] text-white font-black shadow-2xs";
+      ? "bg-[#1D1D1F] text-white font-semibold shadow-2xs"
+      : "bg-[#1D1D1F] text-white font-semibold shadow-2xs";
 
   const inactiveClass =
     variant === "dark"
-      ? "text-slate-600 hover:text-slate-900"
-      : "text-slate-600 hover:text-slate-900";
+      ? "text-[#6E6E73] hover:text-[#1D1D1F]"
+      : "text-[#6E6E73] hover:text-[#1D1D1F]";
 
   return (
     <div className={wrapperClass} role="group" aria-label="Language switcher">
       {!compact && (
         <Globe
-          className="w-3.5 h-3.5 mx-1.5 shrink-0 text-slate-500"
+          className="w-3.5 h-3.5 mx-1.5 shrink-0 text-[#1D1D1F]"
         />
       )}
       <button
         type="button"
         onClick={() => setLang("km")}
-        className={`px-2 py-1 rounded-md transition-all cursor-pointer ${
+        className={`px-2.5 py-1 rounded-full transition-all cursor-pointer ${
           lang === "km" ? activeClass : inactiveClass
         }`}
       >
@@ -113,7 +113,7 @@ export const LanguageToggle: React.FC<LanguageToggleProps> = ({
       <button
         type="button"
         onClick={() => setLang("en")}
-        className={`px-2 py-1 rounded-md transition-all cursor-pointer ${
+        className={`px-2.5 py-1 rounded-full transition-all cursor-pointer ${
           lang === "en" ? activeClass : inactiveClass
         }`}
       >

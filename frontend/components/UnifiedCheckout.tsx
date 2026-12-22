@@ -676,9 +676,9 @@ function UnifiedCheckoutContent() {
                   <span
                     className={`px-3 py-1.5 rounded-full transition-colors ${
                       isActive
-                        ? "bg-[#E85002] text-[#F9F9F9] font-black"
+                        ? "bg-[#0071E3] text-[#F9F9F9] font-black"
                         : isDone
-                        ? "bg-[#D9C3AB]/30 text-[#333333] dark:text-[#D9C3AB]"
+                        ? "bg-[#E5E5EA]/30 text-[#333333] dark:text-[#E5E5EA]"
                         : "bg-slate-200/70 dark:bg-slate-800 text-slate-400"
                     }`}
                   >
@@ -711,7 +711,7 @@ function UnifiedCheckoutContent() {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
               <Link
                 href="/shop"
-                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#E85002] hover:bg-[#C10801] text-[#F9F9F9] font-black text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-colors"
+                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#0071E3] hover:bg-[#0058B0] text-[#F9F9F9] font-black text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <span>ទៅជ្រើសរើសរថយន្ត (Shop)</span>
                 <ArrowRight className="w-4 h-4" />
@@ -1203,7 +1203,7 @@ function UnifiedCheckoutContent() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full py-3.5 px-5 rounded-xl bg-[#E85002] hover:bg-[#C10801] disabled:opacity-50 text-[#F9F9F9] font-black text-sm flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
+                    className="w-full py-3.5 px-5 rounded-xl bg-[#0071E3] hover:bg-[#0058B0] disabled:opacity-50 text-[#F9F9F9] font-black text-sm flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
                   >
                     {isSubmitting ? (
                       <>
@@ -1295,7 +1295,7 @@ function UnifiedCheckoutContent() {
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
               <Link
                 href={`/tracking?order=${encodeURIComponent(orderNumber)}`}
-                className="flex-1 py-3 px-5 rounded-xl bg-[#E85002] hover:bg-[#C10801] text-[#F9F9F9] font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors"
+                className="flex-1 py-3 px-5 rounded-xl bg-[#0071E3] hover:bg-[#0058B0] text-[#F9F9F9] font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors"
               >
                 <PackageSearch className="w-4 h-4" />
                 <span>តាមដានផលិតផល (Tracking)</span>

@@ -167,7 +167,7 @@ export default function Home() {
           writeStorage("drivex_products_cache_v1", merged);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const fetchLiveTestimonials = useCallback(() => {
@@ -179,7 +179,7 @@ export default function Home() {
           setTestimonialIdx((prev) => (prev >= json.items.length ? 0 : prev));
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   useRealtimeEvents(["products", "testimonials"], (topic) => {
@@ -327,7 +327,7 @@ export default function Home() {
   if (!mounted) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="w-8 h-8 rounded-full border-2 border-[#E85002] border-t-transparent animate-spin" />
+        <div className="w-8 h-8 rounded-full border-2 border-[#0071E3] border-t-transparent animate-spin" />
       </div>
     );
   }
@@ -358,27 +358,14 @@ export default function Home() {
             2. TRUST BAR + 3 WARM-SAND FEATURE CARDS
         ══════════════════════════════════════════════════ */}
         <section className="py-10 sm:py-12 bg-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-            {/* Compact Trust Line */}
-            <div className="flex items-center justify-center gap-3 text-center max-w-2xl mx-auto">
-              <span className="w-8 h-8 rounded-lg bg-[#E85002] text-white flex items-center justify-center shrink-0 shadow-xs">
-                <Sparkles className="w-4 h-4" />
-              </span>
-              <p className="text-xs sm:text-sm font-medium text-slate-600">
-                {t(
-                  "ទទួលទិញ លក់ បង់រំលស់ និងដោះដូររថយន្តគ្រប់ប្រភេទ ទូទាត់សុវត្ថិភាពតាម Bakong KHQR ផ្លូវការ។",
-                  "Certified multi-branch dealership in Cambodia — buy outright, finance monthly, or trade in with official Bakong KHQR."
-                )}
-              </p>
-            </div>
-
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             {/* 3 Clean White Feature Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
               {/* Card 1 */}
               <div className="bg-slate-50/80 border border-slate-200 rounded-2xl p-6 text-center flex flex-col items-center justify-between gap-4 hover:bg-white hover:shadow-md hover:border-orange-200 transition-all">
                 <div className="space-y-2.5 flex flex-col items-center">
                   <div className="flex items-center gap-2.5">
-                    <span className="w-10 h-10 rounded-xl bg-orange-50 border border-orange-200/70 text-[#E85002] flex items-center justify-center shadow-2xs">
+                    <span className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 text-slate-900 flex items-center justify-center shadow-2xs">
                       <Car className="w-5 h-5" />
                     </span>
                     <h3 className="text-base font-black text-slate-900 text-left leading-tight">
@@ -394,7 +381,7 @@ export default function Home() {
                 </div>
                 <Link
                   href="/shop"
-                  className="px-5 py-2 rounded-full bg-[#E85002] hover:bg-[#C2410C] text-white text-xs font-extrabold tracking-wide transition-colors shadow-xs"
+                  className="px-5 py-2 rounded-full bg-[#0071E3] hover:bg-[#0058B0] text-white text-xs font-extrabold tracking-wide transition-colors shadow-xs"
                 >
                   {t("មើលរថយន្តទាំងអស់", "View Vehicles")}
                 </Link>
@@ -404,7 +391,7 @@ export default function Home() {
               <div className="bg-slate-50/80 border border-slate-200 rounded-2xl p-6 text-center flex flex-col items-center justify-between gap-4 hover:bg-white hover:shadow-md hover:border-orange-200 transition-all">
                 <div className="space-y-2.5 flex flex-col items-center">
                   <div className="flex items-center gap-2.5">
-                    <span className="w-10 h-10 rounded-xl bg-orange-50 border border-orange-200/70 text-[#E85002] flex items-center justify-center shadow-2xs">
+                    <span className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 text-slate-900 flex items-center justify-center shadow-2xs">
                       <Calculator className="w-5 h-5" />
                     </span>
                     <h3 className="text-base font-black text-slate-900 text-left leading-tight">
@@ -424,7 +411,7 @@ export default function Home() {
                     setLoanProduct(null);
                     setIsLoanModalOpen(true);
                   }}
-                  className="px-5 py-2 rounded-full bg-[#E85002] hover:bg-[#C2410C] text-white text-xs font-extrabold tracking-wide transition-colors shadow-xs cursor-pointer"
+                  className="px-5 py-2 rounded-full bg-[#0071E3] hover:bg-[#0058B0] text-white text-xs font-extrabold tracking-wide transition-colors shadow-xs cursor-pointer"
                 >
                   {t("គណនាប្រាក់កម្ចី", "Calculate Loan")}
                 </button>
@@ -434,7 +421,7 @@ export default function Home() {
               <div className="bg-slate-50/80 border border-slate-200 rounded-2xl p-6 text-center flex flex-col items-center justify-between gap-4 hover:bg-white hover:shadow-md hover:border-orange-200 transition-all">
                 <div className="space-y-2.5 flex flex-col items-center">
                   <div className="flex items-center gap-2.5">
-                    <span className="w-10 h-10 rounded-xl bg-orange-50 border border-orange-200/70 text-[#E85002] flex items-center justify-center shadow-2xs">
+                    <span className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 text-slate-900 flex items-center justify-center shadow-2xs">
                       <Repeat className="w-5 h-5" />
                     </span>
                     <h3 className="text-base font-black text-slate-900 text-left leading-tight">
@@ -454,7 +441,7 @@ export default function Home() {
                     setTradeInTargetProduct(null);
                     setIsTradeInModalOpen(true);
                   }}
-                  className="px-5 py-2 rounded-full bg-[#E85002] hover:bg-[#C2410C] text-white text-xs font-extrabold tracking-wide transition-colors shadow-xs cursor-pointer"
+                  className="px-5 py-2 rounded-full bg-[#0071E3] hover:bg-[#0058B0] text-white text-xs font-extrabold tracking-wide transition-colors shadow-xs cursor-pointer"
                 >
                   {t("វាយតម្លៃដោះដូរ", "Estimate Trade-In")}
                 </button>
@@ -475,9 +462,9 @@ export default function Home() {
             <div className="text-center max-w-2xl mx-auto mb-8 space-y-2.5">
               <div className="inline-flex items-center justify-center gap-2">
                 <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                  {t("រថយន្តពេញនិយម", "Popular")} <span className="text-[#E85002]">{t("និងលេចធ្លោ", "Vehicles")}</span>
+                  {t("រថយន្តពេញនិយម", "Popular")} <span className="text-[#0071E3]">{t("និងលេចធ្លោ", "Vehicles")}</span>
                 </h2>
-                <Car className="w-6 h-6 text-[#E85002]" />
+                <Car className="w-6 h-6 text-slate-900" />
               </div>
               <p className="text-xs sm:text-sm text-slate-600">
                 {t(
@@ -501,11 +488,10 @@ export default function Home() {
                       onClick={() =>
                         setShowcaseTab(tab.id as "popular" | "recent" | "featured")
                       }
-                      className={`px-5 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer border ${
-                        active
-                          ? "bg-[#E85002] text-white border-[#E85002] shadow-sm shadow-[#E85002]/25"
-                          : "bg-white text-slate-700 border-slate-200 hover:border-[#E85002] hover:text-[#E85002]"
-                      }`}
+                      className={`px-5 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer border ${active
+                          ? "bg-[#0071E3] text-white border-[#0071E3] shadow-sm shadow-[#0071E3]/25"
+                          : "bg-white text-slate-700 border-slate-200 hover:border-[#0071E3] hover:text-[#0071E3]"
+                        }`}
                     >
                       {tab.label}
                     </button>
@@ -516,7 +502,7 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-orange-50 hover:bg-orange-100 border border-orange-200 text-xs font-bold text-[#C2410C] cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-orange-50 hover:bg-orange-100 border border-orange-200 text-xs font-bold text-[#0058B0] cursor-pointer transition-colors"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>{t("កំណត់ឡើងវិញ", "Clear Filter")}</span>
@@ -539,7 +525,7 @@ export default function Home() {
                 <Link
                   key={cat.slug}
                   href={cat.slug === "all" ? "/shop" : `/shop?category=${cat.slug}`}
-                  className="shrink-0 px-4 py-2 rounded-xl bg-white border border-slate-200 hover:border-[#E85002] hover:bg-orange-50/60 hover:text-[#E85002] text-slate-700 text-xs font-bold transition-all shadow-2xs"
+                  className="shrink-0 px-4 py-2 rounded-xl bg-white border border-slate-200 hover:border-[#0071E3] hover:bg-orange-50/60 hover:text-[#0071E3] text-slate-700 text-xs font-bold transition-all shadow-2xs"
                 >
                   {cat.label}
                 </Link>
@@ -555,7 +541,7 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="mt-4 px-6 py-2.5 rounded-full bg-[#E85002] hover:bg-[#C2410C] text-white font-black text-xs uppercase tracking-wider cursor-pointer shadow-sm"
+                  className="mt-4 px-6 py-2.5 rounded-full bg-[#0071E3] hover:bg-[#0058B0] text-white font-black text-xs uppercase tracking-wider cursor-pointer shadow-sm"
                 >
                   {t("បង្ហាញរថយន្តទាំងអស់", "Show All Vehicles")}
                 </button>
@@ -572,16 +558,11 @@ export default function Home() {
                   return (
                     <div
                       key={car.id}
-                      className="group bg-white border border-slate-200/90 hover:border-[#E85002]/60 rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_-15px_rgba(15,23,42,0.14)] p-4 flex flex-col justify-between"
+                      className="group bg-white border border-slate-200/90 hover:border-[#0071E3]/60 rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_-15px_rgba(15,23,42,0.14)] p-4 flex flex-col justify-between"
                     >
                       <div>
                         {/* Clean Studio Image Box */}
                         <div className="relative h-44 rounded-xl bg-gradient-to-br from-slate-50 via-white to-slate-100/90 border border-slate-100 flex items-center justify-center p-3 overflow-hidden">
-                          <span className="absolute top-2.5 left-2.5 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/95 border border-slate-200 text-slate-700 text-[10px] font-bold shadow-2xs">
-                            <Camera className="w-3 h-3 text-[#E85002]" />
-                            <span>{photoCount}</span>
-                          </span>
-
                           {car.colors && car.colors.length > 0 ? (
                             <button
                               type="button"
@@ -590,7 +571,7 @@ export default function Home() {
                                 setIsStudioModalOpen(true);
                               }}
                               title={t("មើលពណ៌រថយន្ត", "Color Studio")}
-                              className="absolute top-2.5 right-2.5 z-10 px-2.5 py-0.5 rounded-full bg-white/95 border border-slate-200 text-[10px] font-bold text-slate-700 hover:border-[#E85002] hover:text-[#E85002] cursor-pointer shadow-2xs transition-colors"
+                              className="absolute top-2.5 right-2.5 z-10 px-2.5 py-0.5 rounded-full bg-white/95 border border-slate-200 text-[10px] font-bold text-slate-700 hover:border-[#0071E3] hover:text-[#0071E3] cursor-pointer shadow-2xs transition-colors"
                             >
                               {car.colors.length} {t("ពណ៌", "Colors")}
                             </button>
@@ -618,14 +599,14 @@ export default function Home() {
                         {/* Title + Brand/Year */}
                         <Link href={`/product/${car.id}`} className="block mt-3.5">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#E85002]">
+                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#0071E3]">
                               {car.brand}
                             </span>
                             <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
                               {car.year || 2026}
                             </span>
                           </div>
-                          <h3 className="text-sm sm:text-[15px] font-black text-slate-900 group-hover:text-[#E85002] transition-colors leading-snug line-clamp-1 mt-1">
+                          <h3 className="text-sm sm:text-[15px] font-black text-slate-900 group-hover:text-[#0071E3] transition-colors leading-snug line-clamp-1 mt-1">
                             {car.name}
                           </h3>
                         </Link>
@@ -633,19 +614,19 @@ export default function Home() {
                         {/* 3-Column Specs Chips */}
                         <div className="grid grid-cols-3 gap-1.5 mt-3 text-[11px]">
                           <div className="rounded-lg bg-slate-50 border border-slate-100 px-2 py-1.5 text-center">
-                            <Gauge className="w-3.5 h-3.5 text-[#E85002] mx-auto" />
+                            <Gauge className="w-3.5 h-3.5 text-slate-900 mx-auto" />
                             <div className="font-bold text-slate-800 truncate mt-0.5 text-[10px]">
                               {car.body_type || "SUV"}
                             </div>
                           </div>
                           <div className="rounded-lg bg-slate-50 border border-slate-100 px-2 py-1.5 text-center">
-                            <Fuel className="w-3.5 h-3.5 text-[#E85002] mx-auto" />
+                            <Fuel className="w-3.5 h-3.5 text-slate-900 mx-auto" />
                             <div className="font-bold text-slate-800 truncate mt-0.5 text-[10px]">
                               {car.mpg_range || "26 MPG"}
                             </div>
                           </div>
                           <div className="rounded-lg bg-slate-50 border border-slate-100 px-2 py-1.5 text-center">
-                            <Users className="w-3.5 h-3.5 text-[#E85002] mx-auto" />
+                            <Users className="w-3.5 h-3.5 text-slate-900 mx-auto" />
                             <div className="font-bold text-slate-800 truncate mt-0.5 text-[10px]">
                               {car.seating || 5} {t("នាក់", "Seats")}
                             </div>
@@ -656,7 +637,7 @@ export default function Home() {
                       {/* Price Box + Dual Action Row */}
                       <div className="mt-3.5 space-y-2.5">
                         <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-orange-50/70 border border-orange-100">
-                          <span className="text-lg font-black text-[#E85002] font-mono leading-none">
+                          <span className="text-lg font-black text-[#0071E3] font-mono leading-none">
                             ${car.base_price.toLocaleString()}
                           </span>
                           <span className="text-[11px] font-bold text-slate-600">
@@ -673,7 +654,7 @@ export default function Home() {
                           </Link>
                           <Link
                             href={`/checkout?id=${car.id}`}
-                            className="col-span-3 py-2.5 px-3 rounded-xl bg-[#E85002] hover:bg-[#C2410C] text-white font-extrabold text-xs flex items-center justify-center gap-1 transition-colors shadow-sm shadow-[#E85002]/20"
+                            className="col-span-3 py-2.5 px-3 rounded-xl bg-[#0071E3] hover:bg-[#0058B0] text-white font-extrabold text-xs flex items-center justify-center gap-1 transition-colors shadow-sm shadow-[#0071E3]/20"
                           >
                             <span>{t("កក់ឥឡូវ", "Book Now")}</span>
                             <ArrowRight className="w-3.5 h-3.5" />
@@ -693,10 +674,10 @@ export default function Home() {
                   heroFilters.make !== "all"
                     ? `/shop?brand=${encodeURIComponent(heroFilters.make)}`
                     : heroFilters.bodyType !== "all"
-                    ? `/shop?category=${encodeURIComponent(heroFilters.bodyType)}`
-                    : "/shop"
+                      ? `/shop?category=${encodeURIComponent(heroFilters.bodyType)}`
+                      : "/shop"
                 }
-                className="px-8 py-3 rounded-full border-2 border-slate-900 bg-white text-slate-900 hover:bg-[#E85002] hover:border-[#E85002] hover:text-white font-black text-xs uppercase tracking-wider transition-all inline-flex items-center gap-2 shadow-2xs"
+                className="px-8 py-3 rounded-full border-2 border-slate-900 bg-white text-slate-900 hover:bg-[#0071E3] hover:border-[#0071E3] hover:text-white font-black text-xs uppercase tracking-wider transition-all inline-flex items-center gap-2 shadow-2xs"
               >
                 <span>{t("បង្ហាញរថយន្តទាំងអស់", "View All Vehicles")}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -713,7 +694,7 @@ export default function Home() {
             <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">
               <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
                 {t("ហេតុអ្វីត្រូវជ្រើសរើស", "Why Choose")}{" "}
-                <span className="text-[#E85002]">AutoCar DriveX?</span>
+                <span className="text-[#0071E3]">AutoCar DriveX?</span>
               </h2>
               <p className="text-xs sm:text-sm text-slate-600">
                 {t(
@@ -771,7 +752,7 @@ export default function Home() {
                     <span className="absolute top-3.5 right-4 text-[11px] font-black text-slate-300 font-mono">
                       {item.num}
                     </span>
-                    <div className="w-14 h-14 rounded-2xl bg-orange-50 border border-orange-200/70 text-[#E85002] flex items-center justify-center shadow-2xs">
+                    <div className="w-14 h-14 rounded-2xl bg-slate-100 border border-slate-200 text-slate-900 flex items-center justify-center shadow-2xs">
                       <IconComp className="w-6 h-6 stroke-[1.9]" />
                     </div>
                     <h3 className="text-sm sm:text-base font-black text-slate-900">
@@ -793,13 +774,9 @@ export default function Home() {
         <section id="locations" className="py-12 sm:py-16 bg-slate-50/60">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
             <div className="text-center space-y-2">
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#E85002]">
-                <Headphones className="w-3.5 h-3.5" />
-                <span>{t("ទំនុកចិត្តពីអតិថិជន", "Customer Stories")}</span>
-              </div>
               <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
                 {t("មតិយោបល់របស់", "What Customers Say About")}{" "}
-                <span className="text-[#E85002]">AutoCar DriveX</span>
+                <span className="text-[#0071E3]">AutoCar DriveX</span>
               </h2>
             </div>
 
@@ -821,7 +798,7 @@ export default function Home() {
                         <h3 className="text-base sm:text-lg font-black text-slate-900">
                           {current.name}
                         </h3>
-                        <p className="text-xs font-semibold text-[#E85002]">
+                        <p className="text-xs font-semibold text-[#0071E3]">
                           {current.role}
                         </p>
                       </div>
@@ -834,11 +811,10 @@ export default function Home() {
                         {[1, 2, 3, 4, 5].map((s) => (
                           <Star
                             key={s}
-                            className={`w-4 h-4 ${
-                              s <= (current.rating || 5)
+                            className={`w-4 h-4 ${s <= (current.rating || 5)
                                 ? "fill-amber-400 text-amber-400"
                                 : "text-slate-300"
-                            }`}
+                              }`}
                           />
                         ))}
                       </div>
@@ -858,11 +834,10 @@ export default function Home() {
                           type="button"
                           aria-label={`Review ${idx + 1}`}
                           onClick={() => setTestimonialIdx(idx)}
-                          className={`h-2 rounded-full transition-all cursor-pointer ${
-                            idx === testimonialIdx
-                              ? "w-6 bg-[#E85002]"
+                          className={`h-2 rounded-full transition-all cursor-pointer ${idx === testimonialIdx
+                              ? "w-6 bg-[#0071E3]"
                               : "w-2 bg-slate-300"
-                          }`}
+                            }`}
                         />
                       ))}
                     </div>
@@ -876,7 +851,7 @@ export default function Home() {
                             (i) => (i - 1 + testimonials.length) % testimonials.length
                           )
                         }
-                        className="w-8 h-8 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-700 hover:border-[#E85002] hover:text-[#E85002] cursor-pointer"
+                        className="w-8 h-8 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-700 hover:border-[#0071E3] hover:text-[#0071E3] cursor-pointer"
                       >
                         <ChevronLeft className="w-4 h-4" />
                       </button>
@@ -886,7 +861,7 @@ export default function Home() {
                         onClick={() =>
                           setTestimonialIdx((i) => (i + 1) % testimonials.length)
                         }
-                        className="w-8 h-8 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-700 hover:border-[#E85002] hover:text-[#E85002] cursor-pointer"
+                        className="w-8 h-8 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-700 hover:border-[#0071E3] hover:text-[#0071E3] cursor-pointer"
                       >
                         <ChevronRight className="w-4 h-4" />
                       </button>
@@ -898,45 +873,6 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ══════════════════════════════════════════════════
-            6. BOTTOM STUDIO CAR BANNER + QUICK SEARCH BAR
-        ══════════════════════════════════════════════════ */}
-        <section className="py-10 sm:py-14 bg-gradient-to-b from-white via-slate-50 to-slate-100/80">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <div className="relative max-w-3xl mx-auto">
-              <img
-                src="/angles/sedan_front.jpg"
-                alt="AutoCar Studio Showcase"
-                className="w-full max-h-60 sm:max-h-72 object-contain mx-auto mix-blend-multiply [mask-image:radial-gradient(ellipse_at_center,black_62%,transparent_98%)]"
-                onError={(e: any) => {
-                  e.target.src = "/angles/suv_34.jpg";
-                }}
-              />
-            </div>
-
-            <form
-              onSubmit={handleFooterSearch}
-              className="mt-4 bg-white rounded-2xl sm:rounded-full p-2.5 shadow-lg shadow-slate-900/5 border border-slate-200 flex flex-col sm:flex-row items-center gap-2 max-w-3xl mx-auto"
-            >
-              <div className="flex-1 w-full flex items-center gap-2.5 px-3">
-                <Search className="w-4 h-4 text-[#E85002] shrink-0" />
-                <input
-                  type="text"
-                  value={footerQuery}
-                  onChange={(e) => setFooterQuery(e.target.value)}
-                  placeholder={t("វាយឈ្មោះម៉ាក ឬម៉ូដែលរថយន្តដើម្បីស្វែងរក...", "Search any make or vehicle model...")}
-                  className="w-full bg-transparent text-xs sm:text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none py-1.5"
-                />
-              </div>
-              <button
-                type="submit"
-                className="w-full sm:w-auto px-7 py-2.5 rounded-xl sm:rounded-full bg-[#E85002] hover:bg-[#C2410C] text-white font-black text-xs sm:text-sm tracking-wide cursor-pointer transition-all shrink-0 shadow-sm shadow-[#E85002]/20"
-              >
-                {t("ស្វែងរកឥឡូវនេះ", "Quick Search")}
-              </button>
-            </form>
-          </div>
-        </section>
       </main>
 
       {/* ══════════════════════════════════════════════════
@@ -958,19 +894,19 @@ export default function Home() {
                 value={footerQuery}
                 onChange={(e) => setFooterQuery(e.target.value)}
                 placeholder={t("ស្វែងរកតាមម៉ាក ឬម៉ូដែល...", "Enter Make or Model")}
-                className="w-full h-9 pl-3.5 pr-9 rounded-lg bg-white text-slate-800 placeholder:text-slate-400 text-xs border border-slate-200 focus:outline-none focus:border-[#E85002]"
+                className="w-full h-9 pl-3.5 pr-9 rounded-lg bg-white text-slate-800 placeholder:text-slate-400 text-xs border border-slate-200 focus:outline-none focus:border-[#0071E3]"
               />
               <button
                 type="submit"
                 aria-label="Search cars"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#E85002] cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-900 hover:text-[#0071E3] cursor-pointer"
               >
                 <Search className="w-3.5 h-3.5" />
               </button>
             </form>
 
             <div className="flex flex-wrap items-center justify-center gap-5 text-xs font-semibold text-slate-600">
-              <Link href="/shop" className="hover:text-[#E85002] transition-colors">
+              <Link href="/shop" className="hover:text-[#0071E3] transition-colors">
                 {t("រថយន្តទាំងអស់", "All Vehicles")}
               </Link>
               <button
@@ -979,7 +915,7 @@ export default function Home() {
                   setLoanProduct(null);
                   setIsLoanModalOpen(true);
                 }}
-                className="hover:text-[#E85002] transition-colors cursor-pointer"
+                className="hover:text-[#0071E3] transition-colors cursor-pointer"
               >
                 {t("បង់រំលស់", "Installment Loan")}
               </button>
@@ -989,15 +925,12 @@ export default function Home() {
                   setTradeInTargetProduct(null);
                   setIsTradeInModalOpen(true);
                 }}
-                className="hover:text-[#E85002] transition-colors cursor-pointer"
+                className="hover:text-[#0071E3] transition-colors cursor-pointer"
               >
                 {t("វាយតម្លៃដោះដូរ", "Trade-In")}
               </button>
-              <Link href="/sitemap" className="hover:text-[#E85002] transition-colors">
+              <Link href="/sitemap" className="hover:text-[#0071E3] transition-colors">
                 {t("ផែនទីគេហទំព័រ", "Sitemap")}
-              </Link>
-              <Link href="/admin" className="text-[#E85002] hover:text-[#C2410C] font-bold transition-colors">
-                {t("ផ្ទាំងគ្រប់គ្រង Admin", "Admin Portal")}
               </Link>
             </div>
           </div>
@@ -1010,7 +943,7 @@ export default function Home() {
             <div className="flex items-center gap-3">
               <span>+855 23 888 999</span>
               <span>•</span>
-              <span className="text-[#E85002] font-bold">Bakong KHQR Verified</span>
+              <span className="text-[#0071E3] font-bold">Bakong KHQR Verified</span>
             </div>
           </div>
         </div>

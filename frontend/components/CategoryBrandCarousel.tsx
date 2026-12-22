@@ -431,7 +431,7 @@ export const CategoryBrandCarousel: React.FC<CategoryBrandCarouselProps> = ({
         className="lg:hidden w-full bg-gradient-to-r from-[#1A1A1A] to-[#000000] border border-[#333333] rounded-xl px-4 py-3 flex items-center justify-between text-xs font-bold text-[#F9F9F9] shadow-lg cursor-pointer mb-3"
       >
         <span className="flex items-center gap-2.5">
-          <span className="w-6 h-6 rounded-lg bg-[#E85002] text-[#F9F9F9] flex items-center justify-center">
+          <span className="w-6 h-6 rounded-lg bg-[#0071E3] text-[#F9F9F9] flex items-center justify-center">
             <SlidersHorizontal className="w-3.5 h-3.5" />
           </span>
           <span>
@@ -465,8 +465,8 @@ export const CategoryBrandCarousel: React.FC<CategoryBrandCarouselProps> = ({
           >
             {/* Minimalist geometric brand emblem */}
             <svg viewBox="0 0 28 28" className="w-5 h-5 shrink-0" aria-hidden="true">
-              <path d="M5 14 L22 6 L20 22 Z" fill="#E85002" />
-              <path d="M5 14 L20 22 L15 23 Z" fill="#D9C3AB" />
+              <path d="M5 14 L22 6 L20 22 Z" fill="#0071E3" />
+              <path d="M5 14 L20 22 L15 23 Z" fill="#E5E5EA" />
             </svg>
             {!collapsed && (
               <span className="text-[14px] font-bold tracking-tight text-[#F9F9F9]">
@@ -495,7 +495,7 @@ export const CategoryBrandCarousel: React.FC<CategoryBrandCarouselProps> = ({
             <button
               type="button"
               onClick={() => setCatOpen((v) => !v)}
-              className="w-full px-4 py-2 flex items-center justify-between text-[12px] font-semibold text-[#D9C3AB] hover:text-[#F9F9F9] transition-colors cursor-pointer"
+              className="w-full px-4 py-2 flex items-center justify-between text-[12px] font-semibold text-[#E5E5EA] hover:text-[#F9F9F9] transition-colors cursor-pointer"
             >
               <span className="flex items-center gap-2.5">
                 <Layers className="w-4 h-4 text-[#A7A7A7]" />
@@ -529,14 +529,14 @@ export const CategoryBrandCarousel: React.FC<CategoryBrandCarouselProps> = ({
                       collapsed ? "justify-center px-0 py-2.5" : "justify-between pl-4 pr-4 py-2"
                     } text-[13px] transition-all cursor-pointer select-none border-l-[3px] ${
                       isSelected
-                        ? "bg-[#E85002]/15 border-[#E85002] text-[#F9F9F9] font-semibold"
+                        ? "bg-[#0071E3]/15 border-[#0071E3] text-[#F9F9F9] font-semibold"
                         : "border-transparent text-[#A7A7A7] hover:text-[#F9F9F9] hover:bg-[#333333]/50 font-normal"
                     }`}
                   >
                     <span className={`flex items-center ${collapsed ? "justify-center" : "gap-3 min-w-0"}`}>
                       <span
                         className={`w-5 h-5 flex items-center justify-center shrink-0 transition-colors ${
-                          isSelected ? "text-[#F16001]" : "text-[#A7A7A7]"
+                          isSelected ? "text-[#2997FF]" : "text-[#A7A7A7]"
                         }`}
                       >
                         <CategoryLogo id={cat.id} className="w-4.5 h-4.5" />
@@ -547,7 +547,7 @@ export const CategoryBrandCarousel: React.FC<CategoryBrandCarouselProps> = ({
                     {!collapsed && (
                       <span
                         className={`text-[11px] tabular-nums ml-2 ${
-                          isSelected ? "text-[#D9C3AB] font-semibold" : "text-[#646464]"
+                          isSelected ? "text-[#E5E5EA] font-semibold" : "text-[#646464]"
                         }`}
                       >
                         {count}
@@ -569,7 +569,7 @@ export const CategoryBrandCarousel: React.FC<CategoryBrandCarouselProps> = ({
             <button
               type="button"
               onClick={() => setBrandsOpen((v) => !v)}
-              className="w-full px-4 py-2 flex items-center justify-between text-[12px] font-semibold text-[#D9C3AB] hover:text-[#F9F9F9] transition-colors cursor-pointer"
+              className="w-full px-4 py-2 flex items-center justify-between text-[12px] font-semibold text-[#E5E5EA] hover:text-[#F9F9F9] transition-colors cursor-pointer"
             >
               <span className="flex items-center gap-2.5">
                 <Tag className="w-4 h-4 text-[#A7A7A7]" />
@@ -602,7 +602,7 @@ export const CategoryBrandCarousel: React.FC<CategoryBrandCarouselProps> = ({
                       collapsed ? "justify-center px-0 py-2" : "justify-between pl-4 pr-4 py-1.5"
                     } text-[12.5px] transition-all cursor-pointer select-none border-l-[3px] ${
                       isSelected
-                        ? "bg-[#E85002]/15 border-[#E85002] text-[#F9F9F9] font-semibold"
+                        ? "bg-[#0071E3]/15 border-[#0071E3] text-[#F9F9F9] font-semibold"
                         : "border-transparent text-[#A7A7A7] hover:text-[#F9F9F9] hover:bg-[#333333]/50 font-normal"
                     }`}
                   >
@@ -616,7 +616,7 @@ export const CategoryBrandCarousel: React.FC<CategoryBrandCarouselProps> = ({
                     {!collapsed && (
                       <span
                         className={`text-[11px] tabular-nums ml-2 ${
-                          isSelected ? "text-[#D9C3AB] font-semibold" : "text-[#646464]"
+                          isSelected ? "text-[#E5E5EA] font-semibold" : "text-[#646464]"
                         }`}
                       >
                         {count}
@@ -650,7 +650,7 @@ export const CategoryBrandCarousel: React.FC<CategoryBrandCarouselProps> = ({
               collapsed ? "justify-center px-0 py-2.5" : "gap-3 px-4 py-2"
             } text-[12.5px] border-l-[3px] border-transparent transition-colors ${
               hasActiveFilter
-                ? "text-[#F16001] hover:text-[#D9C3AB] hover:bg-[#333333]/50 cursor-pointer font-medium"
+                ? "text-[#2997FF] hover:text-[#E5E5EA] hover:bg-[#333333]/50 cursor-pointer font-medium"
                 : "text-[#646464] cursor-default"
             }`}
           >
@@ -687,7 +687,7 @@ export const CategoryBrandCarousel: React.FC<CategoryBrandCarouselProps> = ({
             <span
               onClick={collapsed ? toggleCollapsed : undefined}
               title={collapsed ? t("ពង្រីករបារ", "Expand Menu") : "AutoCar Showroom"}
-              className={`w-8 h-8 rounded-lg bg-[#E85002] text-[#F9F9F9] font-black text-[11px] flex items-center justify-center shrink-0 shadow-sm ${
+              className={`w-8 h-8 rounded-lg bg-[#0071E3] text-[#F9F9F9] font-black text-[11px] flex items-center justify-center shrink-0 shadow-sm ${
                 collapsed ? "cursor-pointer hover:scale-105 transition-transform" : ""
               }`}
             >

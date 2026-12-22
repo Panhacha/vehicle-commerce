@@ -951,10 +951,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   return (
-    <div className="h-screen w-full bg-[#000000] text-[#F9F9F9] flex font-sans antialiased overflow-hidden selection:bg-[#E85002] selection:text-[#F9F9F9] relative">
+    <div className="h-screen w-full bg-[#000000] text-[#F9F9F9] flex font-sans antialiased overflow-hidden selection:bg-[#0071E3] selection:text-[#F9F9F9] relative">
       {/* Subtle Warm Studio Glow */}
-      <div className="absolute top-0 right-1/4 w-[600px] h-[400px] bg-[#E85002]/10 rounded-full blur-[140px] pointer-events-none"></div>
-      <div className="absolute bottom-10 left-80 w-[500px] h-[400px] bg-[#D9C3AB]/5 rounded-full blur-[150px] pointer-events-none"></div>
+      <div className="absolute top-0 right-1/4 w-[600px] h-[400px] bg-[#0071E3]/10 rounded-full blur-[140px] pointer-events-none"></div>
+      <div className="absolute bottom-10 left-80 w-[500px] h-[400px] bg-[#E5E5EA]/5 rounded-full blur-[150px] pointer-events-none"></div>
 
       {/* ======================================================== */}
       {/* 1. OBSIDIAN MATTE ENTERPRISE SIDEBAR                     */}
@@ -964,7 +964,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           {/* Logo & Brand Header (Matching Header Height h-16) */}
           <div className="h-16 px-5 flex items-center justify-between border-b border-[#333333]">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#E85002] to-[#F16001] flex items-center justify-center text-[#F9F9F9] shadow-lg shadow-[#E85002]/25 font-black text-lg">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#0071E3] to-[#2997FF] flex items-center justify-center text-[#F9F9F9] shadow-lg shadow-[#0071E3]/25 font-black text-lg">
                 H
               </div>
               <div>

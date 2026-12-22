@@ -489,7 +489,7 @@ function ShopContent() {
                 <button
                   type="button"
                   onClick={handleResetFilters}
-                  className="mt-4 px-5 py-2.5 rounded-xl bg-[#E85002] text-[#F9F9F9] font-bold text-xs hover:bg-[#C10801] transition-colors cursor-pointer"
+                  className="mt-4 px-5 py-2.5 rounded-xl bg-[#0071E3] text-[#F9F9F9] font-bold text-xs hover:bg-[#0058B0] transition-colors cursor-pointer"
                 >
                   {t("សម្អាតតម្រង", "Clear Filters")}
                 </button>
@@ -648,7 +648,7 @@ function ShopContent() {
                       <button
                         type="button"
                         onClick={() => handleBookCar(car.id, car.name)}
-                        className="flex-1 h-10 px-4 rounded-xl bg-[#E85002] hover:bg-[#C10801] text-[#F9F9F9] font-black text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                        className="flex-1 h-10 px-4 rounded-xl bg-[#0071E3] hover:bg-[#0058B0] text-[#F9F9F9] font-black text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs"
                       >
                         <span>{isPartOrBike ? t("ទិញភ្លាមៗ", "Buy Now") : t("កក់ឡាននេះ", "Book Vehicle")}</span>
                         <ArrowRight className="w-3.5 h-3.5" />

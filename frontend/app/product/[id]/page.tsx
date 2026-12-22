@@ -467,7 +467,7 @@ function ProductDetailContent() {
                   <button
                     type="button"
                     onClick={handleBuyNow}
-                    className="py-3 px-4 rounded-xl bg-[#E85002] hover:bg-[#C10801] text-[#F9F9F9] font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                    className="py-3 px-4 rounded-xl bg-[#0071E3] hover:bg-[#0058B0] text-[#F9F9F9] font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs"
                   >
                     <Zap className="w-4 h-4" />
                     <span>ទិញឥឡូវនេះ</span>

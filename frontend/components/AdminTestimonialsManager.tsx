@@ -235,7 +235,7 @@ export const AdminTestimonialsManager: React.FC<AdminTestimonialsManagerProps> =
   if (loading) {
     return (
       <div className="bg-white border border-slate-200 rounded-2xl p-12 flex items-center justify-center gap-3 text-slate-500 text-sm font-medium">
-        <Loader2 className="w-5 h-5 animate-spin text-[#E85002]" />
+        <Loader2 className="w-5 h-5 animate-spin text-[#0071E3]" />
         <span>{t("កំពុងទាញយកមតិយោបល់អតិថិជន...", "Loading customer testimonials...")}</span>
       </div>
     );
@@ -246,7 +246,7 @@ export const AdminTestimonialsManager: React.FC<AdminTestimonialsManagerProps> =
       {/* Header Toolbar */}
       <div className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
         <div className="flex items-start gap-3">
-          <div className="w-11 h-11 rounded-xl bg-orange-50 border border-orange-200/70 text-[#E85002] flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-orange-50 border border-orange-200/70 text-[#0071E3] flex items-center justify-center shrink-0">
             <Quote className="w-5 h-5" />
           </div>
           <div>
@@ -285,7 +285,7 @@ export const AdminTestimonialsManager: React.FC<AdminTestimonialsManagerProps> =
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#E85002] hover:bg-[#C2410C] disabled:opacity-60 text-white text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors shadow-sm shadow-[#E85002]/20"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0071E3] hover:bg-[#0058B0] disabled:opacity-60 text-white text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors shadow-sm shadow-[#0071E3]/20"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             <span>{t("រក្សាទុក", "Save Changes")}</span>
@@ -302,7 +302,7 @@ export const AdminTestimonialsManager: React.FC<AdminTestimonialsManagerProps> =
           <button
             type="button"
             onClick={addItem}
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#E85002] text-white text-xs font-bold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0071E3] text-white text-xs font-bold cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>{t("បន្ថែមមតិដំបូង", "Add First Review")}</span>
@@ -321,7 +321,7 @@ export const AdminTestimonialsManager: React.FC<AdminTestimonialsManagerProps> =
               <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-100">
                 <div className="flex items-center gap-3">
                   <label
-                    className="group relative w-14 h-14 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 hover:border-[#E85002] shrink-0 flex items-center justify-center text-slate-400 font-bold cursor-pointer transition-colors"
+                    className="group relative w-14 h-14 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 hover:border-[#0071E3] shrink-0 flex items-center justify-center text-slate-400 font-bold cursor-pointer transition-colors"
                     title={t("ចុចដើម្បីប្តូររូបថត", "Click to change photo")}
                   >
                     <input
@@ -445,7 +445,7 @@ export const AdminTestimonialsManager: React.FC<AdminTestimonialsManagerProps> =
                     value={item.name}
                     onChange={(e) => updateField(idx, "name", e.target.value)}
                     placeholder="សុខ វិបុល (Sok Vibol)"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-[#E85002] outline-none font-medium text-slate-900"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-[#0071E3] outline-none font-medium text-slate-900"
                   />
                 </div>
 
@@ -459,9 +459,9 @@ export const AdminTestimonialsManager: React.FC<AdminTestimonialsManagerProps> =
                       value={item.avatar}
                       onChange={(e) => updateField(idx, "avatar", e.target.value)}
                       placeholder="https://images.unsplash.com/..."
-                      className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-[#E85002] outline-none font-medium text-slate-900"
+                      className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-[#0071E3] outline-none font-medium text-slate-900"
                     />
-                    <label className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-orange-50 hover:bg-[#E85002] text-[#E85002] hover:text-white border border-orange-200/80 font-bold cursor-pointer transition-colors whitespace-nowrap">
+                    <label className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-orange-50 hover:bg-[#0071E3] text-[#0071E3] hover:text-white border border-orange-200/80 font-bold cursor-pointer transition-colors whitespace-nowrap">
                       <input
                         type="file"
                         accept="image/*"
@@ -486,7 +486,7 @@ export const AdminTestimonialsManager: React.FC<AdminTestimonialsManagerProps> =
                     value={item.role_km}
                     onChange={(e) => updateField(idx, "role_km", e.target.value)}
                     placeholder="អតិថិជនទិញរថយន្ត • សាខាភ្នំពេញ"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-[#E85002] outline-none font-medium text-slate-900"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-[#0071E3] outline-none font-medium text-slate-900"
                   />
                 </div>
 
@@ -499,7 +499,7 @@ export const AdminTestimonialsManager: React.FC<AdminTestimonialsManagerProps> =
                     value={item.role_en}
                     onChange={(e) => updateField(idx, "role_en", e.target.value)}
                     placeholder="Verified Buyer • Phnom Penh HQ"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-[#E85002] outline-none font-medium text-slate-900"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-[#0071E3] outline-none font-medium text-slate-900"
                   />
                 </div>
 
@@ -512,7 +512,7 @@ export const AdminTestimonialsManager: React.FC<AdminTestimonialsManagerProps> =
                     value={item.quote_km}
                     onChange={(e) => updateField(idx, "quote_km", e.target.value)}
                     placeholder="សរសេរមតិយោបល់ជាភាសាខ្មែរ..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-[#E85002] outline-none font-medium text-slate-900 resize-y"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-[#0071E3] outline-none font-medium text-slate-900 resize-y"
                   />
                 </div>
 
@@ -525,7 +525,7 @@ export const AdminTestimonialsManager: React.FC<AdminTestimonialsManagerProps> =
                     value={item.quote_en}
                     onChange={(e) => updateField(idx, "quote_en", e.target.value)}
                     placeholder="Write review quote in English..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-[#E85002] outline-none font-medium text-slate-900 resize-y"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-[#0071E3] outline-none font-medium text-slate-900 resize-y"
                   />
                 </div>
               </div>

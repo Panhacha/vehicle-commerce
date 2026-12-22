@@ -241,14 +241,9 @@ export const Hero: React.FC<HeroProps> = ({
               >
                 {/* Left Content Column */}
                 <div className="lg:col-span-5 p-6 sm:p-10 lg:p-12 space-y-4 text-center lg:text-left order-2 lg:order-1">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-50 border border-orange-200/80 text-[11px] font-extrabold text-[#C2410C] tracking-wide uppercase">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#E85002]" />
-                    <span>{t(slide.badgeKm, slide.badgeEn)}</span>
-                  </div>
-
                   <h1 className="text-2xl sm:text-4xl lg:text-[42px] font-black text-slate-900 tracking-tight leading-[1.15]">
                     {t(slide.titleKm, slide.titleEn)}{" "}
-                    <span className="text-[#E85002] block mt-1">
+                    <span className="text-[#0071E3] block mt-1">
                       {t(slide.highlightKm, slide.highlightEn)}
                     </span>
                   </h1>
@@ -261,7 +256,7 @@ export const Hero: React.FC<HeroProps> = ({
                     <button
                       type="button"
                       onClick={() => triggerFilter(slide.filterPatch, true)}
-                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#E85002] hover:bg-[#C2410C] text-white text-xs sm:text-sm font-extrabold tracking-wide shadow-sm shadow-[#E85002]/25 transition-all cursor-pointer"
+                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#0071E3] hover:bg-[#0058B0] text-white text-xs sm:text-sm font-extrabold tracking-wide shadow-sm shadow-[#0071E3]/25 transition-all cursor-pointer"
                     >
                       <span>{t(slide.ctaKm, slide.ctaEn)}</span>
                       <ArrowRight className="w-4 h-4" />
@@ -282,11 +277,10 @@ export const Hero: React.FC<HeroProps> = ({
                             onClick={() =>
                               triggerFilter({ conditionTab: tab.id as "all" | "new" | "ev" }, false)
                             }
-                            className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all cursor-pointer border ${
-                              active
+                            className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all cursor-pointer border ${active
                                 ? "bg-slate-900 text-white border-slate-900"
-                                : "bg-white text-slate-600 border-slate-200 hover:border-[#E85002] hover:text-[#E85002]"
-                            }`}
+                                : "bg-white text-slate-600 border-slate-200 hover:border-[#0071E3] hover:text-[#0071E3]"
+                              }`}
                           >
                             {tab.label}
                           </button>
@@ -302,9 +296,8 @@ export const Hero: React.FC<HeroProps> = ({
                     src={slide.image}
                     alt={slide.imageAlt}
                     loading={idx === 0 ? "eager" : "lazy"}
-                    className={`w-full h-full object-cover ${
-                      slide.objectPosition || "object-center"
-                    } select-none`}
+                    className={`w-full h-full object-cover ${slide.objectPosition || "object-center"
+                      } select-none`}
                   />
                   {/* Subtle soft fade along left edge on desktop for seamless blend */}
                   <div
@@ -321,7 +314,7 @@ export const Hero: React.FC<HeroProps> = ({
             type="button"
             onClick={prevSlide}
             aria-label="Previous banner slide"
-            className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/90 hover:bg-[#E85002] text-slate-700 hover:text-white border border-slate-200/80 shadow-md flex items-center justify-center transition-all cursor-pointer backdrop-blur-xs z-20"
+            className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/90 hover:bg-[#0071E3] text-slate-700 hover:text-white border border-slate-200/80 shadow-md flex items-center justify-center transition-all cursor-pointer backdrop-blur-xs z-20"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
@@ -329,7 +322,7 @@ export const Hero: React.FC<HeroProps> = ({
             type="button"
             onClick={nextSlide}
             aria-label="Next banner slide"
-            className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/90 hover:bg-[#E85002] text-slate-700 hover:text-white border border-slate-200/80 shadow-md flex items-center justify-center transition-all cursor-pointer backdrop-blur-xs z-20"
+            className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/90 hover:bg-[#0071E3] text-slate-700 hover:text-white border border-slate-200/80 shadow-md flex items-center justify-center transition-all cursor-pointer backdrop-blur-xs z-20"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
@@ -344,11 +337,10 @@ export const Hero: React.FC<HeroProps> = ({
                   type="button"
                   onClick={() => setCurrentSlide(idx)}
                   aria-label={`Go to slide ${idx + 1}: ${slide.badgeEn}`}
-                  className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                    active
-                      ? "w-7 bg-[#E85002]"
+                  className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${active
+                      ? "w-7 bg-[#0071E3]"
                       : "w-2 bg-slate-300 hover:bg-slate-400"
-                  }`}
+                    }`}
                 />
               );
             })}
@@ -364,7 +356,7 @@ export const Hero: React.FC<HeroProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 items-center gap-2 lg:gap-0 lg:divide-x divide-slate-200">
             {/* 1. Make */}
             <div className="lg:col-span-3 flex items-center gap-2 px-3 py-1">
-              <Car className="w-4 h-4 text-[#E85002] shrink-0" />
+              <Car className="w-4 h-4 text-slate-900 shrink-0" />
               <select
                 aria-label="Choose Make"
                 value={make}
@@ -384,7 +376,7 @@ export const Hero: React.FC<HeroProps> = ({
 
             {/* 2. Body Type */}
             <div className="lg:col-span-2 flex items-center gap-2 px-3 py-1">
-              <Layers className="w-4 h-4 text-[#E85002] shrink-0" />
+              <Layers className="w-4 h-4 text-slate-900 shrink-0" />
               <select
                 aria-label="Choose Type"
                 value={bodyType}
@@ -403,7 +395,7 @@ export const Hero: React.FC<HeroProps> = ({
 
             {/* 3. Max Price */}
             <div className="lg:col-span-2 flex items-center gap-2 px-3 py-1">
-              <DollarSign className="w-4 h-4 text-[#E85002] shrink-0" />
+              <DollarSign className="w-4 h-4 text-slate-900 shrink-0" />
               <select
                 aria-label="Max Price"
                 value={maxPrice}
@@ -423,7 +415,7 @@ export const Hero: React.FC<HeroProps> = ({
 
             {/* 4. Keyword */}
             <div className="lg:col-span-3 flex items-center gap-2 px-3 py-1">
-              <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
+              <MapPin className="w-4 h-4 text-slate-900 shrink-0" />
               <input
                 type="text"
                 value={keyword}
@@ -437,7 +429,7 @@ export const Hero: React.FC<HeroProps> = ({
             <div className="lg:col-span-2 lg:pl-2">
               <button
                 type="submit"
-                className="w-full h-11 px-5 rounded-xl lg:rounded-full bg-[#E85002] hover:bg-[#C2410C] text-white font-black text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md shadow-[#E85002]/25"
+                className="w-full h-11 px-5 rounded-xl lg:rounded-full bg-[#0071E3] hover:bg-[#0058B0] text-white font-black text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md shadow-[#0071E3]/25"
               >
                 <Search className="w-4 h-4 stroke-[2.5]" />
                 <span>{t("ស្វែងរក", "Search")}</span>

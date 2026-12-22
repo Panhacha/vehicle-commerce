@@ -296,7 +296,7 @@ export default function AdminPage() {
               </linearGradient>
               <linearGradient id="sheen1" x1="0%" y1="30%" x2="100%" y2="70%">
                 <stop offset="0%" stopColor="#646464" stopOpacity="0" />
-                <stop offset="50%" stopColor="#D9C3AB" stopOpacity="0.32" />
+                <stop offset="50%" stopColor="#E5E5EA" stopOpacity="0.32" />
                 <stop offset="100%" stopColor="#333333" stopOpacity="0" />
               </linearGradient>
               <linearGradient id="sheen2" x1="100%" y1="20%" x2="0%" y2="80%">
@@ -310,7 +310,7 @@ export default function AdminPage() {
                 <stop offset="100%" stopColor="#000000" stopOpacity="0.98" />
               </linearGradient>
               <radialGradient id="spotGlow" cx="30%" cy="35%" r="70%">
-                <stop offset="0%" stopColor="#E85002" stopOpacity="0.16" />
+                <stop offset="0%" stopColor="#0071E3" stopOpacity="0.16" />
                 <stop offset="100%" stopColor="#000000" stopOpacity="0" />
               </radialGradient>
             </defs>

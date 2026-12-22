@@ -171,17 +171,17 @@ export const Navbar: React.FC<NavbarProps> = ({
     <>
       <header
         ref={navRef}
-        className={`sticky top-0 z-50 transition-all duration-300 text-slate-800 select-none border-b ${
+        className={`sticky top-0 z-50 transition-all duration-300 text-[#1D1D1F] select-none border-b ${
           isScrolled
-            ? "border-slate-200 shadow-md shadow-slate-900/5"
-            : "border-slate-200/80"
+            ? "border-[#D2D2D7]/70 shadow-[0_1px_12px_rgba(0,0,0,0.04)]"
+            : "border-[#E5E5EA]/70"
         }`}
         style={{
           backgroundColor: isScrolled
-            ? "rgba(255, 255, 255, 0.96)"
-            : "rgba(255, 255, 255, 0.92)",
-          backdropFilter: "blur(16px) saturate(140%)",
-          WebkitBackdropFilter: "blur(16px) saturate(140%)",
+            ? "rgba(255, 255, 255, 0.82)"
+            : "rgba(255, 255, 255, 0.88)",
+          backdropFilter: "blur(20px) saturate(180%)",
+          WebkitBackdropFilter: "blur(20px) saturate(180%)",
         }}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 sm:h-20 flex items-center justify-between gap-4">
@@ -200,7 +200,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 italic">
                 autocar
               </div>
-              <div className="text-xs sm:text-sm font-black tracking-wide text-[#E85002] -mt-0.5 ml-3">
+              <div className="text-xs sm:text-sm font-black tracking-wide text-[#0071E3] -mt-0.5 ml-3">
                 vehicles
               </div>
             </div>
@@ -213,7 +213,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="button"
               onClick={handleNavHome}
               className={`py-2 transition-colors cursor-pointer ${
-                isHome ? "text-[#E85002]" : "text-slate-700 hover:text-[#E85002]"
+                isHome ? "text-[#0071E3]" : "text-slate-700 hover:text-[#0071E3]"
               }`}
             >
               {t("ទំព័រដើម", "HOME")}
@@ -229,7 +229,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 type="button"
                 onClick={() => handleNavShop("all")}
                 className={`py-2 transition-colors cursor-pointer ${
-                  isShop ? "text-[#E85002]" : "text-slate-700 hover:text-[#E85002]"
+                  isShop ? "text-[#0071E3]" : "text-slate-700 hover:text-[#0071E3]"
                 }`}
               >
                 {t("រថយន្តទាំងអស់", "ALL VEHICLES")}
@@ -249,7 +249,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         key={cat.slug}
                         type="button"
                         onClick={() => handleNavShop(cat.slug)}
-                        className="w-full text-left px-3 py-2 rounded-lg text-[11px] font-bold text-slate-700 hover:bg-orange-50 hover:text-[#E85002] transition-colors cursor-pointer block"
+                        className="w-full text-left px-3 py-2 rounded-lg text-[11px] font-bold text-slate-700 hover:bg-orange-50 hover:text-[#0071E3] transition-colors cursor-pointer block"
                       >
                         {cat.name}
                       </button>
@@ -272,8 +272,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }
                 className={`py-2 transition-colors cursor-pointer ${
                   activeDropdown === "dealers"
-                    ? "text-[#E85002]"
-                    : "text-slate-700 hover:text-[#E85002]"
+                    ? "text-[#0071E3]"
+                    : "text-slate-700 hover:text-[#0071E3]"
                 }`}
               >
                 {t("សាខា Showroom", "DEALERS LIST")}
@@ -289,7 +289,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         onClick={() => handleBranchSelect(b)}
                         className={`w-full text-left px-3 py-2 rounded-lg text-xs flex items-center justify-between transition-colors cursor-pointer ${
                           currentBranch?.id === b.id
-                            ? "bg-orange-50 text-[#E85002] font-bold"
+                            ? "bg-orange-50 text-[#0071E3] font-bold"
                             : "text-slate-700 hover:bg-slate-50"
                         }`}
                       >
@@ -299,7 +299,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                             {b.city} • {b.phone}
                           </div>
                         </div>
-                        {currentBranch?.id === b.id && <span className="text-[#E85002]">✓</span>}
+                        {currentBranch?.id === b.id && <span className="text-[#0071E3]">✓</span>}
                       </button>
                     ))}
                   </div>
@@ -320,8 +320,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }
                 className={`py-2 transition-colors cursor-pointer ${
                   activeDropdown === "services"
-                    ? "text-[#E85002]"
-                    : "text-slate-700 hover:text-[#E85002]"
+                    ? "text-[#0071E3]"
+                    : "text-slate-700 hover:text-[#0071E3]"
                 }`}
               >
                 {t("សេវាកម្ម", "SERVICES")}
@@ -333,7 +333,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <button
                       type="button"
                       onClick={handleLoanClick}
-                      className="w-full text-left px-3 py-2 rounded-lg text-[11px] font-bold text-slate-700 hover:bg-orange-50 hover:text-[#E85002] flex items-center gap-2 transition-colors cursor-pointer"
+                      className="w-full text-left px-3 py-2 rounded-lg text-[11px] font-bold text-slate-700 hover:bg-orange-50 hover:text-[#0071E3] flex items-center gap-2 transition-colors cursor-pointer"
                     >
                       <Calculator className="w-3.5 h-3.5" />
                       <span>{t("គណនាបង់រំលស់", "Loan Calculator")}</span>
@@ -341,7 +341,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <button
                       type="button"
                       onClick={handleTradeInClick}
-                      className="w-full text-left px-3 py-2 rounded-lg text-[11px] font-bold text-slate-700 hover:bg-orange-50 hover:text-[#E85002] flex items-center gap-2 transition-colors cursor-pointer"
+                      className="w-full text-left px-3 py-2 rounded-lg text-[11px] font-bold text-slate-700 hover:bg-orange-50 hover:text-[#0071E3] flex items-center gap-2 transition-colors cursor-pointer"
                     >
                       <Repeat className="w-3.5 h-3.5" />
                       <span>{t("វាយតម្លៃប្តូររថយន្ត", "Trade-In Appraisal")}</span>
@@ -349,7 +349,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <button
                       type="button"
                       onClick={() => handleNavShop("parts")}
-                      className="w-full text-left px-3 py-2 rounded-lg text-[11px] font-bold text-slate-700 hover:bg-orange-50 hover:text-[#E85002] flex items-center gap-2 transition-colors cursor-pointer"
+                      className="w-full text-left px-3 py-2 rounded-lg text-[11px] font-bold text-slate-700 hover:bg-orange-50 hover:text-[#0071E3] flex items-center gap-2 transition-colors cursor-pointer"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>{t("គ្រឿងបន្លាស់", "Spare Parts")}</span>
@@ -363,7 +363,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <Link
               href="/tracking"
               className={`py-2 transition-colors ${
-                pathname === "/tracking" ? "text-[#E85002]" : "text-slate-700 hover:text-[#E85002]"
+                pathname === "/tracking" ? "text-[#0071E3]" : "text-slate-700 hover:text-[#0071E3]"
               }`}
             >
               {t("តាមដានការកុម្ម៉ង់", "TRACKING")}
@@ -373,7 +373,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={() => scrollToSection("footer-contact")}
-              className="py-2 text-slate-700 hover:text-[#E85002] transition-colors cursor-pointer"
+              className="py-2 text-slate-700 hover:text-[#0071E3] transition-colors cursor-pointer"
             >
               {t("ទំនាក់ទំនង", "CONTACT US")}
             </button>
@@ -386,14 +386,14 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Cart Link */}
             <Link
               href="/checkout?mode=cart"
-              className={`relative p-2 text-slate-700 hover:text-[#E85002] transition-colors ${
-                isCheckout ? "text-[#E85002]" : ""
+              className={`relative p-2 text-slate-700 hover:text-[#0071E3] transition-colors ${
+                isCheckout ? "text-[#0071E3]" : ""
               }`}
               title={t("កន្ត្រកទំនិញ", "Shopping Cart")}
             >
               <ShoppingCart className="w-4.5 h-4.5" />
               {totalItemCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#E85002] text-white text-[10px] font-black flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#0071E3] text-white text-[10px] font-black flex items-center justify-center">
                   {totalItemCount}
                 </span>
               )}
@@ -405,7 +405,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                  className="w-9 h-9 rounded-full bg-[#E85002] hover:bg-[#C2410C] text-white flex items-center justify-center font-black text-xs shadow-sm transition-colors cursor-pointer"
+                  className="w-9 h-9 rounded-full bg-[#0071E3] hover:bg-[#0058B0] text-white flex items-center justify-center font-black text-xs shadow-sm transition-colors cursor-pointer"
                   title={customer?.full_name || "Account"}
                 >
                   {customer?.full_name?.charAt(0)?.toUpperCase() || <User className="w-4 h-4" />}
@@ -424,7 +424,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <Link
                         href="/profile"
                         onClick={() => setIsUserMenuOpen(false)}
-                        className="w-full px-3.5 py-2 hover:bg-orange-50 text-slate-700 hover:text-[#E85002] flex items-center gap-2.5 transition-colors"
+                        className="w-full px-3.5 py-2 hover:bg-orange-50 text-slate-700 hover:text-[#0071E3] flex items-center gap-2.5 transition-colors"
                       >
                         <User className="w-3.5 h-3.5" />
                         <span>{t("គណនីរបស់ខ្ញុំ", "My Profile")}</span>
@@ -432,7 +432,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <Link
                         href="/profile?tab=orders"
                         onClick={() => setIsUserMenuOpen(false)}
-                        className="w-full px-3.5 py-2 hover:bg-orange-50 text-slate-700 hover:text-[#E85002] flex items-center gap-2.5 transition-colors"
+                        className="w-full px-3.5 py-2 hover:bg-orange-50 text-slate-700 hover:text-[#0071E3] flex items-center gap-2.5 transition-colors"
                       >
                         <ShoppingBag className="w-3.5 h-3.5" />
                         <span>{t("ប្រវត្តិកុម្ម៉ង់ & តាមដាន", "My Orders & Tracking")}</span>
@@ -440,7 +440,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <Link
                         href="/profile?tab=saved"
                         onClick={() => setIsUserMenuOpen(false)}
-                        className="w-full px-3.5 py-2 hover:bg-orange-50 text-slate-700 hover:text-[#E85002] flex items-center gap-2.5 transition-colors"
+                        className="w-full px-3.5 py-2 hover:bg-orange-50 text-slate-700 hover:text-[#0071E3] flex items-center gap-2.5 transition-colors"
                       >
                         <Heart className="w-3.5 h-3.5" />
                         <span>{t("រថយន្តដែលចូលចិត្ត", "Saved Vehicles")}</span>
@@ -448,7 +448,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <Link
                         href="/profile?tab=security"
                         onClick={() => setIsUserMenuOpen(false)}
-                        className="w-full px-3.5 py-2 hover:bg-orange-50 text-slate-700 hover:text-[#E85002] flex items-center gap-2.5 transition-colors"
+                        className="w-full px-3.5 py-2 hover:bg-orange-50 text-slate-700 hover:text-[#0071E3] flex items-center gap-2.5 transition-colors"
                       >
                         <Shield className="w-3.5 h-3.5" />
                         <span>{t("សុវត្ថិភាពគណនី", "Account Security")}</span>
@@ -473,7 +473,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={() => openAuthModal()}
-                className="w-9 h-9 rounded-full bg-slate-100 hover:bg-orange-50 border border-slate-200 hover:border-[#E85002]/40 text-slate-700 hover:text-[#E85002] flex items-center justify-center shadow-2xs transition-colors cursor-pointer"
+                className="w-9 h-9 rounded-full bg-slate-100 hover:bg-orange-50 border border-slate-200 hover:border-[#0071E3]/40 text-slate-700 hover:text-[#0071E3] flex items-center justify-center shadow-2xs transition-colors cursor-pointer"
                 title={t("ចូលគណនី / ចុះឈ្មោះ", "Sign In / Register")}
                 aria-label="Sign In"
               >
@@ -487,11 +487,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             <LanguageToggle variant="light" compact />
             <Link
               href="/checkout?mode=cart"
-              className="relative p-2 text-slate-700 hover:text-[#E85002] transition-colors"
+              className="relative p-2 text-slate-700 hover:text-[#0071E3] transition-colors"
             >
               <ShoppingCart className="w-5 h-5" />
               {totalItemCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#E85002] text-white text-[10px] font-black flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#0071E3] text-white text-[10px] font-black flex items-center justify-center">
                   {totalItemCount}
                 </span>
               )}
@@ -512,7 +512,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         {isMobileMenuOpen && (
           <div className="lg:hidden bg-white border-t border-slate-200 px-4 py-4 space-y-2 text-xs font-extrabold uppercase tracking-wider shadow-xl">
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-              <div className="text-[10px] text-[#E85002] flex items-center justify-between">
+              <div className="text-[10px] text-[#0071E3] flex items-center justify-between">
                 <span>Showroom</span>
                 <ChevronDown className="w-3 h-3" />
               </div>
@@ -536,7 +536,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="button"
               onClick={handleNavHome}
               className={`w-full text-left px-3 py-2.5 rounded-lg ${
-                isHome ? "text-[#E85002] bg-orange-50" : "text-slate-700 hover:bg-slate-50"
+                isHome ? "text-[#0071E3] bg-orange-50" : "text-slate-700 hover:bg-slate-50"
               }`}
             >
               {t("ទំព័រដើម", "HOME")}
@@ -546,7 +546,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="button"
               onClick={() => handleNavShop("all")}
               className={`w-full text-left px-3 py-2.5 rounded-lg ${
-                isShop ? "text-[#E85002] bg-orange-50" : "text-slate-700 hover:bg-slate-50"
+                isShop ? "text-[#0071E3] bg-orange-50" : "text-slate-700 hover:bg-slate-50"
               }`}
             >
               {t("រថយន្តទាំងអស់", "ALL VEHICLES")}
@@ -572,7 +572,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               href="/tracking"
               onClick={() => setIsMobileMenuOpen(false)}
               className={`block w-full text-left px-3 py-2.5 rounded-lg ${
-                pathname === "/tracking" ? "text-[#E85002] bg-orange-50" : "text-slate-700 hover:bg-slate-50"
+                pathname === "/tracking" ? "text-[#0071E3] bg-orange-50" : "text-slate-700 hover:bg-slate-50"
               }`}
             >
               {t("តាមដានការបញ្ជាទិញ", "TRACKING")}
@@ -598,7 +598,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <div className="font-bold text-slate-900 text-xs">{customer?.full_name}</div>
                       <div className="text-[10px] text-slate-500 font-mono">{customer?.phone}</div>
                     </div>
-                    <span className="text-[11px] font-bold text-[#E85002]">{t("គណនីរបស់ខ្ញុំ →", "My Account →")}</span>
+                    <span className="text-[11px] font-bold text-[#0071E3]">{t("គណនីរបស់ខ្ញុំ →", "My Account →")}</span>
                   </Link>
                   <button
                     type="button"
@@ -618,7 +618,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     setIsMobileMenuOpen(false);
                     openAuthModal();
                   }}
-                  className="w-full py-2.5 rounded-lg border border-[#E85002] bg-[#E85002] hover:bg-[#C2410C] text-white font-bold text-center"
+                  className="w-full py-2.5 rounded-lg border border-[#0071E3] bg-[#0071E3] hover:bg-[#0058B0] text-white font-bold text-center"
                 >
                   {t("ចូល / ចុះឈ្មោះ", "LOGIN / REGISTER")}
                 </button>
