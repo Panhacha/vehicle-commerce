@@ -688,32 +688,6 @@ export const CategoryBrandCarousel: React.FC<CategoryBrandCarouselProps> = ({
             )}
           </div>
         </div>
-
-        {/* Bottom Utility Links */}
-        <div className="mt-auto shrink-0 border-t border-[#E5E5EA] px-3 py-2 space-y-1">
-          <button
-            type="button"
-            disabled={!hasActiveFilter}
-            onClick={() => {
-              onSelectCategory("all");
-              onSelectBrand("all");
-              setMobileOpen(false);
-            }}
-            title={t("សម្អាតតម្រង", "Reset Filters")}
-            className={`${
-              collapsed
-                ? "w-11 h-11 mx-auto justify-center px-0"
-                : "w-full gap-3.5 px-3 py-2"
-            } flex items-center rounded-xl text-[13px] transition-colors ${
-              hasActiveFilter
-                ? "text-[#0071E3] hover:bg-[#F5F5F7] cursor-pointer font-medium"
-                : "text-[#86868B]/60 cursor-default"
-            }`}
-          >
-            <RotateCcw className="w-4.5 h-4.5 shrink-0" />
-            {!collapsed && <span>{t("សម្អាតតម្រង", "Reset Filters")}</span>}
-          </button>
-        </div>
       </div>
     </div>
   );

@@ -381,8 +381,8 @@
   .top-\[-20px\] {
     top: -20px;
   }
-  .top-\[52px\] {
-    top: 52px;
+  .top-\[60px\] {
+    top: 60px;
   }
   .top-\[calc\(50\%-3px\)\] {
     top: calc(50% - 3px);
@@ -1199,9 +1199,6 @@
   }
   .gap-6 {
     gap: calc(var(--spacing) * 6);
-  }
-  .gap-7 {
-    gap: calc(var(--spacing) * 7);
   }
   .gap-8 {
     gap: calc(var(--spacing) * 8);
@@ -3211,9 +3208,6 @@
   .text-\[\#1D1D1F\] {
     color: #1D1D1F;
   }
-  .text-\[\#1D1D1F\]\/70 {
-    color: color-mix(in oklab, #1D1D1F 70%, transparent);
-  }
   .text-\[\#1D1D1F\]\/80 {
     color: color-mix(in oklab, #1D1D1F 80%, transparent);
   }
@@ -3249,9 +3243,6 @@
   }
   .text-\[\#86868B\] {
     color: #86868B;
-  }
-  .text-\[\#86868B\]\/60 {
-    color: color-mix(in oklab, #86868B 60%, transparent);
   }
   .text-\[\#98989F\] {
     color: #98989F;
@@ -4703,8 +4694,8 @@
     .sm\:h-60 {
       height: calc(var(--spacing) * 60);
     }
-    .sm\:h-\[52px\] {
-      height: 52px;
+    .sm\:h-\[60px\] {
+      height: 60px;
     }
     .sm\:h-\[290px\] {
       height: 290px;
@@ -5047,8 +5038,8 @@
     .lg\:top-24 {
       top: calc(var(--spacing) * 24);
     }
-    .lg\:top-\[52px\] {
-      top: 52px;
+    .lg\:top-\[60px\] {
+      top: 60px;
     }
     .lg\:order-1 {
       order: 1;
@@ -5101,8 +5092,8 @@
     .lg\:h-\[460px\] {
       height: 460px;
     }
-    .lg\:h-\[calc\(100vh-52px\)\] {
-      height: calc(100vh - 52px);
+    .lg\:h-\[calc\(100vh-60px\)\] {
+      height: calc(100vh - 60px);
     }
     .lg\:h-full {
       height: 100%;
@@ -5292,6 +5283,9 @@
     }
     .xl\:grid-cols-4 {
       grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .xl\:gap-9 {
+      gap: calc(var(--spacing) * 9);
     }
     .xl\:px-16 {
       padding-inline: calc(var(--spacing) * 16);

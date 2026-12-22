@@ -185,7 +185,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           WebkitBackdropFilter: "blur(20px) saturate(180%)",
         }}
       >
-        <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 h-12 sm:h-[52px] flex items-center justify-between gap-4">
+        <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 h-14 sm:h-[60px] flex items-center justify-between gap-4">
           {/* Left: Custom Sharp Geometric Stencil Wordmark (RELX-inspired) */}
           <button
             type="button"
@@ -224,16 +224,16 @@ export const Navbar: React.FC<NavbarProps> = ({
             </svg>
           </button>
 
-          {/* Center: Calm, Lightweight Apple-Style Links */}
-          <nav className="hidden lg:flex items-center gap-7 text-[12px] font-normal tracking-[-0.01em] whitespace-nowrap">
+          {/* Center: Clean, Readable Apple-Style Links */}
+          <nav className="hidden lg:flex items-center gap-8 xl:gap-9 text-[15px] font-medium tracking-[-0.01em] whitespace-nowrap">
             {/* 1. Home */}
             <button
               type="button"
               onClick={handleNavHome}
-              className={`py-1.5 transition-colors cursor-pointer ${
+              className={`py-2 px-1 transition-colors cursor-pointer ${
                 isHome
                   ? "text-[#1D1D1F] font-semibold"
-                  : "text-[#1D1D1F]/70 hover:text-[#1D1D1F]"
+                  : "text-[#1D1D1F]/80 hover:text-[#1D1D1F]"
               }`}
             >
               {t("ទំព័រដើម", "Home")}
@@ -248,17 +248,17 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={() => handleNavShop("all")}
-                className={`py-1.5 transition-colors cursor-pointer ${
+                className={`py-2 px-1 transition-colors cursor-pointer ${
                   isShop
                     ? "text-[#1D1D1F] font-semibold"
-                    : "text-[#1D1D1F]/70 hover:text-[#1D1D1F]"
+                    : "text-[#1D1D1F]/80 hover:text-[#1D1D1F]"
                 }`}
               >
                 {t("រថយន្តទាំងអស់", "Vehicles")}
               </button>
 
               {activeDropdown === "vehicles" && (
-                <div className="absolute left-0 top-full pt-2 w-52 z-50">
+                <div className="absolute left-0 top-full pt-2 w-56 z-50">
                   <div className="bg-white/95 backdrop-blur-xl border border-black/[0.08] rounded-2xl shadow-[0_12px_32px_rgba(0,0,0,0.08)] p-1.5 space-y-0.5">
                     {[
                       { name: t("រថយន្តទាំងអស់", "All Vehicles"), slug: "all" },
@@ -271,7 +271,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         key={cat.slug}
                         type="button"
                         onClick={() => handleNavShop(cat.slug)}
-                        className="w-full text-left px-3 py-2 rounded-xl text-[12px] font-medium text-[#1D1D1F]/80 hover:bg-[#F5F5F7] hover:text-[#1D1D1F] transition-colors cursor-pointer block"
+                        className="w-full text-left px-3.5 py-2.5 rounded-xl text-[13.5px] font-medium text-[#1D1D1F]/80 hover:bg-[#F5F5F7] hover:text-[#1D1D1F] transition-colors cursor-pointer block"
                       >
                         {cat.name}
                       </button>
@@ -284,10 +284,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* 4. About */}
             <Link
               href="/about"
-              className={`py-1.5 transition-colors ${
+              className={`py-2 px-1 transition-colors ${
                 pathname === "/about"
                   ? "text-[#1D1D1F] font-semibold"
-                  : "text-[#1D1D1F]/70 hover:text-[#1D1D1F]"
+                  : "text-[#1D1D1F]/80 hover:text-[#1D1D1F]"
               }`}
             >
               {t("អំពីយើង", "About")}
@@ -296,10 +296,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* 5. Track Order */}
             <Link
               href="/tracking"
-              className={`py-1.5 transition-colors ${
+              className={`py-2 px-1 transition-colors ${
                 pathname === "/tracking"
                   ? "text-[#1D1D1F] font-semibold"
-                  : "text-[#1D1D1F]/70 hover:text-[#1D1D1F]"
+                  : "text-[#1D1D1F]/80 hover:text-[#1D1D1F]"
               }`}
             >
               {t("តាមដាន", "Tracking")}
@@ -308,10 +308,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* 6. Support / Contact */}
             <Link
               href="/contact"
-              className={`py-1.5 transition-colors ${
+              className={`py-2 px-1 transition-colors ${
                 pathname === "/contact"
                   ? "text-[#1D1D1F] font-semibold"
-                  : "text-[#1D1D1F]/70 hover:text-[#1D1D1F]"
+                  : "text-[#1D1D1F]/80 hover:text-[#1D1D1F]"
               }`}
             >
               {t("ទំនាក់ទំនង", "Contact")}

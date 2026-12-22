@@ -389,7 +389,7 @@ function ShopContent() {
       <main className="w-full px-4 pt-4 lg:p-0">
         <div className="flex flex-col lg:flex-row items-stretch">
           {/* Left Filter Sidebar: Full-Height Docked to Screen Edge (below slim 52px Apple Navbar) */}
-          <aside className="w-full lg:w-auto shrink-0 lg:sticky lg:top-[52px] lg:h-[calc(100vh-52px)] z-30 mb-4 lg:mb-0">
+          <aside className="w-full lg:w-auto shrink-0 lg:sticky lg:top-[60px] lg:h-[calc(100vh-60px)] z-30 mb-4 lg:mb-0">
             <CategoryBrandCarousel
               selectedCategory={selectedBodyType}
               onSelectCategory={(id) => setSelectedBodyType(id)}
@@ -402,7 +402,7 @@ function ShopContent() {
           {/* Right Main Inventory Column */}
           <div className="flex-1 min-w-0 w-full flex flex-col">
             {/* 1. STICKY SEARCH & SORT TOOLBAR (always visible below 52px Apple Navbar) */}
-            <div className="sticky top-[52px] z-20 bg-white/85 backdrop-blur-xl border border-[#E5E5EA] lg:border-x-0 lg:border-t-0 shadow-[0_1px_12px_rgba(0,0,0,0.03)] py-3 px-4 sm:px-6 lg:px-8 rounded-2xl lg:rounded-none mb-5 lg:mb-0">
+            <div className="sticky top-[60px] z-20 bg-white/85 backdrop-blur-xl border border-[#E5E5EA] lg:border-x-0 lg:border-t-0 shadow-[0_1px_12px_rgba(0,0,0,0.03)] py-3 px-4 sm:px-6 lg:px-8 rounded-2xl lg:rounded-none mb-5 lg:mb-0">
               <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
                 {/* Search Input */}
                 <div className="relative w-full sm:max-w-md">
@@ -466,11 +466,6 @@ function ShopContent() {
                 <strong className="text-slate-900 dark:text-white font-mono text-sm">
                   {filteredProducts.length} {t("គ្រឿង", "units")}
                 </strong>
-              </div>
-
-              <div className="flex items-center gap-1.5 text-xs text-slate-400 font-medium">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                <span>{t("ដឹកជូនទូទាំងប្រទេស", "Nationwide Delivery")}</span>
               </div>
             </div>
 

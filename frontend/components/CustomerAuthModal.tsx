@@ -194,10 +194,6 @@ export const CustomerAuthModal: React.FC = () => {
               <Car className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>DriveX Account</span>
-              </div>
               <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight">
                 {activeTab === "LOGIN" ? t("ចូលប្រើប្រាស់គណនី", "Sign In to Account") : t("បង្កើតគណនីថ្មី", "Create New Account")}
               </h3>

@@ -209,10 +209,7 @@ export default function ContactPage() {
     <main className="min-h-screen bg-[#FFFFFF] text-[#1D1D1F]">
       {/* Hero */}
       <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 pt-14 sm:pt-20 pb-10 text-center">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6E6E73]">
-          {t(info.eyebrow_km, info.eyebrow_en)}
-        </p>
-        <h1 className="mt-3 text-4xl sm:text-5xl font-semibold tracking-[-0.03em] leading-[1.08] text-[#1D1D1F]">
+        <h1 className="text-4xl sm:text-5xl font-semibold tracking-[-0.03em] leading-[1.08] text-[#1D1D1F]">
           {t(info.title_km, info.title_en)}
         </h1>
         <p className="mt-4 text-[15px] sm:text-[16px] text-[#6E6E73] max-w-xl mx-auto leading-relaxed">

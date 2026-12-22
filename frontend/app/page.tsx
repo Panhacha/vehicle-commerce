@@ -464,7 +464,6 @@ export default function Home() {
                 <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
                   {t("រថយន្តពេញនិយម", "Popular")} <span className="text-[#0071E3]">{t("និងលេចធ្លោ", "Vehicles")}</span>
                 </h2>
-                <Car className="w-6 h-6 text-slate-900" />
               </div>
               <p className="text-xs sm:text-sm text-slate-600">
                 {t(
