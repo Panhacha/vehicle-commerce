@@ -11,10 +11,12 @@ import {
   SearchCheck,
   KeyRound,
   Building2,
+  Upload,
 } from "lucide-react";
 import { adminApi } from "./adminApi";
 import { useLanguage } from "./LanguageContext";
 import { BakongKHQRCard } from "./BakongKHQRCard";
+import { decodeKHQRImage } from "@/lib/khqrParser";
 
 interface BakongSettingsData {
   configured: boolean;
@@ -56,6 +58,61 @@ export const AdminBakongSettings: React.FC<AdminBakongSettingsProps> = ({
   const [merchantCity, setMerchantCity] = useState("Phnom Penh");
   const [acquiringBank, setAcquiringBank] = useState("");
   const [apiTokenInput, setApiTokenInput] = useState("");
+  const [readingQr, setReadingQr] = useState(false);
+
+  const handleUploadKhqrImage = async (file?: File) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      onError(t("សូមជ្រើសរើសឯកសាររូបភាព (JPG, PNG, WebP)!", "Please choose an image file (JPG, PNG, WebP)."));
+      return;
+    }
+
+    setReadingQr(true);
+    try {
+      const parsed = await decodeKHQRImage(file);
+      if (!parsed.accountId) {
+        onError(
+          t(
+            "រកមិនឃើញ Bakong Account ID ក្នុងរូប QR នេះទេ!",
+            "No Bakong Account ID found inside this QR code."
+          )
+        );
+        return;
+      }
+
+      setAccountId(parsed.accountId);
+      if (parsed.merchantName) setMerchantName(parsed.merchantName);
+      if (parsed.merchantCity) setMerchantCity(parsed.merchantCity);
+      if (parsed.currency) setCurrency(parsed.currency);
+      if (parsed.acquiringBank) setAcquiringBank(parsed.acquiringBank);
+      if (parsed.mobileNumber) setAccountInfo(parsed.mobileNumber);
+      else if (parsed.accountInfo) setAccountInfo(parsed.accountInfo);
+
+      setVerifyResult({
+        ok: true,
+        text: t(
+          `អានបានជោគជ័យពីរូប QR៖ ${parsed.accountId}${parsed.merchantName ? ` • ${parsed.merchantName}` : ""}`,
+          `Extracted from QR image: ${parsed.accountId}${parsed.merchantName ? ` • ${parsed.merchantName}` : ""}`
+        ),
+      });
+      onSuccess(
+        t(
+          `ទាញយក Bakong ID "${parsed.accountId}" បានជោគជ័យ! សូមចុច Save Bakong Settings។`,
+          `Extracted "${parsed.accountId}"! Click Save Bakong Settings to apply.`
+        )
+      );
+    } catch (err: any) {
+      onError(
+        err?.message ||
+          t(
+            "មិនអាចអានរូប QR Code នេះបានទេ — សូម upload រូប screenshot ច្បាស់ជាងនេះ!",
+            "Could not read QR code from this image. Try a clearer KHQR screenshot."
+          )
+      );
+    } finally {
+      setReadingQr(false);
+    }
+  };
 
   const loadSettings = useCallback(async () => {
     setLoading(true);
@@ -226,6 +283,50 @@ export const AdminBakongSettings: React.FC<AdminBakongSettingsProps> = ({
           <div className="text-[11px] font-mono text-slate-500">
             Endpoint: {summary?.api_base_url || "https://api-bakong.nbc.gov.kh"}
           </div>
+        </div>
+
+        {/* Quick Extract from KHQR Image Banner */}
+        <div className="p-4 rounded-xl bg-red-50/60 border border-red-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <div className="text-xs font-black text-slate-900">
+              {t(
+                "ចង់ប្តូរអ្នកទទួលប្រាក់រហ័ស? Upload រូប KHQR",
+                "Switch recipient fast? Upload a KHQR Screenshot"
+              )}
+            </div>
+            <div className="text-[11px] text-slate-600">
+              {t(
+                "Upload រូប QR របស់ ABA, ACLEDA, Canadia, Wing ឬ Bakong — ប្រព័ន្ធនឹងអានយក Bakong ID & ឈ្មោះដោយស្វ័យប្រវត្តិ!",
+                "Upload any ABA, ACLEDA, Canadia, Wing, or Bakong QR image to auto-fill Account ID, Name & City."
+              )}
+            </div>
+          </div>
+
+          <label
+            className={`shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-extrabold cursor-pointer transition-colors whitespace-nowrap shadow-xs ${
+              readingQr ? "opacity-60 pointer-events-none" : ""
+            }`}
+          >
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                void handleUploadKhqrImage(e.target.files?.[0]);
+                e.currentTarget.value = "";
+              }}
+            />
+            {readingQr ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Upload className="w-4 h-4" />
+            )}
+            <span>
+              {readingQr
+                ? t("កំពុងអាន QR...", "Reading QR...")
+                : t("Upload KHQR Image", "Upload KHQR Image")}
+            </span>
+          </label>
         </div>
 
         {/* Settings Form */}

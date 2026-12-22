@@ -49,6 +49,7 @@
 }
 
 @layer base {
+
   :root,
   .dark {
     color-scheme: light;
@@ -87,7 +88,10 @@
     line-height: 1.5;
   }
 
-  input, select, textarea, button {
+  input,
+  select,
+  textarea,
+  button {
     font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Kantumruy Pro', 'Plus Jakarta Sans', sans-serif;
   }
 }
@@ -146,13 +150,23 @@
 }
 
 @keyframes marquee-forward {
-  0% { transform: translateX(0%); }
-  100% { transform: translateX(-100%); }
+  0% {
+    transform: translateX(0%);
+  }
+
+  100% {
+    transform: translateX(-100%);
+  }
 }
 
 @keyframes marquee-reverse {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(0%); }
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(0%);
+  }
 }
 
 .bank-logo-card {
@@ -194,8 +208,274 @@
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
+
 .sidebar-scroll::-webkit-scrollbar {
   display: none;
   width: 0;
   height: 0;
+}
+
+/* ==========================================================================
+   Admin Fluted Violet Glass Theme (Scoped strictly to /admin shell)
+   Uses /admin-bg.jpg with clear translucent frosted-glass cards/sidebar
+   so the vertical violet ribs shine through while keeping text razor-sharp.
+   Leaves customer storefront 100% white Apple style.
+   ========================================================================== */
+.admin-obsidian {
+  --admin-glass-alpha: 0.42;
+  --admin-glass-blur: 8px;
+  background-color: #07040D !important;
+  background-image:
+    linear-gradient(rgba(7, 4, 13, 0.12), rgba(7, 4, 13, 0.26)),
+    url('/admin-bg.jpg');
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  color: #F6F4FA !important;
+}
+
+.admin-obsidian>aside {
+  background-color: rgba(12, 8, 22, var(--admin-glass-alpha)) !important;
+  backdrop-filter: blur(var(--admin-glass-blur)) saturate(125%);
+  -webkit-backdrop-filter: blur(var(--admin-glass-blur)) saturate(125%);
+  border-color: rgba(210, 180, 255, 0.22) !important;
+}
+
+.admin-obsidian main {
+  background-color: transparent !important;
+}
+
+.admin-obsidian header {
+  background-color: rgba(12, 8, 22, calc(var(--admin-glass-alpha) * 0.86)) !important;
+  backdrop-filter: blur(var(--admin-glass-blur)) saturate(125%);
+  -webkit-backdrop-filter: blur(var(--admin-glass-blur)) saturate(125%);
+  border-color: rgba(210, 180, 255, 0.20) !important;
+}
+
+.admin-obsidian main .bg-white,
+.admin-obsidian main .bg-white\/95,
+.admin-obsidian main .bg-white\/90,
+.admin-obsidian main .bg-\[\#0c101b\],
+.admin-obsidian main .bg-\[\#080b12\],
+.admin-obsidian aside .bg-\[\#111113\] {
+  background-color: rgba(14, 9, 26, var(--admin-glass-alpha)) !important;
+  backdrop-filter: blur(var(--admin-glass-blur)) saturate(120%);
+  -webkit-backdrop-filter: blur(var(--admin-glass-blur)) saturate(120%);
+  border-color: rgba(214, 188, 255, 0.24) !important;
+  box-shadow: 0 8px 32px rgba(4, 2, 10, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.admin-obsidian main .bg-slate-50,
+.admin-obsidian main .bg-slate-50\/80,
+.admin-obsidian main .bg-slate-50\/70,
+.admin-obsidian main .bg-slate-50\/50,
+.admin-obsidian main .bg-slate-50\/40,
+.admin-obsidian main .bg-gray-50,
+.admin-obsidian main .bg-\[\#F5F5F7\],
+.admin-obsidian main .bg-\[\#0e1322\],
+.admin-obsidian main .bg-\[\#0e1322\]\/80,
+.admin-obsidian main .bg-\[\#0c101b\]\/80,
+.admin-obsidian aside .bg-\[\#09090B\],
+.admin-obsidian aside .bg-\[\#0A0A0C\] {
+  background-color: rgba(20, 12, 36, 0.36) !important;
+}
+
+/* Keep table surfaces ultra-clean so fluted violet background shows through */
+.admin-obsidian main table,
+.admin-obsidian main thead,
+.admin-obsidian main tbody,
+.admin-obsidian main tr {
+  background-color: transparent !important;
+}
+.admin-obsidian main thead {
+  background-color: rgba(14, 9, 26, 0.28) !important;
+}
+.admin-obsidian main td,
+.admin-obsidian main th {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+.admin-obsidian main .border-white\/10,
+.admin-obsidian main .border-white\/\[0\.06\],
+.admin-obsidian main .border-white\/\[0\.08\],
+.admin-obsidian main .border-white\/\[0\.04\] {
+  border-color: rgba(214, 188, 255, 0.20) !important;
+}
+
+/* Crisp warm-white primary CTA button in Admin dark header */
+.admin-obsidian header button.bg-white,
+.admin-obsidian header .bg-white.text-\[\#09090B\] {
+  background-color: #F6F4FA !important;
+  color: #120B21 !important;
+}
+.admin-obsidian header button.bg-white:hover,
+.admin-obsidian header .bg-white.text-\[\#09090B\]:hover {
+  background-color: #FFFFFF !important;
+}
+
+.admin-obsidian main .bg-slate-100,
+.admin-obsidian main .bg-slate-100\/80,
+.admin-obsidian main .bg-gray-100,
+.admin-obsidian main .bg-\[\#E8E8ED\],
+.admin-obsidian aside .bg-\[\#1F1F23\] {
+  background-color: rgba(34, 21, 58, 0.48) !important;
+}
+
+.admin-obsidian main .border-slate-100,
+.admin-obsidian main .border-slate-200,
+.admin-obsidian main .border-slate-200\/80,
+.admin-obsidian main .border-slate-200\/70,
+.admin-obsidian main .border-slate-300,
+.admin-obsidian main .border-gray-200,
+.admin-obsidian main .border-\[\#E5E5EA\],
+.admin-obsidian aside .border-\[\#27272A\],
+.admin-obsidian header .border-\[\#27272A\] {
+  border-color: rgba(214, 188, 255, 0.20) !important;
+}
+
+.admin-obsidian main .divide-slate-100> :not(:first-child),
+.admin-obsidian main .divide-slate-200> :not(:first-child) {
+  border-color: rgba(214, 188, 255, 0.14) !important;
+}
+
+.admin-obsidian main .text-slate-900,
+.admin-obsidian main .text-slate-800,
+.admin-obsidian main .text-gray-900,
+.admin-obsidian main .text-\[\#1D1D1F\] {
+  color: #FFFFFF !important;
+}
+
+.admin-obsidian main .text-slate-700,
+.admin-obsidian main .text-slate-600,
+.admin-obsidian main .text-gray-700,
+.admin-obsidian main .text-gray-600 {
+  color: #EAE3F7 !important;
+}
+
+.admin-obsidian main .text-slate-500,
+.admin-obsidian main .text-slate-400,
+.admin-obsidian main .text-gray-500,
+.admin-obsidian main .text-\[\#6E6E73\] {
+  color: #C7BBE0 !important;
+}
+
+.admin-obsidian main .hover\:bg-slate-50:hover,
+.admin-obsidian main .hover\:bg-slate-50\/80:hover,
+.admin-obsidian main .hover\:bg-slate-100:hover,
+.admin-obsidian main .hover\:bg-slate-200:hover {
+  background-color: rgba(124, 58, 237, 0.20) !important;
+}
+
+.admin-obsidian main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.admin-obsidian main select,
+.admin-obsidian main textarea {
+  background-color: rgba(14, 9, 26, 0.52) !important;
+  border-color: rgba(214, 188, 255, 0.26) !important;
+  color: #FFFFFF !important;
+}
+
+.admin-obsidian main input::placeholder,
+.admin-obsidian main textarea::placeholder {
+  color: #8E80AB !important;
+}
+
+/* Keep crisp light backdrop behind transparent car thumbnails */
+.admin-obsidian main .w-20.h-12,
+.admin-obsidian main .h-32.rounded-xl {
+  background-color: #F6F4FA !important;
+  border-color: rgba(186, 148, 255, 0.24) !important;
+}
+
+/* Crisp translucent status badges matching fluted violet aesthetic */
+.admin-obsidian main .bg-rose-50 {
+  background-color: rgba(244, 63, 94, 0.18) !important;
+  border-color: rgba(244, 63, 94, 0.36) !important;
+  color: #FDA4AF !important;
+}
+
+.admin-obsidian main .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.18) !important;
+  border-color: rgba(16, 185, 129, 0.36) !important;
+  color: #6EE7B7 !important;
+}
+
+.admin-obsidian main .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.18) !important;
+  border-color: rgba(245, 158, 11, 0.36) !important;
+  color: #FCD34D !important;
+}
+
+.admin-obsidian main .bg-blue-50,
+.admin-obsidian main .bg-indigo-50 {
+  background-color: rgba(147, 83, 255, 0.22) !important;
+  border-color: rgba(168, 120, 255, 0.40) !important;
+  color: #DDD6FE !important;
+}
+
+.admin-obsidian main .bg-orange-50 {
+  background-color: rgba(147, 83, 255, 0.22) !important;
+  border-color: rgba(168, 120, 255, 0.40) !important;
+  color: #DDD6FE !important;
+}
+
+.admin-obsidian main .bg-red-50\/60 {
+  background-color: rgba(239, 68, 68, 0.16) !important;
+  border-color: rgba(239, 68, 68, 0.34) !important;
+}
+
+/* Fix LanguageToggle inside Admin dark header */
+.admin-obsidian header .bg-\[\#F5F5F7\] {
+  background-color: rgba(25, 17, 42, 0.85) !important;
+  border-color: rgba(186, 148, 255, 0.20) !important;
+}
+
+.admin-obsidian header .bg-\[\#1D1D1F\] {
+  background-color: #F6F4FA !important;
+  color: #120B21 !important;
+}
+
+.admin-obsidian header .text-\[\#6E6E73\] {
+  color: #A79BC2 !important;
+}
+
+.admin-obsidian header .text-\[\#1D1D1F\] {
+  color: #F6F4FA !important;
+}
+
+/* Harmonize primary accents & sidebar surfaces with violet fluted glass */
+.admin-obsidian .bg-\[\#0071E3\],
+.admin-obsidian main .bg-blue-600,
+.admin-obsidian main .bg-indigo-600 {
+  background-color: #7C3AED !important;
+}
+.admin-obsidian .hover\:bg-\[\#0058B0\]:hover,
+.admin-obsidian main .hover\:bg-blue-700:hover {
+  background-color: #6D28D9 !important;
+}
+.admin-obsidian main .text-blue-400,
+.admin-obsidian main .text-blue-500,
+.admin-obsidian main .text-blue-600,
+.admin-obsidian main .text-indigo-400,
+.admin-obsidian main .text-indigo-500 {
+  color: #C4B5FD !important;
+}
+.admin-obsidian aside .border-\[\#2F2F33\],
+.admin-obsidian aside .border-\[\#26201B\] {
+  border-color: rgba(186, 148, 255, 0.14) !important;
+}
+.admin-obsidian aside .bg-\[\#1E1E20\],
+.admin-obsidian aside .bg-\[\#100E0C\] {
+  background-color: transparent !important;
+}
+.admin-obsidian aside .bg-\[\#2D2D32\] {
+  background-color: rgba(124, 58, 237, 0.28) !important;
+}
+.admin-obsidian aside .hover\:bg-\[\#27272B\]:hover {
+  background-color: rgba(147, 83, 255, 0.16) !important;
+}
+.admin-obsidian aside .text-\[\#7E7E87\] {
+  color: #9E8FC0 !important;
+}
+.admin-obsidian aside .text-\[\#B4B4BC\] {
+  color: #D7CEEA !important;
 }

@@ -401,8 +401,8 @@ function ShopContent() {
 
           {/* Right Main Inventory Column */}
           <div className="flex-1 min-w-0 w-full flex flex-col">
-            {/* 1. SEARCH & SORT TOOLBAR */}
-            <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-800 lg:border-x-0 lg:border-t-0 shadow-2xs py-3.5 px-4 sm:px-6 lg:px-8 rounded-2xl lg:rounded-none mb-5 lg:mb-0">
+            {/* 1. STICKY SEARCH & SORT TOOLBAR (always visible below 52px Apple Navbar) */}
+            <div className="sticky top-[52px] z-20 bg-white/85 backdrop-blur-xl border border-[#E5E5EA] lg:border-x-0 lg:border-t-0 shadow-[0_1px_12px_rgba(0,0,0,0.03)] py-3 px-4 sm:px-6 lg:px-8 rounded-2xl lg:rounded-none mb-5 lg:mb-0">
               <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
                 {/* Search Input */}
                 <div className="relative w-full sm:max-w-md">

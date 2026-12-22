@@ -45,6 +45,9 @@ import {
   ArrowUpRight,
   SlidersHorizontal,
   ChevronDown,
+  Palette,
+  Image as ImageIcon,
+  Upload,
 } from "lucide-react";
 import {
   AdminUser,
@@ -142,6 +145,88 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [sidebarSearch, setSidebarSearch] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [uiHydrated, setUiHydrated] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [bgModalOpen, setBgModalOpen] = useState(false);
+  const [bgUrlInput, setBgUrlInput] = useState("");
+  const [adminBg, setAdminBg] = useState<{
+    type: "image" | "gradient";
+    value: string;
+    overlay: number;
+    glassAlpha: number;
+    blur: number;
+  }>({
+    type: "image",
+    value: "/admin-bg.jpg",
+    overlay: 18,
+    glassAlpha: 42,
+    blur: 8,
+  });
+
+  useEffect(() => {
+    try {
+      setSidebarCollapsed(localStorage.getItem("drivex_admin_sidebar_collapsed_v1") === "1");
+      const savedBg = localStorage.getItem("drivex_admin_bg_v1");
+      if (savedBg) {
+        const parsed = JSON.parse(savedBg);
+        if (parsed && typeof parsed.value === "string") {
+          setAdminBg({
+            type: parsed.type === "gradient" ? "gradient" : "image",
+            value: parsed.value,
+            overlay: typeof parsed.overlay === "number" ? parsed.overlay : 18,
+            glassAlpha: typeof parsed.glassAlpha === "number" ? parsed.glassAlpha : 42,
+            blur: typeof parsed.blur === "number" ? parsed.blur : 8,
+          });
+        }
+      }
+    } catch { }
+  }, []);
+
+  const updateAdminBg = (
+    next: Partial<{ type: "image" | "gradient"; value: string; overlay: number; glassAlpha: number; blur: number }>
+  ) => {
+    setAdminBg((prev) => {
+      const updated = { ...prev, ...next };
+      try {
+        localStorage.setItem("drivex_admin_bg_v1", JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+  };
+
+  const handleUploadAdminBg = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 1600;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+        updateAdminBg({ type: "image", value: dataUrl });
+        notifySuccess(t("បានប្តូរ Background ថ្មីរួចរាល់!", "Background image updated!"));
+      };
+      img.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
+
+  const toggleSidebarCollapsed = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("drivex_admin_sidebar_collapsed_v1", next ? "1" : "0");
+      } catch { }
+      return next;
+    });
+  };
   // Keep visited tabs mounted (hidden via CSS) so open modals, form drafts,
   // running AI tasks, filters, and scroll position persist when switching tabs.
   const [visitedTabs, setVisitedTabs] = useState<Set<TabType>>(() => new Set(["overview"]));
@@ -247,7 +332,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     try {
       const isSuperAdmin = currentRole === "SUPER_ADMIN";
       const branchQuery = !isSuperAdmin && assignedBranchID ? `?branch_id=${encodeURIComponent(assignedBranchID)}` : "";
-      
+
       const ordersRes = await adminApi<{ data: Order[] }>(`/admin/orders${branchQuery}`, token);
       if (ordersRes && Array.isArray(ordersRes.data)) {
         setOrdersList(ordersRes.data);
@@ -962,497 +1047,407 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     return products.find((p) => p.id === productId);
   };
 
+  const adminBgStyle = useMemo(() => {
+    const overlayAlpha = Math.max(0, Math.min(80, adminBg.overlay)) / 100;
+    const glassAlpha = Math.max(12, Math.min(90, adminBg.glassAlpha)) / 100;
+    const blurPx = Math.max(0, Math.min(24, adminBg.blur));
+    const backgroundImage =
+      adminBg.type === "gradient"
+        ? `linear-gradient(rgba(7,4,13,${overlayAlpha}), rgba(7,4,13,${Math.min(0.85, overlayAlpha + 0.08)})), ${adminBg.value}`
+        : `linear-gradient(rgba(7,4,13,${overlayAlpha}), rgba(7,4,13,${Math.min(0.85, overlayAlpha + 0.08)})), url("${adminBg.value}")`;
+    return {
+      backgroundImage,
+      ["--admin-glass-alpha" as string]: String(glassAlpha),
+      ["--admin-glass-blur" as string]: `${blurPx}px`,
+    } as React.CSSProperties;
+  }, [adminBg]);
+
   return (
-    <div className="h-screen w-full bg-[#000000] text-[#F9F9F9] flex font-sans antialiased overflow-hidden selection:bg-[#0071E3] selection:text-[#F9F9F9] relative">
-      {/* Subtle Warm Studio Glow */}
-      <div className="absolute top-0 right-1/4 w-[600px] h-[400px] bg-[#0071E3]/10 rounded-full blur-[140px] pointer-events-none"></div>
-      <div className="absolute bottom-10 left-80 w-[500px] h-[400px] bg-[#E5E5EA]/5 rounded-full blur-[150px] pointer-events-none"></div>
-
+    <div
+      style={adminBgStyle}
+      className="admin-obsidian h-screen w-full bg-[#09090B] text-[#FAFAFA] flex font-sans antialiased overflow-hidden selection:bg-[#0071E3] selection:text-white relative"
+    >
       {/* ======================================================== */}
-      {/* 1. OBSIDIAN MATTE ENTERPRISE SIDEBAR                     */}
+      {/* 1. macOS COLLAPSIBLE SIDEBAR (Aceagency-inspired)        */}
       {/* ======================================================== */}
-      <aside className="w-72 h-screen bg-[#111111] border-r border-[#333333] flex flex-col justify-between shrink-0 select-none shadow-2xl sticky top-0 z-30 overflow-y-auto">
+      <aside
+        className={`${sidebarCollapsed ? "w-[76px]" : "w-[264px]"
+          } h-screen bg-[#1E1E20] border-r border-[#2F2F33] flex flex-col justify-between shrink-0 select-none sticky top-0 z-30 transition-all duration-200 ${sidebarCollapsed ? "overflow-visible" : "overflow-y-auto sidebar-scroll"
+          }`}
+      >
         <div className="flex flex-col">
-          {/* Logo & Brand Header (Matching Header Height h-16) */}
-          <div className="h-16 px-5 flex items-center justify-between border-b border-[#333333]">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#0071E3] to-[#2997FF] flex items-center justify-center text-[#F9F9F9] shadow-lg shadow-[#0071E3]/25 font-black text-lg">
-                H
-              </div>
-              <div>
-                <span className="font-extrabold text-base tracking-tight text-white flex items-center gap-1.5">
-                  Horizon <span className="text-[10px] px-1.5 py-0.2 rounded bg-blue-500/15 text-blue-400 border border-blue-500/30 font-bold tracking-wide">FLEET</span>
-                </span>
-                <p className="text-[11px] text-slate-400 font-medium">Vehicle Commerce ERP</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Sidebar Search Bar */}
-          <div className="px-4 py-2.5 border-b border-white/[0.04]">
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                placeholder={t("ស្វែងរកមុខងារ...", "Search operations...")}
-                value={sidebarSearch}
-                onChange={(e) => setSidebarSearch(e.target.value)}
-                className="w-full pl-8 pr-7 py-1.5 bg-[#0e1322] border border-white/[0.08] rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:bg-[#12182a] transition-all font-medium"
-              />
-              {sidebarSearch ? (
-                <button
-                  onClick={() => setSidebarSearch("")}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              ) : (
-                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-500 font-mono bg-[#141b2e] border border-white/10 px-1 py-0.2 rounded shadow-2xs">
-                  ⌘F
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* Collapsible Accordion Navigation Items (ចំណុចគោលៗ) */}
-          <nav className="p-3 space-y-1.5 text-xs font-semibold">
-            {/* 1. STANDALONE: Dashboard Overview */}
-            {(!sidebarSearch || "dashboard overview".includes(sidebarSearch.toLowerCase())) && (
-              <button
-                onClick={() => setActiveTab("overview")}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-all cursor-pointer ${
-                  activeTab === "overview"
-                    ? "bg-gradient-to-r from-blue-600/20 via-indigo-600/15 to-transparent text-blue-400 font-bold border border-blue-500/30 shadow-[0_0_15px_rgba(59,130,246,0.15)]"
-                    : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <LayoutDashboard className={`w-4 h-4 ${activeTab === "overview" ? "text-blue-400" : "text-slate-400"}`} />
-                  <span className="text-xs font-bold">{t("ទិដ្ឋភាពទូទៅ", "Dashboard Overview")}</span>
-                </div>
-              </button>
-            )}
-
-            {/* 2. MAIN CATEGORY: Inventory & Logistics (ឃ្លាំង និងស្តុកយានយន្ត) */}
-            {(!sidebarSearch || "inventory logistics warehouse transfers movements".includes(sidebarSearch.toLowerCase())) && (
-              <div className="rounded-xl border border-white/[0.06] bg-[#0c101c]/80 overflow-hidden">
-                <div
-                  onClick={() => toggleGroup("inventory")}
-                  className={`w-full flex items-center justify-between px-3 py-2 transition-all cursor-pointer select-none ${
-                    ["inventory", "transfers", "history"].includes(activeTab)
-                      ? "text-blue-300 font-bold bg-blue-500/10 border-b border-blue-500/20"
-                      : "text-slate-300 hover:text-white hover:bg-white/[0.04]"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Car className={`w-4 h-4 ${["inventory", "transfers", "history"].includes(activeTab) ? "text-blue-400" : "text-slate-400"}`} />
-                    <span className="text-xs font-bold">{t("ឃ្លាំង និងស្តុកយានយន្ត", "Inventory & Logistics")}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {(!expandedGroups.inventory && !sidebarSearch) && (
-                      <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30 font-mono font-bold">
-                        {inventoryList.length}
-                      </span>
-                    )}
-                    <ChevronDown
-                      className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
-                        (expandedGroups.inventory || sidebarSearch) ? "rotate-180" : ""
-                      }`}
-                    />
-                  </div>
-                </div>
-
-                {/* Nested Sub-Items */}
-                {(expandedGroups.inventory || Boolean(sidebarSearch)) && (
-                  <div className="px-2 py-1.5 space-y-0.5 bg-[#080b12] border-t border-white/[0.04]">
-                    <button
-                      onClick={() => setActiveTab("inventory")}
-                      className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                        activeTab === "inventory"
-                          ? "bg-blue-600/20 text-blue-400 font-bold border border-blue-500/30 shadow-[0_0_12px_rgba(59,130,246,0.15)]"
-                          : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "inventory" ? "bg-blue-400 shadow-[0_0_6px_rgba(59,130,246,0.8)]" : "bg-slate-600"}`}></span>
-                        <span>{t("យានយន្ត និងឃ្លាំងស្តុក", "Vehicles & Warehouse")}</span>
-                      </span>
-                      <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-white/[0.06] text-slate-300 font-mono font-bold border border-white/5">
-                        {inventoryList.length}
-                      </span>
-                    </button>
-
-                    <button
-                      onClick={() => setActiveTab("transfers")}
-                      className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                        activeTab === "transfers"
-                          ? "bg-blue-600/20 text-blue-400 font-bold border border-blue-500/30 shadow-[0_0_12px_rgba(59,130,246,0.15)]"
-                          : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "transfers" ? "bg-blue-400 shadow-[0_0_6px_rgba(59,130,246,0.8)]" : "bg-slate-600"}`}></span>
-                        <span>{t("ផ្ទេរស្តុករវាងសាខា", "Inter-Branch Transfers")}</span>
-                      </span>
-                      {pendingTransfersCount > 0 && (
-                        <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 font-bold">
-                          {pendingTransfersCount}
-                        </span>
-                      )}
-                    </button>
-
-                    <button
-                      onClick={() => setActiveTab("history")}
-                      className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                        activeTab === "history"
-                          ? "bg-blue-600/20 text-blue-400 font-bold border border-blue-500/30 shadow-[0_0_12px_rgba(59,130,246,0.15)]"
-                          : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "history" ? "bg-blue-400 shadow-[0_0_6px_rgba(59,130,246,0.8)]" : "bg-slate-600"}`}></span>
-                        <span>{t("ប្រវត្តិចលនាស្តុក", "Stock Audit Movements")}</span>
-                      </span>
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* 3. MAIN CATEGORY: Sales & Orders (ការលក់ និងអតិថិជន) */}
-            {(!sidebarSearch || "sales orders customer pos payments trade-in".includes(sidebarSearch.toLowerCase())) && (
-              <div className="rounded-xl border border-white/[0.06] bg-[#0c101c]/80 overflow-hidden">
-                <div
-                  onClick={() => toggleGroup("sales")}
-                  className={`w-full flex items-center justify-between px-3 py-2 transition-all cursor-pointer select-none ${
-                    ["orders", "payments", "tradein"].includes(activeTab)
-                      ? "text-blue-300 font-bold bg-blue-500/10 border-b border-blue-500/20"
-                      : "text-slate-300 hover:text-white hover:bg-white/[0.04]"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <ShoppingCart className={`w-4 h-4 ${["orders", "payments", "tradein"].includes(activeTab) ? "text-blue-400" : "text-slate-400"}`} />
-                    <span className="text-xs font-bold">{t("ការលក់ និងការកុម្ម៉ង់", "Sales & Orders")}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {(!expandedGroups.sales && !sidebarSearch && pendingOrdersCount > 0) && (
-                      <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-blue-500/15 text-blue-400 border border-blue-500/30 font-bold">
-                        {pendingOrdersCount}
-                      </span>
-                    )}
-                    <ChevronDown
-                      className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
-                        (expandedGroups.sales || sidebarSearch) ? "rotate-180" : ""
-                      }`}
-                    />
-                  </div>
-                </div>
-
-                {/* Nested Sub-Items */}
-                {(expandedGroups.sales || Boolean(sidebarSearch)) && (
-                  <div className="px-2 py-1.5 space-y-0.5 bg-[#080b12] border-t border-white/[0.04]">
-                    <button
-                      onClick={() => setActiveTab("orders")}
-                      className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                        activeTab === "orders"
-                          ? "bg-blue-600/20 text-blue-400 font-bold border border-blue-500/30 shadow-[0_0_12px_rgba(59,130,246,0.15)]"
-                          : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "orders" ? "bg-blue-400 shadow-[0_0_6px_rgba(59,130,246,0.8)]" : "bg-slate-600"}`}></span>
-                        <span>{t("ការកុម្ម៉ង់អតិថិជន", "Customer Orders")}</span>
-                      </span>
-                      {pendingOrdersCount > 0 && (
-                        <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-blue-500/15 text-blue-400 border border-blue-500/30 font-bold">
-                          {pendingOrdersCount}
-                        </span>
-                      )}
-                    </button>
-
-                    <button
-                      onClick={() => setActiveTab("payments")}
-                      className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                        activeTab === "payments"
-                          ? "bg-blue-600/20 text-blue-400 font-bold border border-blue-500/30 shadow-[0_0_12px_rgba(59,130,246,0.15)]"
-                          : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "payments" ? "bg-blue-400 shadow-[0_0_6px_rgba(59,130,246,0.8)]" : "bg-slate-600"}`}></span>
-                        <span>{t("បញ្ជរទូទាត់ POS", "POS Payment Desk")}</span>
-                      </span>
-                    </button>
-
-                    <button
-                      onClick={() => setActiveTab("tradein")}
-                      className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                        activeTab === "tradein"
-                          ? "bg-blue-600/20 text-blue-400 font-bold border border-blue-500/30 shadow-[0_0_12px_rgba(59,130,246,0.15)]"
-                          : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "tradein" ? "bg-blue-400 shadow-[0_0_6px_rgba(59,130,246,0.8)]" : "bg-slate-600"}`}></span>
-                        <span>{t("វាយតម្លៃដោះដូររថយន្ត", "Trade-In Valuations")}</span>
-                      </span>
-                    </button>
-
-                    {(currentRole === "SUPER_ADMIN" || currentRole === "BRANCH_ADMIN") && (
-                      <button
-                        onClick={() => setActiveTab("customers")}
-                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                          activeTab === "customers"
-                            ? "bg-blue-600/20 text-blue-400 font-bold border border-blue-500/30 shadow-[0_0_12px_rgba(59,130,246,0.15)]"
-                            : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
-                        }`}
-                      >
-                        <span className="flex items-center gap-2">
-                          <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "customers" ? "bg-blue-400 shadow-[0_0_6px_rgba(59,130,246,0.8)]" : "bg-slate-600"}`}></span>
-                          <span>{t("តាមដានអតិថិជន", "Customer Tracking")}</span>
-                        </span>
-                        <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-white/[0.06] text-slate-300 font-mono font-bold border border-white/5">
-                          {customersList.length}
-                        </span>
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* 4. MAIN CATEGORY: Finance & Installments (ហិរញ្ញវត្ថុ និងបង់រំលស់) */}
-            {(!sidebarSearch || "finance loans installments schedules".includes(sidebarSearch.toLowerCase())) && (
-              <div className="rounded-xl border border-white/[0.06] bg-[#0c101c]/80 overflow-hidden">
-                <div
-                  onClick={() => toggleGroup("finance")}
-                  className={`w-full flex items-center justify-between px-3 py-2 transition-all cursor-pointer select-none ${
-                    ["loans", "schedules"].includes(activeTab)
-                      ? "text-blue-300 font-bold bg-blue-500/10 border-b border-blue-500/20"
-                      : "text-slate-300 hover:text-white hover:bg-white/[0.04]"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <DollarSign className={`w-4 h-4 ${["loans", "schedules"].includes(activeTab) ? "text-blue-400" : "text-slate-400"}`} />
-                    <span className="text-xs font-bold">{t("ហិរញ្ញវត្ថុ និងប្រាក់កម្ចី", "Finance & Loans")}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {(!expandedGroups.finance && !sidebarSearch && overdueSchedulesCount > 0) && (
-                      <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30 font-bold">
-                        {overdueSchedulesCount} {t("យឺត", "Due")}
-                      </span>
-                    )}
-                    <ChevronDown
-                      className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
-                        (expandedGroups.finance || sidebarSearch) ? "rotate-180" : ""
-                      }`}
-                    />
-                  </div>
-                </div>
-
-                {/* Nested Sub-Items */}
-                {(expandedGroups.finance || Boolean(sidebarSearch)) && (
-                  <div className="px-2 py-1.5 space-y-0.5 bg-[#080b12] border-t border-white/[0.04]">
-                    <button
-                      onClick={() => setActiveTab("loans")}
-                      className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                        activeTab === "loans"
-                          ? "bg-blue-600/20 text-blue-400 font-bold border border-blue-500/30 shadow-[0_0_12px_rgba(59,130,246,0.15)]"
-                          : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "loans" ? "bg-blue-400 shadow-[0_0_6px_rgba(59,130,246,0.8)]" : "bg-slate-600"}`}></span>
-                        <span>{t("សំណើបង់រំលស់", "Financing & Loans")}</span>
-                      </span>
-                      {pendingLoansCount > 0 && (
-                        <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 font-bold">
-                          {pendingLoansCount}
-                        </span>
-                      )}
-                    </button>
-
-                    <button
-                      onClick={() => setActiveTab("schedules")}
-                      className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                        activeTab === "schedules"
-                          ? "bg-blue-600/20 text-blue-400 font-bold border border-blue-500/30 shadow-[0_0_12px_rgba(59,130,246,0.15)]"
-                          : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "schedules" ? "bg-blue-400 shadow-[0_0_6px_rgba(59,130,246,0.8)]" : "bg-slate-600"}`}></span>
-                        <span>{t("តារាងបង់ប្រាក់ប្រចាំខែ", "Payment Schedules")}</span>
-                      </span>
-                      {overdueSchedulesCount > 0 && (
-                        <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30 font-bold">
-                          {overdueSchedulesCount} {t("យឺត", "Due")}
-                        </span>
-                      )}
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* 5. MAIN CATEGORY: System & Administration (ប្រព័ន្ធ និងការកំណត់) */}
-            {(!sidebarSearch || "system settings telegram bakong khqr bot marquee categories staff roles".includes(sidebarSearch.toLowerCase())) && (
-              <div className="rounded-xl border border-white/[0.06] bg-[#0c101c]/80 overflow-hidden">
-                <div
-                  onClick={() => toggleGroup("system")}
-                  className={`w-full flex items-center justify-between px-3 py-2 transition-all cursor-pointer select-none ${
-                    ["telegram", "bakong", "testimonials", "categories", "users"].includes(activeTab)
-                      ? "text-blue-300 font-bold bg-blue-500/10 border-b border-blue-500/20"
-                      : "text-slate-300 hover:text-white hover:bg-white/[0.04]"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <SlidersHorizontal className={`w-4 h-4 ${["telegram", "categories", "users"].includes(activeTab) ? "text-blue-400" : "text-slate-400"}`} />
-                    <span className="text-xs font-bold">{t("ប្រព័ន្ធ និងការកំណត់", "System & Settings")}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <ChevronDown
-                      className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
-                        (expandedGroups.system || sidebarSearch) ? "rotate-180" : ""
-                      }`}
-                    />
-                  </div>
-                </div>
-
-                {/* Nested Sub-Items */}
-                {(expandedGroups.system || Boolean(sidebarSearch)) && (
-                  <div className="px-2 py-1.5 space-y-0.5 bg-[#080b12] border-t border-white/[0.04]">
-                    <button
-                      onClick={() => setActiveTab("telegram")}
-                      className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                        activeTab === "telegram"
-                          ? "bg-blue-600/20 text-blue-400 font-bold border border-blue-500/30 shadow-[0_0_12px_rgba(59,130,246,0.15)]"
-                          : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "telegram" ? "bg-blue-400 shadow-[0_0_6px_rgba(59,130,246,0.8)]" : "bg-slate-600"}`}></span>
-                        <span>{t("ការជូនដំណឹង Telegram", "Telegram Bot Alerts")}</span>
-                      </span>
-                    </button>
-
-                    <button
-                      onClick={() => setActiveTab("categories")}
-                      className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                        activeTab === "categories"
-                          ? "bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30 shadow-2xs"
-                          : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "categories" ? "bg-amber-400" : "bg-slate-600"}`}></span>
-                        <span>{t("ប្រភេទ និងស្លាករំកិល", "Categories & Marquee")}</span>
-                      </span>
-                      <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold">
-                        {t("ល្បឿន", "Speed")}
-                      </span>
-                    </button>
-
-                    {(currentRole === "SUPER_ADMIN" || currentRole === "BRANCH_ADMIN") && (
-                      <button
-                        onClick={() => setActiveTab("testimonials")}
-                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                          activeTab === "testimonials"
-                            ? "bg-orange-500/20 text-orange-400 font-bold border border-orange-500/30 shadow-2xs"
-                            : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
-                        }`}
-                      >
-                        <span className="flex items-center gap-2">
-                          <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "testimonials" ? "bg-orange-400" : "bg-slate-600"}`}></span>
-                          <span>{t("មតិយោបល់អតិថិជន", "Customer Reviews")}</span>
-                        </span>
-                        <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-orange-500/15 text-orange-300 border border-orange-500/30 font-bold">
-                          Home
-                        </span>
-                      </button>
-                    )}
-
-                    {currentRole === "SUPER_ADMIN" && (
-                      <button
-                        onClick={() => setActiveTab("bakong")}
-                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                          activeTab === "bakong"
-                            ? "bg-red-600/20 text-red-400 font-bold border border-red-500/30 shadow-2xs"
-                            : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
-                        }`}
-                      >
-                        <span className="flex items-center gap-2">
-                          <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "bakong" ? "bg-red-400" : "bg-slate-600"}`}></span>
-                          <span>{t("តភ្ជាប់ Bakong KHQR", "Bakong KHQR API")}</span>
-                        </span>
-                        <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-red-500/15 text-red-300 border border-red-500/30 font-bold">
-                          NBC
-                        </span>
-                      </button>
-                    )}
-
-                    {currentRole === "SUPER_ADMIN" && (
-                      <button
-                        onClick={() => setActiveTab("users")}
-                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                          activeTab === "users"
-                            ? "bg-blue-600/20 text-blue-400 font-bold border border-blue-500/30 shadow-[0_0_12px_rgba(59,130,246,0.15)]"
-                            : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
-                        }`}
-                      >
-                        <span className="flex items-center gap-2">
-                          <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "users" ? "bg-blue-400 shadow-[0_0_6px_rgba(59,130,246,0.8)]" : "bg-slate-600"}`}></span>
-                          <span>{t("បុគ្គលិក និងសិទ្ធិប្រើប្រាស់", "Staff & Role Permissions")}</span>
-                        </span>
-                        <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-white/[0.06] text-slate-300 font-mono font-bold border border-white/5">
-                          {usersList.length}
-                        </span>
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-          </nav>
-        </div>
-
-        {/* Bottom Banner Card (Compact & Modern Web3 Glass) */}
-        <div className="p-3 space-y-2 border-t border-white/[0.06] bg-[#0a0e17]">
-          <div className="p-2.5 rounded-xl bg-gradient-to-br from-blue-600/15 via-indigo-600/5 to-transparent border border-blue-500/20 shadow-2xs flex items-center justify-between">
-            <div className="flex items-center gap-2 overflow-hidden">
-              <div className="w-6 h-6 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-md shadow-blue-500/30 shrink-0">
-                <Sparkles className="w-3.5 h-3.5" />
-              </div>
-              <div className="truncate">
-                <p className="text-[11px] font-bold text-white truncate">{t("សាខារួម Cloud", "Multi-Branch Cloud")}</p>
-                <p className="text-[9px] text-slate-400 truncate">{t("សមកាលកម្មផ្ទាល់", "Live Showroom Sync")}</p>
-              </div>
+          {/* Top macOS Window Dots + Collapse Button */}
+          <div
+            className={`pt-4 pb-2 px-4 flex items-center ${sidebarCollapsed ? "justify-center flex-col gap-3" : "justify-between"
+              }`}
+          >
+            <div className="flex items-center gap-1.5" aria-hidden="true">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F57]" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#FEBC2E]" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#28C840]" />
             </div>
             <button
-              onClick={() => setSelectedBranchId("ALL")}
-              className="py-0.5 px-2 rounded bg-white/[0.06] border border-white/10 text-slate-200 text-[10px] font-bold hover:bg-white/[0.1] shadow-2xs shrink-0 cursor-pointer"
+              type="button"
+              onClick={toggleSidebarCollapsed}
+              title={sidebarCollapsed ? t("ពង្រីកម៉ឺនុយ", "Expand sidebar") : t("បង្រួមម៉ឺនុយ", "Collapse sidebar")}
+              className="w-7 h-7 rounded-full bg-[#2D2D32] hover:bg-[#3A3A40] text-[#E4E4E7] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              aria-label="Toggle sidebar"
             >
-              {t("ទាំងអស់", "All")}
+              <ChevronRight
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${sidebarCollapsed ? "" : "rotate-180"
+                  }`}
+              />
             </button>
           </div>
 
+          {/* White Circular Brand Emblem */}
+          <div
+            className={`px-4 py-3 border-b border-[#2F2F33] flex items-center ${sidebarCollapsed ? "justify-center" : "gap-3"
+              }`}
+          >
+            <div
+              onClick={toggleSidebarCollapsed}
+              className="w-9 h-9 rounded-full bg-white text-[#171719] flex items-center justify-center shrink-0 cursor-pointer shadow-sm"
+              title="AutoCar Admin"
+            >
+              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 4 L19 19 H14.8 L12 13 L9.2 19 H5 Z" fill="#171719" stroke="none" />
+              </svg>
+            </div>
+            {!sidebarCollapsed && (
+              <div className="min-w-0">
+                <span className="font-bold text-[15px] tracking-[-0.02em] text-white block truncate">
+                  AutoCar.Admin
+                </span>
+                <p className="text-[11px] text-[#98989F] truncate">Showroom Control</p>
+              </div>
+            )}
+          </div>
+
+          {(() => {
+            type NavItem = {
+              id: TabType;
+              label: string;
+              icon: React.ComponentType<{ className?: string }>;
+              badge?: string | number;
+              badgeTone?: "blue" | "amber" | "rose" | "neutral";
+              keywords: string;
+            };
+            type NavSection = {
+              key: string;
+              title: string;
+              shortTitle: string;
+              items: NavItem[];
+            };
+
+            const isSuper = currentRole === "SUPER_ADMIN";
+            const isManager = isSuper || currentRole === "BRANCH_ADMIN";
+
+            const rawSections: NavSection[] = [
+              {
+                key: "main",
+                title: t("ទូទៅ", "MENU"),
+                shortTitle: "MENU",
+                items: [
+                  {
+                    id: "overview",
+                    label: t("ទិដ្ឋភាពទូទៅ", "Dashboard Overview"),
+                    icon: LayoutDashboard,
+                    keywords: "dashboard overview home ទិដ្ឋភាពទូទៅ",
+                  },
+                ],
+              },
+              {
+                key: "inventory",
+                title: t("ឃ្លាំង និងស្តុកយានយន្ត", "Inventory & Logistics"),
+                shortTitle: "STOCK",
+                items: [
+                  {
+                    id: "inventory",
+                    label: t("យានយន្ត និងឃ្លាំងស្តុក", "Vehicles & Warehouse"),
+                    icon: Car,
+                    badge: inventoryList.length,
+                    badgeTone: "blue",
+                    keywords: "inventory vehicles warehouse stock car ឃ្លាំង ឡាន",
+                  },
+                  {
+                    id: "transfers",
+                    label: t("ផ្ទេរស្តុករវាងសាខា", "Inter-Branch Transfers"),
+                    icon: ArrowRightLeft,
+                    badge: pendingTransfersCount > 0 ? pendingTransfersCount : undefined,
+                    badgeTone: "amber",
+                    keywords: "transfers branch move ផ្ទេរ",
+                  },
+                  {
+                    id: "history",
+                    label: t("ប្រវត្តិចលនាស្តុក", "Stock Audit Movements"),
+                    icon: History,
+                    keywords: "history movements audit log ប្រវត្តិ",
+                  },
+                ],
+              },
+              {
+                key: "sales",
+                title: t("ការលក់ និងការកុម្ម៉ង់", "Sales & Orders"),
+                shortTitle: "SALES",
+                items: [
+                  {
+                    id: "orders",
+                    label: t("ការកុម្ម៉ង់អតិថិជន", "Customer Orders"),
+                    icon: ShoppingCart,
+                    badge: pendingOrdersCount > 0 ? pendingOrdersCount : undefined,
+                    badgeTone: "blue",
+                    keywords: "orders sales booking ការកុម្ម៉ង់",
+                  },
+                  {
+                    id: "payments",
+                    label: t("បញ្ជរទូទាត់ POS", "POS Payment Desk"),
+                    icon: CreditCard,
+                    keywords: "pos payments cash desk ទូទាត់",
+                  },
+                  {
+                    id: "tradein",
+                    label: t("វាយតម្លៃដោះដូររថយន្ត", "Trade-In Valuations"),
+                    icon: Repeat,
+                    keywords: "trade in swap exchange ដោះដូរ",
+                  },
+                  ...(isManager
+                    ? [
+                      {
+                        id: "customers" as TabType,
+                        label: t("តាមដានអតិថិជន", "Customer Tracking"),
+                        icon: Users,
+                        badge: customersList.length,
+                        badgeTone: "neutral" as const,
+                        keywords: "customers tracking crm អតិថិជន",
+                      },
+                    ]
+                    : []),
+                ],
+              },
+              {
+                key: "finance",
+                title: t("ហិរញ្ញវត្ថុ និងប្រាក់កម្ចី", "Finance & Loans"),
+                shortTitle: "LOANS",
+                items: [
+                  {
+                    id: "loans",
+                    label: t("សំណើបង់រំលស់", "Financing & Loans"),
+                    icon: DollarSign,
+                    badge: pendingLoansCount > 0 ? pendingLoansCount : undefined,
+                    badgeTone: "amber",
+                    keywords: "finance loans installment credit បង់រំលស់",
+                  },
+                  {
+                    id: "schedules",
+                    label: t("តារាងបង់ប្រាក់ប្រចាំខែ", "Payment Schedules"),
+                    icon: Calendar,
+                    badge: overdueSchedulesCount > 0 ? overdueSchedulesCount : undefined,
+                    badgeTone: "rose",
+                    keywords: "schedules overdue payment monthly តារាងបង់ប្រាក់",
+                  },
+                ],
+              },
+              {
+                key: "system",
+                title: t("ប្រព័ន្ធ និងការកំណត់", "System & Settings"),
+                shortTitle: "SYS",
+                items: [
+                  {
+                    id: "telegram",
+                    label: t("ការជូនដំណឹង Telegram", "Telegram Bot Alerts"),
+                    icon: Bot,
+                    keywords: "telegram bot alerts notification",
+                  },
+                  {
+                    id: "categories",
+                    label: t("ប្រភេទ និងស្លាករំកិល", "Categories & Marquee"),
+                    icon: SlidersHorizontal,
+                    badge: t("ល្បឿន", "Speed"),
+                    badgeTone: "amber",
+                    keywords: "categories marquee speed brand ប្រភេទ",
+                  },
+                  ...(isManager
+                    ? [
+                      {
+                        id: "testimonials" as TabType,
+                        label: t("មតិយោបល់អតិថិជន", "Customer Reviews"),
+                        icon: Sparkles,
+                        badge: "Home",
+                        badgeTone: "blue" as const,
+                        keywords: "testimonials reviews home មតិយោបល់",
+                      },
+                    ]
+                    : []),
+                  ...(isSuper
+                    ? [
+                      {
+                        id: "bakong" as TabType,
+                        label: t("តភ្ជាប់ Bakong KHQR", "Bakong KHQR API"),
+                        icon: Shield,
+                        badge: "NBC",
+                        badgeTone: "rose" as const,
+                        keywords: "bakong khqr qr nbc bank payment",
+                      },
+                      {
+                        id: "users" as TabType,
+                        label: t("បុគ្គលិក និងសិទ្ធិ", "Staff & Roles"),
+                        icon: UserCheck,
+                        badge: usersList.length,
+                        badgeTone: "neutral" as const,
+                        keywords: "staff users roles permissions បុគ្គលិក",
+                      },
+                    ]
+                    : []),
+                ],
+              },
+            ];
+
+            const visibleSections = rawSections.filter((section) => section.items.length > 0);
+
+            const badgeClass = (tone?: NavItem["badgeTone"], active?: boolean) => {
+              if (active) return "bg-[#0071E3] text-white";
+              if (tone === "blue") return "bg-[#0071E3] text-white";
+              if (tone === "amber") return "bg-amber-500/20 text-amber-300 border border-amber-500/30";
+              if (tone === "rose") return "bg-rose-500/20 text-rose-300 border border-rose-500/30";
+              return "bg-[#2D2D32] text-[#D4D4D8] border border-[#3A3A40]";
+            };
+
+            if (sidebarCollapsed) {
+              return (
+                <nav className="py-2 px-2 flex flex-col items-center gap-1">
+                  {visibleSections.map((section, sIdx) => (
+                    <div
+                      key={section.key}
+                      className={`flex flex-col items-center gap-1 w-full ${sIdx > 0 ? "pt-2 mt-1 border-t border-[#2F2F33]" : ""
+                        }`}
+                    >
+                      <span className="text-[8px] font-bold uppercase tracking-wider text-[#71717A] leading-none mb-0.5">
+                        {section.shortTitle}
+                      </span>
+                      {section.items.map((item) => {
+                        const Icon = item.icon;
+                        const active = activeTab === item.id;
+                        const showDotCount =
+                          typeof item.badge === "number" && item.badge > 0;
+                        return (
+                          <div key={item.id} className="relative group">
+                            <button
+                              type="button"
+                              onClick={() => setActiveTab(item.id)}
+                              className={`relative w-8.5 h-8.5 rounded-xl flex items-center justify-center transition-all cursor-pointer ${active
+                                  ? "bg-white text-[#171719] shadow-sm"
+                                  : "text-[#A1A1AA] hover:text-white hover:bg-[#2D2D32]"
+                                }`}
+                              aria-label={item.label}
+                            >
+                              <Icon className="w-4 h-4" />
+                              {showDotCount && (
+                                <span
+                                  className={`absolute -top-1 -right-1 min-w-[15px] h-[15px] px-1 rounded-full text-[9px] font-bold flex items-center justify-center ${item.badgeTone === "rose"
+                                      ? "bg-rose-500 text-white"
+                                      : item.badgeTone === "amber"
+                                        ? "bg-amber-500 text-[#171719]"
+                                        : "bg-[#0071E3] text-white"
+                                    }`}
+                                >
+                                  {item.badge}
+                                </span>
+                              )}
+                            </button>
+                            <span className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 px-3 py-1.5 rounded-full bg-[#7C3AED] text-white text-xs font-semibold whitespace-nowrap shadow-lg shadow-[#7C3AED]/35 opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all z-50">
+                              {item.label}
+                              {item.badge !== undefined ? ` (${item.badge})` : ""}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </nav>
+              );
+            }
+
+            return (
+              /* Always-Visible Categorized Navigation (matches Aceagency style) */
+              <nav className="px-3 py-3 space-y-4 text-xs">
+                {visibleSections.map((section) => (
+                  <div key={section.key} className="space-y-1">
+                    <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.08em] text-[#7E7E87]">
+                      {section.title}
+                    </div>
+                    {section.items.map((item) => {
+                      const Icon = item.icon;
+                      const active = activeTab === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setActiveTab(item.id)}
+                          className={`w-full flex items-center justify-between px-3 py-2 rounded-xl transition-all cursor-pointer ${active
+                              ? "bg-[#2D2D32] text-white font-semibold"
+                              : "text-[#B4B4BC] hover:text-white hover:bg-[#27272B]"
+                            }`}
+                        >
+                          <span className="flex items-center gap-2.5 min-w-0">
+                            <Icon
+                              className={`w-4 h-4 shrink-0 ${active ? "text-white" : "text-[#8E8E98]"
+                                }`}
+                            />
+                            <span className="truncate text-[12.5px]">{item.label}</span>
+                          </span>
+                          {item.badge !== undefined && (
+                            <span
+                              className={`shrink-0 ml-2 min-w-[20px] h-[18px] px-1.5 rounded-full text-[10px] font-bold flex items-center justify-center ${badgeClass(
+                                item.badgeTone,
+                                active
+                              )}`}
+                            >
+                              {item.badge}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+              </nav>
+            );
+          })()}
+        </div>
+
+        {/* Bottom Action Pill + User Profile */}
+        <div className="p-3 space-y-3 border-t border-[#26201B] bg-[#100E0C]">
+          <button
+            type="button"
+            onClick={() => setSelectedBranchId("ALL")}
+            title={t("មើលគ្រប់សាខា", "All Branches")}
+            className={`w-full ${sidebarCollapsed ? "w-10 h-10 mx-auto px-0 rounded-full" : "py-2.5 px-4 rounded-full"
+              } bg-[#F5F2EE] hover:bg-white text-[#120E0C] text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer`}
+          >
+            <Building2 className="w-3.5 h-3.5 shrink-0" />
+            {!sidebarCollapsed && <span>{t("មើលគ្រប់សាខាទាំងអស់", "All Branches")}</span>}
+          </button>
+
           {/* User profile & Exit */}
-          <div className="flex items-center justify-between pt-1.5 text-xs">
-            <div className="flex items-center gap-2 overflow-hidden">
-              <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-[10px] flex items-center justify-center shrink-0 shadow-sm shadow-blue-500/30">
+          <div className={`flex items-center ${sidebarCollapsed ? "justify-center flex-col gap-2" : "justify-between"} pt-2 border-t border-[#26201B] text-xs`}>
+            <div className="flex items-center gap-2.5 overflow-hidden">
+              <div className="w-8 h-8 rounded-full bg-white text-[#171719] font-bold text-[11px] flex items-center justify-center shrink-0">
                 {currentRole === "SUPER_ADMIN" ? "SA" : "BM"}
               </div>
-              <div className="truncate">
-                <p className="font-bold text-white text-[11px] truncate">
-                  {currentRole === "SUPER_ADMIN" ? t("អ្នកគ្រប់គ្រងជាន់ខ្ពស់", "Super Admin") : t("ប្រធានសាខា", "Branch Admin")}
-                </p>
-                <p className="text-[9px] text-blue-400 font-semibold uppercase">{currentRole}</p>
-              </div>
+              {!sidebarCollapsed && (
+                <div className="truncate">
+                  <p className="font-semibold text-white text-[12px] truncate">
+                    {currentRole === "SUPER_ADMIN" ? t("អ្នកគ្រប់គ្រងជាន់ខ្ពស់", "Super Admin") : t("ប្រធានសាខា", "Branch Admin")}
+                  </p>
+                  <p className="text-[10px] text-[#98989F] font-medium uppercase">{currentRole}</p>
+                </div>
+              )}
             </div>
             <button
               onClick={onExitAdmin}
               title="Logout / Exit"
-              className="p-1 rounded-md text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg text-[#98989F] hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -1461,19 +1456,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       </aside>
 
       {/* ======================================================== */}
-      {/* 2. MAIN CONTENT AREA (Dark Space Theme) */}
+      {/* 2. MAIN CONTENT AREA (Apple Soft Gray Canvas)            */}
       {/* ======================================================== */}
-      <main className="flex-1 h-screen flex flex-col min-w-0 overflow-y-auto overflow-x-hidden relative z-10">
+      <main className="flex-1 h-screen flex flex-col min-w-0 overflow-y-auto overflow-x-hidden relative z-10 bg-[#09090B]">
         {/* Top Header Bar */}
-        <header className="h-16 px-6 bg-[#0a0e17]/85 backdrop-blur-md border-b border-white/[0.08] flex items-center justify-between sticky top-0 z-20 shadow-xl">
+        <header className="h-16 px-6 bg-[#0C0C0E]/90 backdrop-blur-xl border-b border-[#27272A] flex items-center justify-between sticky top-0 z-20">
           <div className="flex items-center gap-3">
             <div>
-              <div className="flex items-center gap-1.5 text-xs text-slate-400 font-semibold mb-0.5">
+              <div className="flex items-center gap-1.5 text-[11px] text-[#A1A1AA] font-medium mb-0.5">
                 <span>{t("ប្រតិបត្តិការ", "Operations")}</span>
-                <ChevronRight className="w-3 h-3 text-slate-600" />
-                <span className="text-blue-400 font-bold capitalize">{activeTab}</span>
+                <ChevronRight className="w-3 h-3 text-[#71717A]" />
+                <span className="text-[#FAFAFA] font-semibold capitalize">{activeTab}</span>
               </div>
-              <h1 className="text-lg font-bold text-white tracking-tight">
+              <h1 className="text-[17px] font-semibold text-[#FAFAFA] tracking-[-0.02em]">
                 {activeTab === "overview" && t("ប្រតិបត្តិការឃ្លាំង និងសាខាលក់រថយន្ត", "Warehouse & Showroom Operations")}
                 {activeTab === "inventory" && t("ស្តុកយានយន្ត និងផលិតផល ១០០%", "Vehicles & Warehouse Inventory")}
                 {activeTab === "transfers" && t("ការផ្ទេរស្តុករវាងសាខា", "Inter-Branch Stock Transfers")}
@@ -1493,9 +1488,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           </div>
 
-          {/* Top Controls: Language Switcher, Refresh, Branch Selector, Quick Action */}
+          {/* Top Controls: Background Theme, Language Switcher, Refresh, Branch Selector, Quick Action */}
           <div className="flex items-center gap-2.5">
-            <LanguageToggle variant="dark" compact />
+            <button
+              type="button"
+              onClick={() => setBgModalOpen(true)}
+              title={t("ផ្លាស់ប្តូរ Background", "Change Background")}
+              className="px-3 py-1.5 rounded-full border border-[#27272A] bg-[#09090B]/70 text-[#FAFAFA] hover:bg-[#7C3AED]/30 hover:border-[#A78BFA]/50 transition-all text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+            >
+              <Palette className="w-3.5 h-3.5 text-[#C4B5FD]" />
+              <span className="hidden xl:inline">{t("Background", "Background")}</span>
+            </button>
+
+            <LanguageToggle variant="light" compact />
 
             <button
               onClick={async () => {
@@ -1503,9 +1508,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 notifySuccess(t("បានធ្វើបច្ចុប្បន្នភាពទិន្នន័យពី Cloud រួចរាល់។", "Data refreshed from Supabase Cloud."));
               }}
               disabled={isRefreshing}
-              className="px-3 py-1.5 rounded-lg border border-white/10 bg-[#0e1322] text-slate-300 hover:text-white hover:border-white/20 transition-all text-xs font-semibold flex items-center gap-1.5 shadow-2xs cursor-pointer disabled:opacity-50"
+              className="px-3.5 py-1.5 rounded-full border border-[#27272A] bg-[#09090B] text-[#FAFAFA] hover:bg-[#1F1F23] transition-all text-xs font-medium flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-blue-400" : ""}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-[#0071E3]" : ""}`} />
               <span>{isRefreshing ? t("កំពុងទាញ...", "Refreshing...") : t("ធ្វើបច្ចុប្បន្នភាព", "Refresh")}</span>
             </button>
 
@@ -1515,48 +1520,48 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 value={selectedBranchId}
                 onChange={(e) => setSelectedBranchId(e.target.value)}
                 disabled={currentRole !== "SUPER_ADMIN"}
-                className="appearance-none bg-[#0e1322] border border-white/10 text-white text-xs font-semibold px-3 py-1.5 pr-8 rounded-lg shadow-2xs outline-none cursor-pointer hover:border-blue-500/50 transition-all"
+                className="appearance-none bg-[#09090B] border border-[#27272A] text-[#FAFAFA] text-xs font-medium px-3.5 py-1.5 pr-8 rounded-full outline-none cursor-pointer hover:border-[#3F3F46] transition-all"
               >
-                {currentRole === "SUPER_ADMIN" && <option value="ALL" className="bg-[#0e1322] text-white">{t("គ្រប់សាខាទាំងអស់ (Consolidated)", "All Branches (Consolidated)")}</option>}
+                {currentRole === "SUPER_ADMIN" && <option value="ALL">{t("គ្រប់សាខាទាំងអស់ (Consolidated)", "All Branches (Consolidated)")}</option>}
                 {branches.map((b) => (
-                  <option key={b.id} value={b.id} className="bg-[#0e1322] text-white">
+                  <option key={b.id} value={b.id}>
                     {b.name}
                   </option>
                 ))}
               </select>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown className="w-3.5 h-3.5 text-[#A1A1AA] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
 
-            {/* Primary Action Button (Matches Reference Button Gradient!) */}
+            {/* Primary Action Button */}
             <button
               onClick={() => setVehicleModalOpen(true)}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-bold shadow-lg shadow-blue-500/25 transition-all cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white hover:bg-[#E4E4E7] text-[#09090B] text-xs font-semibold transition-all cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>{t("+ បន្ថែមរថយន្តថ្មី", "+ Add Vehicle Unit")}</span>
+              <span>{t("បន្ថែមរថយន្តថ្មី", "Add Vehicle Unit")}</span>
             </button>
           </div>
         </header>
 
         {/* Global Feedback Alert */}
         {apiError && (
-          <div className="mx-6 mt-3 p-3 rounded-xl bg-rose-950/50 border border-rose-500/30 text-rose-300 text-xs flex items-center justify-between shadow-2xs backdrop-blur-sm">
+          <div className="mx-6 mt-4 p-3.5 rounded-2xl bg-rose-950/60 border border-rose-500/30 text-rose-300 text-xs flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
               <span className="font-semibold">{apiError}</span>
             </div>
-            <button onClick={() => setApiError("")} className="text-rose-400 hover:text-white">
+            <button onClick={() => setApiError("")} className="text-rose-500 hover:text-rose-800 cursor-pointer">
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
         )}
         {successMsg && (
-          <div className="mx-6 mt-3 p-3 rounded-xl bg-emerald-950/50 border border-emerald-500/30 text-emerald-300 text-xs flex items-center justify-between shadow-2xs backdrop-blur-sm">
+          <div className="mx-6 mt-4 p-3.5 rounded-2xl bg-emerald-950/60 border border-emerald-500/30 text-emerald-300 text-xs flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+              <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
               <span className="font-semibold">{successMsg}</span>
             </div>
-            <button onClick={() => setSuccessMsg("")} className="text-emerald-400 hover:text-white">
+            <button onClick={() => setSuccessMsg("")} className="text-emerald-500 hover:text-emerald-800 cursor-pointer">
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -1678,24 +1683,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               </td>
                               <td className="py-2.5 px-3 text-center">
                                 <span
-                                  className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                    o.payment_status === "PAID" ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" : "bg-amber-500/15 text-amber-400 border border-amber-500/30"
-                                  }`}
+                                  className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${o.payment_status === "PAID" ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" : "bg-amber-500/15 text-amber-400 border border-amber-500/30"
+                                    }`}
                                 >
                                   {o.payment_status || "UNPAID"}
                                 </span>
                               </td>
                               <td className="py-2.5 px-3 text-center">
                                 <span
-                                  className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                    o.status === "COMPLETED"
+                                  className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${o.status === "COMPLETED"
                                       ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
                                       : o.status === "CONFIRMED"
-                                      ? "bg-blue-500/15 text-blue-400 border border-blue-500/30"
-                                      : o.status === "CANCELLED"
-                                      ? "bg-rose-500/15 text-rose-400 border border-rose-500/30"
-                                      : "bg-amber-500/15 text-amber-400 border border-amber-500/30"
-                                  }`}
+                                        ? "bg-blue-500/15 text-blue-400 border border-blue-500/30"
+                                        : o.status === "CANCELLED"
+                                          ? "bg-rose-500/15 text-rose-400 border border-rose-500/30"
+                                          : "bg-amber-500/15 text-amber-400 border border-amber-500/30"
+                                    }`}
                                 >
                                   {o.status}
                                 </span>
@@ -1847,13 +1850,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </div>
                         <div className="flex items-center gap-2">
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                              m.transaction_type === "INBOUND"
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${m.transaction_type === "INBOUND"
                                 ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
                                 : m.transaction_type === "TRANSFER_OUT"
-                                ? "bg-indigo-500/15 text-indigo-400 border border-indigo-500/30"
-                                : "bg-blue-500/15 text-blue-400 border border-blue-500/30"
-                            }`}
+                                  ? "bg-indigo-500/15 text-indigo-400 border border-indigo-500/30"
+                                  : "bg-blue-500/15 text-blue-400 border border-blue-500/30"
+                              }`}
                           >
                             {m.transaction_type}
                           </span>
@@ -1935,15 +1937,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <td className="py-4 px-5 text-center font-mono font-black text-slate-900">{t.quantity}</td>
                         <td className="py-4 px-5 text-center">
                           <span
-                            className={`px-3 py-1 rounded-full text-xs font-bold ${
-                              t.status === "COMPLETED"
+                            className={`px-3 py-1 rounded-full text-xs font-bold ${t.status === "COMPLETED"
                                 ? "bg-emerald-50 text-emerald-700"
                                 : t.status === "APPROVED"
-                                ? "bg-blue-50 text-blue-700"
-                                : t.status === "REJECTED"
-                                ? "bg-rose-50 text-rose-700"
-                                : "bg-amber-50 text-amber-700"
-                            }`}
+                                  ? "bg-blue-50 text-blue-700"
+                                  : t.status === "REJECTED"
+                                    ? "bg-rose-50 text-rose-700"
+                                    : "bg-amber-50 text-amber-700"
+                              }`}
                           >
                             {t.status}
                           </span>
@@ -2043,13 +2044,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <td className="py-4 px-5 font-bold text-slate-800">{m.branch_name}</td>
                         <td className="py-4 px-5">
                           <span
-                            className={`px-2.5 py-1 rounded-md text-xs font-bold ${
-                              m.transaction_type === "INBOUND"
+                            className={`px-2.5 py-1 rounded-md text-xs font-bold ${m.transaction_type === "INBOUND"
                                 ? "bg-emerald-50 text-emerald-700"
                                 : m.transaction_type === "TRANSFER_OUT"
-                                ? "bg-indigo-50 text-indigo-700"
-                                : "bg-blue-50 text-blue-700"
-                            }`}
+                                  ? "bg-indigo-50 text-indigo-700"
+                                  : "bg-blue-50 text-blue-700"
+                              }`}
                           >
                             {m.transaction_type}
                           </span>
@@ -2113,24 +2113,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           </td>
                           <td className="py-4 px-5 text-center">
                             <span
-                              className={`px-3 py-1 rounded-full text-xs font-bold ${
-                                o.payment_status === "PAID" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"
-                              }`}
+                              className={`px-3 py-1 rounded-full text-xs font-bold ${o.payment_status === "PAID" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"
+                                }`}
                             >
                               {o.payment_status || "UNPAID"}
                             </span>
                           </td>
                           <td className="py-4 px-5 text-center">
                             <span
-                              className={`px-3 py-1 rounded-full text-xs font-bold ${
-                                o.status === "COMPLETED"
+                              className={`px-3 py-1 rounded-full text-xs font-bold ${o.status === "COMPLETED"
                                   ? "bg-emerald-50 text-emerald-700"
                                   : o.status === "CONFIRMED"
-                                  ? "bg-blue-50 text-blue-700"
-                                  : o.status === "CANCELLED"
-                                  ? "bg-rose-50 text-rose-700"
-                                  : "bg-amber-50 text-amber-700"
-                              }`}
+                                    ? "bg-blue-50 text-blue-700"
+                                    : o.status === "CANCELLED"
+                                      ? "bg-rose-50 text-rose-700"
+                                      : "bg-amber-50 text-amber-700"
+                                }`}
                             >
                               {o.status}
                             </span>
@@ -2285,13 +2283,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </td>
                         <td className="py-4 px-5 text-center">
                           <span
-                            className={`px-3 py-1 rounded-full text-xs font-bold ${
-                              t.status === "APPRAISED"
+                            className={`px-3 py-1 rounded-full text-xs font-bold ${t.status === "APPRAISED"
                                 ? "bg-emerald-50 text-emerald-700"
                                 : t.status === "COMPLETED"
-                                ? "bg-blue-50 text-blue-700"
-                                : "bg-amber-50 text-amber-700"
-                            }`}
+                                  ? "bg-blue-50 text-blue-700"
+                                  : "bg-amber-50 text-amber-700"
+                              }`}
                           >
                             {t.status}
                           </span>
@@ -2354,13 +2351,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </td>
                         <td className="py-4 px-5 text-center">
                           <span
-                            className={`px-3 py-1 rounded-full text-xs font-bold ${
-                              l.status === "APPROVED"
+                            className={`px-3 py-1 rounded-full text-xs font-bold ${l.status === "APPROVED"
                                 ? "bg-emerald-50 text-emerald-700"
                                 : l.status === "REJECTED"
-                                ? "bg-rose-50 text-rose-700"
-                                : "bg-amber-50 text-amber-700"
-                            }`}
+                                  ? "bg-rose-50 text-rose-700"
+                                  : "bg-amber-50 text-amber-700"
+                              }`}
                           >
                             {l.status}
                           </span>
@@ -2532,11 +2528,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <td className="py-4 px-5 text-slate-600 truncate max-w-md">{log.message_payload}</td>
                           <td className="py-4 px-6 text-center">
                             <span
-                              className={`px-3 py-1 rounded-full text-xs font-bold ${
-                                log.delivery_status === "DELIVERED" || log.delivery_status === "SUCCESS"
+                              className={`px-3 py-1 rounded-full text-xs font-bold ${log.delivery_status === "DELIVERED" || log.delivery_status === "SUCCESS"
                                   ? "bg-emerald-50 text-emerald-700"
                                   : "bg-rose-50 text-rose-700"
-                              }`}
+                                }`}
                             >
                               {log.delivery_status}
                             </span>
@@ -2755,16 +2750,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                               <td className="py-4 px-5 text-center">
                                 <span
-                                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${
-                                    u.status === "ACTIVE"
+                                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${u.status === "ACTIVE"
                                       ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                                       : "bg-rose-50 text-rose-700 border border-rose-200"
-                                  }`}
+                                    }`}
                                 >
                                   <span
-                                    className={`w-2 h-2 rounded-full ${
-                                      u.status === "ACTIVE" ? "bg-emerald-500 animate-pulse" : "bg-rose-400"
-                                    }`}
+                                    className={`w-2 h-2 rounded-full ${u.status === "ACTIVE" ? "bg-emerald-500 animate-pulse" : "bg-rose-400"
+                                      }`}
                                   ></span>
                                   <span>{u.status === "ACTIVE" ? "ACTIVE" : "DISABLED"}</span>
                                 </span>
@@ -2786,11 +2779,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                     <button
                                       onClick={() => handleToggleUserStatus(u)}
                                       title={u.status === "ACTIVE" ? "ផ្អាកគណនី (Disable)" : "បើកគណនី (Enable)"}
-                                      className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
-                                        u.status === "ACTIVE"
+                                      className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${u.status === "ACTIVE"
                                           ? "bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100"
                                           : "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
-                                      }`}
+                                        }`}
                                     >
                                       {u.status === "ACTIVE" ? "Disable" : "Enable"}
                                     </button>
@@ -2839,7 +2831,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <div className="space-y-4">
               <MarqueeAdminModal
                 isOpen={true}
-                onClose={() => {}}
+                onClose={() => { }}
                 isEmbedded={true}
               />
             </div>
@@ -3650,6 +3642,224 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               >
                 <Trash2 className="w-4 h-4" />
                 <span>បញ្ជាក់ការលុប (Confirm Delete)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* ADMIN BACKGROUND SWITCHER MODAL                          */}
+      {/* ======================================================== */}
+      {bgModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setBgModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl border border-[#A78BFA]/30 bg-[#120B21]/92 backdrop-blur-xl text-white shadow-2xl p-5 sm:p-6 space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-[#7C3AED]/25 border border-[#A78BFA]/35 flex items-center justify-center">
+                  <Palette className="w-4.5 h-4.5 text-[#DDD6FE]" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-white">
+                    {t("ផ្លាស់ប្តូរ Background Admin", "Customize Admin Background")}
+                  </h3>
+                  <p className="text-[11px] text-[#C7BBE0]">
+                    {t("រក្សាទុកដោយស្វ័យប្រវត្តិ (មិនប៉ះពាល់ទំព័រមុខហាង)", "Saved automatically • Admin only")}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBgModalOpen(false)}
+                className="p-1.5 rounded-lg text-[#C7BBE0] hover:text-white hover:bg-white/10 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Preset Gallery */}
+            <div className="space-y-2">
+              <label className="text-[11px] font-bold uppercase tracking-wider text-[#C7BBE0]">
+                {t("ជ្រើសរើសផ្ទៃស្រាប់", "Presets")}
+              </label>
+              <div className="grid grid-cols-3 gap-2.5">
+                {[
+                  {
+                    name: "Fluted Violet",
+                    type: "image" as const,
+                    value: "/admin-bg.jpg",
+                    preview: "url('/admin-bg.jpg') center/cover",
+                  },
+                  {
+                    name: "Warm Amber",
+                    type: "gradient" as const,
+                    value: "radial-gradient(ellipse 65% 50% at 55% 0%, rgba(224,98,34,0.55), transparent 65%), radial-gradient(ellipse 45% 50% at 95% 40%, rgba(196,78,22,0.35), transparent 65%), #0B0908",
+                    preview: "radial-gradient(circle at 60% 20%, #e06222, #1b110c 70%)",
+                  },
+                  {
+                    name: "Midnight Blue",
+                    type: "gradient" as const,
+                    value: "radial-gradient(ellipse 65% 50% at 45% 0%, rgba(37,99,235,0.50), transparent 65%), radial-gradient(ellipse 50% 50% at 90% 80%, rgba(56,189,248,0.28), transparent 60%), #070B14",
+                    preview: "radial-gradient(circle at 50% 20%, #2563eb, #070b14 75%)",
+                  },
+                  {
+                    name: "Emerald Glow",
+                    type: "gradient" as const,
+                    value: "radial-gradient(ellipse 65% 50% at 50% 0%, rgba(16,185,129,0.42), transparent 65%), radial-gradient(ellipse 50% 50% at 90% 75%, rgba(6,182,212,0.24), transparent 60%), #06110E",
+                    preview: "radial-gradient(circle at 50% 20%, #10b981, #06110e 75%)",
+                  },
+                  {
+                    name: "Matte Graphite",
+                    type: "gradient" as const,
+                    value: "linear-gradient(135deg, #1E1E22 0%, #131316 100%)",
+                    preview: "linear-gradient(135deg, #27272c, #131316)",
+                  },
+                  {
+                    name: "Pitch Black",
+                    type: "gradient" as const,
+                    value: "linear-gradient(135deg, #09090B 0%, #050507 100%)",
+                    preview: "linear-gradient(135deg, #0e0e12, #050507)",
+                  },
+                ].map((preset) => {
+                  const selected = adminBg.value === preset.value;
+                  return (
+                    <button
+                      key={preset.name}
+                      type="button"
+                      onClick={() => updateAdminBg({ type: preset.type, value: preset.value })}
+                      className={`group relative h-16 rounded-xl overflow-hidden border transition-all cursor-pointer ${
+                        selected
+                          ? "border-[#C4B5FD] ring-2 ring-[#7C3AED]/60"
+                          : "border-white/15 hover:border-white/40"
+                      }`}
+                      style={{ background: preset.preview }}
+                    >
+                      <span className="absolute inset-x-0 bottom-0 px-2 py-1 text-[10px] font-semibold text-white bg-black/55 backdrop-blur-xs text-left truncate">
+                        {preset.name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Upload Custom Image */}
+            <div className="space-y-2">
+              <label className="text-[11px] font-bold uppercase tracking-wider text-[#C7BBE0]">
+                {t("Upload រូបផ្ទាល់ខ្លួន ឬ ដាក់ Link", "Upload Custom Image or URL")}
+              </label>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <label className="shrink-0 px-3.5 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{t("Upload រូបភាព", "Upload Image")}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleUploadAdminBg}
+                    className="hidden"
+                  />
+                </label>
+                <div className="flex-1 flex gap-1.5">
+                  <input
+                    type="text"
+                    value={bgUrlInput}
+                    onChange={(e) => setBgUrlInput(e.target.value)}
+                    placeholder="https://... (image URL)"
+                    className="flex-1 px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white placeholder-[#8E80AB] outline-none focus:border-[#A78BFA]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const trimmed = bgUrlInput.trim();
+                      if (!trimmed) return;
+                      updateAdminBg({ type: "image", value: trimmed });
+                      setBgUrlInput("");
+                      notifySuccess(t("បានដាក់ Background URL រួចរាល់!", "Background URL applied!"));
+                    }}
+                    className="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold text-white cursor-pointer"
+                  >
+                    {t("ប្រើ", "Apply")}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Fine-tune sliders */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+              <label className="space-y-1">
+                <div className="flex justify-between text-[11px] text-[#D7CEEA]">
+                  <span>{t("ភាពងងឹត", "Darkness")}</span>
+                  <span className="font-mono">{adminBg.overlay}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={75}
+                  value={adminBg.overlay}
+                  onChange={(e) => updateAdminBg({ overlay: Number(e.target.value) })}
+                  className="w-full accent-[#7C3AED] cursor-pointer"
+                />
+              </label>
+
+              <label className="space-y-1">
+                <div className="flex justify-between text-[11px] text-[#D7CEEA]">
+                  <span>{t("ភាពក្រាស់កញ្ចក់", "Card Opacity")}</span>
+                  <span className="font-mono">{adminBg.glassAlpha}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={15}
+                  max={85}
+                  value={adminBg.glassAlpha}
+                  onChange={(e) => updateAdminBg({ glassAlpha: Number(e.target.value) })}
+                  className="w-full accent-[#7C3AED] cursor-pointer"
+                />
+              </label>
+
+              <label className="space-y-1">
+                <div className="flex justify-between text-[11px] text-[#D7CEEA]">
+                  <span>{t("Blur កញ្ចក់", "Glass Blur")}</span>
+                  <span className="font-mono">{adminBg.blur}px</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={20}
+                  value={adminBg.blur}
+                  onChange={(e) => updateAdminBg({ blur: Number(e.target.value) })}
+                  className="w-full accent-[#7C3AED] cursor-pointer"
+                />
+              </label>
+            </div>
+
+            <div className="flex items-center justify-between pt-2 border-t border-white/10">
+              <button
+                type="button"
+                onClick={() =>
+                  updateAdminBg({
+                    type: "image",
+                    value: "/admin-bg.jpg",
+                    overlay: 18,
+                    glassAlpha: 42,
+                    blur: 8,
+                  })
+                }
+                className="text-xs font-medium text-[#C7BBE0] hover:text-white cursor-pointer"
+              >
+                {t("ត្រឡប់ទៅដើម (Reset)", "Reset to Default")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setBgModalOpen(false)}
+                className="px-4 py-2 rounded-full bg-white text-[#120B21] hover:bg-[#EAE3F7] text-xs font-bold cursor-pointer"
+              >
+                {t("រួចរាល់", "Done")}
               </button>
             </div>
           </div>
