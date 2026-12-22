@@ -306,13 +306,16 @@ export const Navbar: React.FC<NavbarProps> = ({
             </Link>
 
             {/* 6. Support / Contact */}
-            <button
-              type="button"
-              onClick={() => scrollToSection("footer-contact")}
-              className="py-1.5 text-[#1D1D1F]/70 hover:text-[#1D1D1F] transition-colors cursor-pointer"
+            <Link
+              href="/contact"
+              className={`py-1.5 transition-colors ${
+                pathname === "/contact"
+                  ? "text-[#1D1D1F] font-semibold"
+                  : "text-[#1D1D1F]/70 hover:text-[#1D1D1F]"
+              }`}
             >
-              {t("ទំនាក់ទំនង", "Support")}
-            </button>
+              {t("ទំនាក់ទំនង", "Contact")}
+            </Link>
           </nav>
 
           {/* Right Action Cluster: Minimal Monochrome Controls */}
@@ -508,13 +511,15 @@ export const Navbar: React.FC<NavbarProps> = ({
               {t("តាមដានការបញ្ជាទិញ", "TRACKING")}
             </Link>
 
-            <button
-              type="button"
-              onClick={() => scrollToSection("footer-contact")}
-              className="w-full text-left px-3 py-2.5 rounded-lg text-slate-700 hover:bg-slate-50"
+            <Link
+              href="/contact"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className={`block w-full text-left px-3 py-2.5 rounded-lg ${
+                pathname === "/contact" ? "text-[#1D1D1F] bg-[#F5F5F7] font-semibold" : "text-slate-700 hover:bg-slate-50"
+              }`}
             >
               {t("ទំនាក់ទំនង", "CONTACT US")}
-            </button>
+            </Link>
 
             <div className="pt-3 border-t border-slate-200 space-y-2">
               {isLoggedIn ? (

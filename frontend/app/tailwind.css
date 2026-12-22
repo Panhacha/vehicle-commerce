@@ -126,6 +126,8 @@
     --text-3xl--line-height: calc(2.25 / 1.875);
     --text-4xl: 2.25rem;
     --text-4xl--line-height: calc(2.5 / 2.25);
+    --text-5xl: 3rem;
+    --text-5xl--line-height: 1;
     --text-6xl: 3.75rem;
     --text-6xl--line-height: 1;
     --font-weight-normal: 400;
@@ -1104,6 +1106,9 @@
   }
   .cursor-pointer {
     cursor: pointer;
+  }
+  .resize-none {
+    resize: none;
   }
   .resize-y {
     resize: vertical;
@@ -2889,6 +2894,9 @@
   .pt-6 {
     padding-top: calc(var(--spacing) * 6);
   }
+  .pt-14 {
+    padding-top: calc(var(--spacing) * 14);
+  }
   .pt-16 {
     padding-top: calc(var(--spacing) * 16);
   }
@@ -2939,6 +2947,9 @@
   }
   .pb-8 {
     padding-bottom: calc(var(--spacing) * 8);
+  }
+  .pb-10 {
+    padding-bottom: calc(var(--spacing) * 10);
   }
   .pb-12 {
     padding-bottom: calc(var(--spacing) * 12);
@@ -3044,6 +3055,9 @@
   .text-\[10px\] {
     font-size: 10px;
   }
+  .text-\[11\.5px\] {
+    font-size: 11.5px;
+  }
   .text-\[11px\] {
     font-size: 11px;
   }
@@ -3058,6 +3072,9 @@
   }
   .text-\[13px\] {
     font-size: 13px;
+  }
+  .text-\[14\.5px\] {
+    font-size: 14.5px;
   }
   .text-\[14px\] {
     font-size: 14px;
@@ -3471,6 +3488,9 @@
   }
   .placeholder-\[\#8E80AB\]::placeholder {
     color: #8E80AB;
+  }
+  .placeholder-\[\#86868B\]::placeholder {
+    color: #86868B;
   }
   .placeholder-slate-400::placeholder {
     color: var(--color-slate-400);
@@ -4028,6 +4048,9 @@
       --tw-scale-z: 110%;
       scale: var(--tw-scale-x) var(--tw-scale-y);
     }
+    .hover\:border-\[\#1D1D1F\]\/25:hover {
+      border-color: color-mix(in oklab, #1D1D1F 25%, transparent);
+    }
     .hover\:border-\[\#3F3F46\]:hover {
       border-color: #3F3F46;
     }
@@ -4496,6 +4519,9 @@
       box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
     }
   }
+  .focus\:border-\[\#1D1D1F\]:focus {
+    border-color: #1D1D1F;
+  }
   .focus\:border-\[\#0071E3\]:focus {
     border-color: #0071E3;
   }
@@ -4857,6 +4883,9 @@
     .sm\:pt-8 {
       padding-top: calc(var(--spacing) * 8);
     }
+    .sm\:pt-20 {
+      padding-top: calc(var(--spacing) * 20);
+    }
     .sm\:pt-24 {
       padding-top: calc(var(--spacing) * 24);
     }
@@ -4877,6 +4906,10 @@
     .sm\:text-4xl {
       font-size: var(--text-4xl);
       line-height: var(--tw-leading, var(--text-4xl--line-height));
+    }
+    .sm\:text-5xl {
+      font-size: var(--text-5xl);
+      line-height: var(--tw-leading, var(--text-5xl--line-height));
     }
     .sm\:text-6xl {
       font-size: var(--text-6xl);
@@ -4903,6 +4936,9 @@
     }
     .sm\:text-\[13px\] {
       font-size: 13px;
+    }
+    .sm\:text-\[16px\] {
+      font-size: 16px;
     }
     .sm\:text-\[17px\] {
       font-size: 17px;
