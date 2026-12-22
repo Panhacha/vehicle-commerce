@@ -220,7 +220,7 @@ export const Hero: React.FC<HeroProps> = ({
 
   return (
     <section className="relative bg-gradient-to-b from-[#F8FAFC] via-[#FFFFFF] to-[#FFFFFF] pt-5 sm:pt-7 pb-8 sm:pb-10 select-none overflow-hidden border-b border-slate-100">
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="relative z-10 w-full px-4 sm:px-8 lg:px-12 xl:px-16">
         {/* Auto-Playing Clean White Banner Carousel */}
         <div
           className="relative rounded-3xl overflow-hidden bg-white border border-slate-200 shadow-[0_14px_40px_-18px_rgba(15,23,42,0.12)]"
@@ -240,7 +240,7 @@ export const Hero: React.FC<HeroProps> = ({
                 className="w-full shrink-0 grid grid-cols-1 lg:grid-cols-12 items-center bg-gradient-to-br from-white via-white to-slate-50/90"
               >
                 {/* Left Content Column */}
-                <div className="lg:col-span-5 p-6 sm:p-10 lg:p-12 space-y-4 text-center lg:text-left order-2 lg:order-1">
+                <div className="lg:col-span-5 p-6 sm:p-10 lg:pl-20 lg:pr-10 lg:py-14 space-y-4 text-center lg:text-left order-2 lg:order-1">
                   <h1 className="text-2xl sm:text-4xl lg:text-[42px] font-black text-slate-900 tracking-tight leading-[1.15]">
                     {t(slide.titleKm, slide.titleEn)}{" "}
                     <span className="text-[#0071E3] block mt-1">
@@ -291,7 +291,7 @@ export const Hero: React.FC<HeroProps> = ({
                 </div>
 
                 {/* Right Vehicle Image Column */}
-                <div className="lg:col-span-7 relative h-[220px] sm:h-[310px] lg:h-[390px] bg-gradient-to-br from-slate-50 to-slate-100/80 overflow-hidden order-1 lg:order-2">
+                <div className="lg:col-span-7 relative h-[240px] sm:h-[340px] lg:h-[460px] xl:h-[520px] bg-gradient-to-br from-slate-50 to-slate-100/80 overflow-hidden order-1 lg:order-2">
                   <img
                     src={slide.image}
                     alt={slide.imageAlt}

@@ -142,6 +142,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [sidebarSearch, setSidebarSearch] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [uiHydrated, setUiHydrated] = useState(false);
+  // Keep visited tabs mounted (hidden via CSS) so open modals, form drafts,
+  // running AI tasks, filters, and scroll position persist when switching tabs.
+  const [visitedTabs, setVisitedTabs] = useState<Set<TabType>>(() => new Set(["overview"]));
+
+  useEffect(() => {
+    setVisitedTabs((prev) => {
+      if (prev.has(activeTab)) return prev;
+      const next = new Set(prev);
+      next.add(activeTab);
+      return next;
+    });
+  }, [activeTab]);
 
   useEffect(() => {
     const saved = readStorage<{
@@ -1861,23 +1873,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           )}
 
           {/* ======================================================== */}
-          {/* 2. VIEW: VEHICLES & INVENTORY (100% Product Control + Smart Filters) */}
+          {/* 2. VIEW: VEHICLES & INVENTORY (Keep-Alive so modals/AI/drafts survive tab switches) */}
           {/* ======================================================== */}
-          {activeTab === "inventory" && (
-            <AdminInventoryManager
-              adminProducts={adminProductsList}
-              inventory={inventoryList}
-              categories={categories}
-              selectedBranchId={selectedBranchId}
-              token={token}
-              currentRole={currentRole}
-              onProductsChange={setAdminProductsList}
-              onOpenAddUnit={() => setVehicleModalOpen(true)}
-              onOpenAddPartsStock={() => setStockModalOpen(true)}
-              onOpenTransfer={() => setTransferModalOpen(true)}
-              onSuccess={notifySuccess}
-              onError={setApiError}
-            />
+          {visitedTabs.has("inventory") && (
+            <div className={activeTab === "inventory" ? "" : "hidden"}>
+              <AdminInventoryManager
+                adminProducts={adminProductsList}
+                inventory={inventoryList}
+                categories={categories}
+                selectedBranchId={selectedBranchId}
+                token={token}
+                currentRole={currentRole}
+                onProductsChange={setAdminProductsList}
+                onOpenAddUnit={() => setVehicleModalOpen(true)}
+                onOpenAddPartsStock={() => setStockModalOpen(true)}
+                onOpenTransfer={() => setTransferModalOpen(true)}
+                onSuccess={notifySuccess}
+                onError={setApiError}
+              />
+            </div>
           )}
 
           {/* ======================================================== */}
@@ -2805,15 +2819,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           )}
 
-          {activeTab === "customers" && (currentRole === "SUPER_ADMIN" || currentRole === "BRANCH_ADMIN") && (
-            <AdminCustomerMonitor
-              customers={customersList}
-              token={token}
-              currentRole={currentRole}
-              onCustomersChange={setCustomersList}
-              onSuccess={notifySuccess}
-              onError={setApiError}
-            />
+          {visitedTabs.has("customers") && (currentRole === "SUPER_ADMIN" || currentRole === "BRANCH_ADMIN") && (
+            <div className={activeTab === "customers" ? "" : "hidden"}>
+              <AdminCustomerMonitor
+                customers={customersList}
+                token={token}
+                currentRole={currentRole}
+                onCustomersChange={setCustomersList}
+                onSuccess={notifySuccess}
+                onError={setApiError}
+              />
+            </div>
           )}
 
           {/* ======================================================== */}
@@ -2832,24 +2848,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           {/* ======================================================== */}
           {/* VIEW: BAKONG OPEN API & KHQR SETTINGS */}
           {/* ======================================================== */}
-          {activeTab === "bakong" && currentRole === "SUPER_ADMIN" && (
-            <AdminBakongSettings
-              token={token}
-              onSuccess={notifySuccess}
-              onError={setApiError}
-            />
+          {visitedTabs.has("bakong") && currentRole === "SUPER_ADMIN" && (
+            <div className={activeTab === "bakong" ? "" : "hidden"}>
+              <AdminBakongSettings
+                token={token}
+                onSuccess={notifySuccess}
+                onError={setApiError}
+              />
+            </div>
           )}
 
           {/* ======================================================== */}
           {/* VIEW: CUSTOMER TESTIMONIALS MANAGER */}
           {/* ======================================================== */}
-          {activeTab === "testimonials" &&
+          {visitedTabs.has("testimonials") &&
             (currentRole === "SUPER_ADMIN" || currentRole === "BRANCH_ADMIN") && (
-              <AdminTestimonialsManager
-                token={token}
-                onSuccess={notifySuccess}
-                onError={setApiError}
-              />
+              <div className={activeTab === "testimonials" ? "" : "hidden"}>
+                <AdminTestimonialsManager
+                  token={token}
+                  onSuccess={notifySuccess}
+                  onError={setApiError}
+                />
+              </div>
             )}
         </div>
       </main>

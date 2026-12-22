@@ -23,11 +23,21 @@ import {
   ChevronRight,
   Loader2,
   RefreshCw,
+  Upload,
+  Sparkles,
 } from "lucide-react";
 import { AdminProductMetric, BranchInventoryItem, CategoryRecord } from "./types";
 import { MOCK_PRODUCTS } from "./mockData";
 import { adminApi } from "./adminApi";
 import { useLanguage } from "./LanguageContext";
+import { removeImageBackground } from "@/lib/removeBg";
+import {
+  POPULAR_MAKES,
+  NhtsaModel,
+  fetchModelsForMakeYear,
+  buildVehicleSku,
+} from "@/lib/nhtsa";
+import { NhtsaModelPicker } from "./NhtsaModelPicker";
 
 type StockFilterType =
   | "ALL"
@@ -63,7 +73,7 @@ function resolveProductImages(raw: string[] | string | undefined, productId: str
     try {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) list = parsed.filter(Boolean);
-    } catch {}
+    } catch { }
   }
   if (list.length > 0) return list;
 
@@ -105,6 +115,18 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
   // Create / Edit Product Modal State
   const [upsertOpen, setUpsertOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<AdminProductMetric | null>(null);
+  const [formStockQty, setFormStockQty] = useState<number>(1);
+  const [formBranchId, setFormBranchId] = useState<string>("");
+
+  const availableBranches = useMemo(() => {
+    const map = new Map<string, string>();
+    inventory.forEach((it) => {
+      if (it.branch_id && !map.has(it.branch_id)) {
+        map.set(it.branch_id, it.branch_name || it.branch_id);
+      }
+    });
+    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+  }, [inventory]);
   const [savingProduct, setSavingProduct] = useState(false);
   const [formState, setFormState] = useState({
     category_id: categories[0]?.id || "",
@@ -119,6 +141,127 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
     image_url: "",
     is_active: true,
   });
+
+  // AI Background Removal state
+  const [autoRemoveBg, setAutoRemoveBg] = useState(true);
+  const [removingBg, setRemovingBg] = useState(false);
+  const [bgProgress, setBgProgress] = useState(0);
+  const [bgStage, setBgStage] = useState("");
+
+  // Multi-select & Bulk Actions state
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkLabel, setBulkLabel] = useState("");
+  const [bulkDone, setBulkDone] = useState(0);
+  const [bulkTotal, setBulkTotal] = useState(0);
+
+  // Free NHTSA vPIC Vehicle API auto-fill state
+  const [nhtsaMake, setNhtsaMake] = useState("Toyota");
+  const [nhtsaYear, setNhtsaYear] = useState(2026);
+  const [nhtsaModels, setNhtsaModels] = useState<NhtsaModel[]>([]);
+  const [nhtsaLoading, setNhtsaLoading] = useState(false);
+
+  const handleFetchNhtsaModels = async () => {
+    setNhtsaLoading(true);
+    try {
+      const models = await fetchModelsForMakeYear(nhtsaMake, nhtsaYear);
+      setNhtsaModels(models);
+      if (models.length === 0) {
+        onError(
+          t(
+            `រកមិនឃើញម៉ូដែលសម្រាប់ ${nhtsaMake} ${nhtsaYear} ទេ (សាកឆ្នាំផ្សេង)`,
+            `No models found for ${nhtsaMake} ${nhtsaYear}. Try another year.`
+          )
+        );
+      } else {
+        onSuccess(
+          t(
+            `ទាញបាន ${models.length} ម៉ូដែលពី NHTSA API (${nhtsaMake} ${nhtsaYear})!`,
+            `Loaded ${models.length} official models from NHTSA API (${nhtsaMake} ${nhtsaYear})!`
+          )
+        );
+      }
+    } catch (err: any) {
+      onError(err?.message || "Failed to fetch models from NHTSA API.");
+    } finally {
+      setNhtsaLoading(false);
+    }
+  };
+
+  const applyNhtsaModel = (modelName: string, previewImageUrl?: string | null) => {
+    if (!modelName) return;
+    const mLower = modelName.toLowerCase();
+    const bLower = nhtsaMake.toLowerCase();
+    const matchedMock = MOCK_PRODUCTS.find(
+      (mp) =>
+        mp.brand.toLowerCase() === bLower &&
+        (mp.model.toLowerCase() === mLower ||
+          mp.name.toLowerCase().includes(mLower))
+    );
+    setFormState((s) => ({
+      ...s,
+      brand: nhtsaMake,
+      model: modelName,
+      year: nhtsaYear,
+      name: `${nhtsaMake} ${modelName}`,
+      sku: buildVehicleSku(nhtsaMake, modelName, nhtsaYear),
+      image_url: matchedMock?.images?.[0] || previewImageUrl || s.image_url,
+      base_price: matchedMock?.base_price || s.base_price,
+      description: matchedMock?.description || s.description,
+    }));
+  };
+
+  const runRemoveBg = async (source: File | string) => {
+    setRemovingBg(true);
+    setBgProgress(5);
+    setBgStage(t("កំពុងរៀបចំ AI...", "Preparing AI..."));
+    try {
+      const pngDataUrl = await removeImageBackground(source, (pct, stage) => {
+        setBgProgress(pct);
+        setBgStage(stage);
+      });
+      setFormState((s) => ({ ...s, image_url: pngDataUrl }));
+      onSuccess(
+        t(
+          "បានលុប background ដោយស្វ័យប្រវត្តិរួចរាល់! រូបភាពរថយន្តស្អាតដូច Showroom។",
+          "Background removed automatically! Your vehicle image is now a clean transparent PNG."
+        )
+      );
+    } catch (err: any) {
+      onError(
+        err?.message ||
+        t(
+          "មិនអាចលុប background បានទេ (សូមសាក upload រូបពីកុំព្យូទ័រ)។",
+          "Could not remove background. If using a URL, try uploading the image file directly."
+        )
+      );
+    } finally {
+      setRemovingBg(false);
+      setBgProgress(0);
+      setBgStage("");
+    }
+  };
+
+  const handleVehicleImageFile = (file?: File) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      onError(t("សូមជ្រើសរើសឯកសាររូបភាព (JPG, PNG, WebP)។", "Please select an image file (JPG, PNG, WebP)."));
+      return;
+    }
+
+    if (autoRemoveBg) {
+      void runRemoveBg(file);
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setFormState((s) => ({ ...s, image_url: reader.result as string }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   useEffect(() => {
     setCurrentPage(1);
@@ -239,6 +382,12 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
 
   const openCreateModal = () => {
     setEditingProduct(null);
+    setFormStockQty(1);
+    setFormBranchId(
+      selectedBranchId && selectedBranchId !== "ALL"
+        ? selectedBranchId
+        : availableBranches[0]?.id || ""
+    );
     setFormState({
       category_id: categories[0]?.id || "",
       sku: `VH-${Math.floor(1000 + Math.random() * 9000)}`,
@@ -257,6 +406,12 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
 
   const openEditModal = (p: (typeof enrichedProducts)[0]) => {
     setEditingProduct(p);
+    setFormStockQty(0);
+    setFormBranchId(
+      selectedBranchId && selectedBranchId !== "ALL"
+        ? selectedBranchId
+        : availableBranches[0]?.id || ""
+    );
     setFormState({
       category_id: p.category_id || categories[0]?.id || "",
       sku: p.sku || "",
@@ -295,18 +450,84 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
         is_active: formState.is_active,
       };
 
+      const addStockForProduct = async (
+        productId: string,
+        qtyRaw: number,
+        branchId: string
+      ) => {
+        const qty = Math.min(50, Math.max(0, Math.floor(qtyRaw)));
+        if (!productId || qty <= 0 || !branchId) return 0;
+
+        const cat = categories.find((c) => c.id === payload.category_id);
+        const catType = (cat?.type || "").toUpperCase();
+        const isQuantityBased = catType === "SPARE_PART" || catType === "BICYCLE";
+
+        if (isQuantityBased) {
+          await adminApi("/admin/inventory/stock", token, {
+            method: "POST",
+            body: JSON.stringify({
+              branch_id: branchId,
+              product_id: productId,
+              quantity: qty,
+              min_threshold: 1,
+            }),
+          });
+          return qty;
+        }
+
+        // Cars / EVs / SUVs use VIN-tracked vehicle units
+        const cleanSku = payload.sku.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 8) || "VH";
+        const stamp = String(Date.now()).slice(-5);
+        for (let i = 0; i < qty; i++) {
+          await adminApi("/admin/inventory/vehicles", token, {
+            method: "POST",
+            body: JSON.stringify({
+              branch_id: branchId,
+              product_id: productId,
+              vin: `${cleanSku}${stamp}${String(i + 1).padStart(2, "0")}`,
+              color: "Standard",
+              mileage_km: 0,
+              cost_price: Math.max(0, Math.round(payload.base_price * 0.85)),
+              selling_price: Math.max(1, payload.base_price),
+            }),
+          });
+        }
+        return qty;
+      };
+
       if (editingProduct) {
         await adminApi(`/admin/products/${editingProduct.id}`, token, {
           method: "PUT",
           body: JSON.stringify(payload),
         });
-        onSuccess(`បានកែប្រែ Product "${payload.name}" រួចរាល់!`);
+        if (formStockQty > 0 && formBranchId) {
+          const added = await addStockForProduct(editingProduct.id, formStockQty, formBranchId);
+          onSuccess(
+            t(
+              `បានកែប្រែ "${payload.name}" និងបន្ថែមស្តុក +${added} គ្រឿង!`,
+              `Updated "${payload.name}" and added +${added} stock!`
+            )
+          );
+        } else {
+          onSuccess(`បានកែប្រែ Product "${payload.name}" រួចរាល់!`);
+        }
       } else {
-        await adminApi("/admin/products", token, {
+        const created = await adminApi<{ data?: { id?: string } }>("/admin/products", token, {
           method: "POST",
           body: JSON.stringify(payload),
         });
-        onSuccess(`បានបង្កើត Product ថ្មី "${payload.name}" រួចរាល់!`);
+        const newId = created?.data?.id;
+        if (newId && formStockQty > 0 && formBranchId) {
+          const added = await addStockForProduct(newId, formStockQty, formBranchId);
+          onSuccess(
+            t(
+              `បានបង្កើត "${payload.name}" ជាមួយស្តុក ${added} គ្រឿង!`,
+              `Created "${payload.name}" with ${added} units in stock!`
+            )
+          );
+        } else {
+          onSuccess(`បានបង្កើត Product ថ្មី "${payload.name}" រួចរាល់!`);
+        }
       }
 
       setUpsertOpen(false);
@@ -336,11 +557,201 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
 
   const handleDeleteProduct = async (p: AdminProductMetric) => {
     try {
-      await adminApi(`/admin/products/${p.id}`, token, { method: "DELETE" });
+      const res = await adminApi<{ status?: string; archived?: boolean; message?: string }>(
+        `/admin/products/${p.id}`,
+        token,
+        { method: "DELETE" }
+      );
       await reloadAdminProducts();
-      onSuccess(`Product "${p.name}" deleted or archived.`);
+      if (res?.archived) {
+        onSuccess(
+          t(
+            `"${p.name}" មានទិន្នន័យស្តុក ឬការកុម្ម៉ង់ — ប្រព័ន្ធបានលាក់វាពីគេហទំព័រអតិថិជន (Hidden) ដោយសុវត្ថិភាព!`,
+            `"${p.name}" has existing stock or orders, so it was safely hidden (archived) from the storefront.`
+          )
+        );
+      } else {
+        onSuccess(
+          t(
+            `បានលុប "${p.name}" ចេញពីប្រព័ន្ធដោយជោគជ័យ!`,
+            `"${p.name}" was permanently deleted.`
+          )
+        );
+      }
     } catch (err: any) {
       onError(err?.message || "Failed to remove product.");
+    }
+  };
+
+  // Multi-select helpers
+  const toggleSelectOne = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const allPageSelected =
+    paginatedProducts.length > 0 && paginatedProducts.every((p) => selectedIds.has(p.id));
+
+  const toggleSelectPage = () => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allPageSelected) {
+        paginatedProducts.forEach((p) => next.delete(p.id));
+      } else {
+        paginatedProducts.forEach((p) => next.add(p.id));
+      }
+      return next;
+    });
+  };
+
+  const selectAllFiltered = () => {
+    setSelectedIds(new Set(filteredProducts.map((p) => p.id)));
+  };
+
+  const clearSelection = () => {
+    setSelectedIds(new Set());
+  };
+
+  const selectedProducts = useMemo(
+    () => enrichedProducts.filter((p) => selectedIds.has(p.id)),
+    [enrichedProducts, selectedIds]
+  );
+
+  const handleBulkVisibility = async (isActive: boolean) => {
+    if (selectedProducts.length === 0 || bulkBusy) return;
+    setBulkBusy(true);
+    setBulkDone(0);
+    setBulkTotal(selectedProducts.length);
+    setBulkLabel(isActive ? t("កំពុងបង្ហាញ...", "Showing...") : t("កំពុងលាក់...", "Hiding..."));
+    let ok = 0;
+    let fail = 0;
+    for (const p of selectedProducts) {
+      try {
+        await adminApi(`/admin/products/${p.id}/status`, token, {
+          method: "PATCH",
+          body: JSON.stringify({ is_active: isActive }),
+        });
+        ok++;
+      } catch {
+        fail++;
+      }
+      setBulkDone((n) => n + 1);
+    }
+    await reloadAdminProducts();
+    setBulkBusy(false);
+    setBulkLabel("");
+    clearSelection();
+    if (fail > 0) {
+      onError(t(`ជោគជ័យ ${ok}, បរាជ័យ ${fail}`, `Updated ${ok} items, ${fail} failed.`));
+    } else {
+      onSuccess(
+        isActive
+          ? t(`បានបង្ហាញឡាន ${ok} គ្រឿងលើគេហទំព័រ!`, `Shown ${ok} vehicles on storefront!`)
+          : t(`បានលាក់ឡាន ${ok} គ្រឿងពីគេហទំព័រ!`, `Hidden ${ok} vehicles from storefront!`)
+      );
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedProducts.length === 0 || bulkBusy) return;
+    setBulkBusy(true);
+    setBulkDone(0);
+    setBulkTotal(selectedProducts.length);
+    setBulkLabel(t("កំពុងលុប / លាក់...", "Deleting / Archiving..."));
+    let deleted = 0;
+    let archived = 0;
+    let failed = 0;
+    for (const p of selectedProducts) {
+      try {
+        const res = await adminApi<{ archived?: boolean }>(`/admin/products/${p.id}`, token, {
+          method: "DELETE",
+        });
+        if (res?.archived) archived++;
+        else deleted++;
+      } catch {
+        failed++;
+      }
+      setBulkDone((n) => n + 1);
+    }
+    await reloadAdminProducts();
+    setBulkBusy(false);
+    setBulkLabel("");
+    clearSelection();
+    const msg = t(
+      `លុបដាច់ ${deleted} • លាក់ទុក (Hidden) ${archived}${failed > 0 ? ` • បរាជ័យ ${failed}` : ""}`,
+      `Deleted ${deleted} • Archived (Hidden) ${archived}${failed > 0 ? ` • Failed ${failed}` : ""}`
+    );
+    if (failed > 0 && deleted === 0 && archived === 0) onError(msg);
+    else onSuccess(msg);
+  };
+
+  const handleBulkRemoveBg = async () => {
+    if (selectedProducts.length === 0 || bulkBusy) return;
+    setBulkBusy(true);
+    setBulkDone(0);
+    setBulkTotal(selectedProducts.length);
+    let ok = 0;
+    let fail = 0;
+    const failedNames: string[] = [];
+
+    for (let i = 0; i < selectedProducts.length; i++) {
+      const p = selectedProducts[i];
+      setBulkLabel(
+        t(
+          `AI កំពុងលុប BG (${i + 1}/${selectedProducts.length}): ${p.name}`,
+          `Removing BG (${i + 1}/${selectedProducts.length}): ${p.name}`
+        )
+      );
+      try {
+        if (!p.imageUrl) throw new Error("No image");
+        const pngDataUrl = await removeImageBackground(p.imageUrl);
+        await adminApi(`/admin/products/${p.id}`, token, {
+          method: "PUT",
+          body: JSON.stringify({
+            category_id: p.category_id,
+            sku: p.sku,
+            name: p.name,
+            brand: p.brand || "Toyota",
+            model: p.model || p.name,
+            year: Number(p.year) || 2026,
+            base_price: Number(p.base_price) || 1000,
+            condition: p.condition || "NEW",
+            description: p.description || "",
+            images: [pngDataUrl],
+            is_active: p.is_active,
+          }),
+        });
+        ok++;
+      } catch {
+        fail++;
+        failedNames.push(p.name);
+      }
+      setBulkDone(i + 1);
+    }
+
+    await reloadAdminProducts();
+    setBulkBusy(false);
+    setBulkLabel("");
+    clearSelection();
+
+    if (fail > 0) {
+      onError(
+        t(
+          `លុប BG បាន ${ok}/${selectedProducts.length} • បរាជ័យ ${fail} (${failedNames.slice(0, 3).join(", ")}${fail > 3 ? "..." : ""}) — អាចជាប់ CORS`,
+          `Removed BG on ${ok}/${selectedProducts.length} • Failed ${fail} (${failedNames.slice(0, 3).join(", ")}${fail > 3 ? "..." : ""}) — may be blocked by CORS`
+        )
+      );
+    } else {
+      onSuccess(
+        t(
+          `AI បានលុប background លើឡានទាំង ${ok} គ្រឿងដោយជោគជ័យ!`,
+          `AI removed backgrounds on all ${ok} vehicles successfully!`
+        )
+      );
     }
   };
 
@@ -472,17 +883,15 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
                 key={pill.id}
                 type="button"
                 onClick={() => setSmartFilter(pill.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer border ${
-                  active
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer border ${active
                     ? "bg-slate-900 text-amber-400 border-slate-900 shadow-xs"
                     : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
-                }`}
+                  }`}
               >
                 <span>{pill.label}</span>
                 <span
-                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-black ${
-                    active ? "bg-amber-400 text-slate-950" : "bg-white text-slate-700 border border-slate-200"
-                  }`}
+                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-black ${active ? "bg-amber-400 text-slate-950" : "bg-white text-slate-700 border border-slate-200"
+                    }`}
                 >
                   {pill.count}
                 </span>
@@ -564,9 +973,8 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
                 type="button"
                 onClick={() => setViewMode("list")}
                 title="ទម្រង់ជួរដេក (Row / Table View)"
-                className={`p-1.5 rounded-lg cursor-pointer ${
-                  viewMode === "list" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-400"
-                }`}
+                className={`p-1.5 rounded-lg cursor-pointer ${viewMode === "list" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-400"
+                  }`}
               >
                 <List className="w-3.5 h-3.5" />
               </button>
@@ -574,9 +982,8 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
                 type="button"
                 onClick={() => setViewMode("grid")}
                 title="ទម្រង់កាត (Grid View)"
-                className={`p-1.5 rounded-lg cursor-pointer ${
-                  viewMode === "grid" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-400"
-                }`}
+                className={`p-1.5 rounded-lg cursor-pointer ${viewMode === "grid" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-400"
+                  }`}
               >
                 <Grid className="w-3.5 h-3.5" />
               </button>
@@ -606,252 +1013,445 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
           </button>
         </div>
       ) : viewMode === "grid" ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {paginatedProducts.map((p) => {
-            const avail = p.availStock;
-            return (
-              <div
-                key={p.id}
-                className={`bg-white rounded-2xl border p-4 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between ${
-                  !p.is_active ? "border-slate-300 opacity-75" : "border-slate-200/80"
-                }`}
-              >
-                <div className="space-y-2.5">
-                  {/* Status + Price */}
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                        !p.is_active
-                          ? "bg-slate-100 text-slate-600 border-slate-200"
-                          : avail === 0
-                            ? "bg-rose-50 text-rose-700 border-rose-200"
-                            : avail <= 2
-                              ? "bg-amber-50 text-amber-700 border-amber-200"
-                              : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                      }`}
-                    >
-                      {!p.is_active
-                        ? "Hidden"
-                        : avail === 0
-                          ? "Out of Stock"
-                          : avail <= 2
-                            ? "Low Stock"
-                            : "In Stock"}
-                    </span>
-
-                    <span className="text-sm font-mono font-black text-slate-900">
-                      ${Number(p.base_price || 0).toLocaleString()}
-                    </span>
-                  </div>
-
-                  {/* Title & Brand */}
-                  <div>
-                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                      {p.brand} • {p.year} • {p.sku}
-                    </div>
-                    <h4 className="text-sm font-black text-slate-900 truncate mt-0.5" title={p.name}>
-                      {p.name}
-                    </h4>
-                  </div>
-
-                  {/* Clean Studio Image */}
-                  <div className="h-32 rounded-xl bg-white border border-slate-100 flex items-center justify-center p-2 overflow-hidden">
-                    <img
-                      src={p.imageUrl}
-                      alt={p.name}
-                      loading="lazy"
-                      className="max-h-full max-w-full object-contain"
-                      onError={(e: any) => {
-                        e.target.src = "/angles/suv_34.jpg";
-                      }}
-                    />
-                  </div>
-
-                  {/* Stock & Sales Row */}
-                  <div className="grid grid-cols-2 gap-2 pt-1 text-[11px]">
-                    <div className="p-2 rounded-lg bg-slate-50 border border-slate-100">
-                      <div className="text-slate-400 font-semibold">{t("ស្តុកនៅសល់", "Available Stock")}</div>
-                      <div className="font-mono font-black text-slate-900">
-                        {avail} <span className="text-slate-400 font-normal">/ Rsv {p.reservedStock}</span>
-                      </div>
-                    </div>
-                    <div className="p-2 rounded-lg bg-slate-50 border border-slate-100">
-                      <div className="text-slate-400 font-semibold">{t("លក់បាន", "Sold")}</div>
-                      <div
-                        className={`font-mono font-black ${
-                          p.total_sold > 0 ? "text-emerald-600" : "text-slate-400"
-                        }`}
-                      >
-                        {p.total_sold} {t("គ្រឿង", "units")}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 100% Control Actions */}
-                {currentRole !== "STAFF" && (
-                  <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between gap-1.5">
+        <div className="space-y-3">
+          {currentRole !== "STAFF" && (selectedIds.size > 0 || bulkBusy) && (
+            <div className="sticky top-2 z-30 bg-[#1D1D1F] text-white rounded-2xl px-4 py-3 shadow-xl border border-white/10 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 text-xs font-bold">
+                <span className="px-2.5 py-1 rounded-full bg-[#0071E3] text-white font-black tabular-nums">
+                  {bulkBusy ? `${bulkDone}/${bulkTotal}` : `${selectedIds.size} ${t("បានជ្រើស", "selected")}`}
+                </span>
+                {bulkBusy ? (
+                  <span className="inline-flex items-center gap-2 text-white/90">
+                    <Loader2 className="w-4 h-4 animate-spin text-[#2997FF]" />
+                    <span className="truncate max-w-[300px]">{bulkLabel}</span>
+                  </span>
+                ) : (
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => openEditModal(p)}
-                      className="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                      onClick={selectAllFiltered}
+                      className="text-white/80 hover:text-white underline cursor-pointer"
                     >
-                      <Pencil className="w-3 h-3" />
-                      <span>{t("កែប្រែ", "Edit")}</span>
+                      {t(`ជ្រើសទាំងអស់ (${filteredProducts.length})`, `Select all (${filteredProducts.length})`)}
                     </button>
-
+                    <span className="text-white/30">·</span>
                     <button
                       type="button"
-                      onClick={() => handleToggleVisibility(p)}
-                      title={p.is_active ? t("លាក់ពី Storefront", "Hide from storefront") : t("បង្ហាញលើ Storefront", "Show on storefront")}
-                      className={`py-1.5 px-2.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 border cursor-pointer ${
-                        p.is_active
-                          ? "border-slate-200 text-slate-600 hover:bg-slate-50"
-                          : "border-emerald-200 bg-emerald-50 text-emerald-700"
-                      }`}
+                      onClick={clearSelection}
+                      className="text-white/60 hover:text-white cursor-pointer"
                     >
-                      {p.is_active ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                      <span>{p.is_active ? t("លាក់", "Hide") : t("បង្ហាញ", "Show")}</span>
+                      {t("សម្អាត", "Clear")}
                     </button>
-
-                    {currentRole === "SUPER_ADMIN" && (
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteProduct(p)}
-                        title="លុប ឬបិទ"
-                        className="p-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
                   </div>
                 )}
               </div>
-            );
-          })}
+
+              {!bulkBusy && (
+                <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+                  <button
+                    type="button"
+                    onClick={() => void handleBulkRemoveBg()}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#0071E3] hover:bg-[#0058B0] text-white cursor-pointer transition-colors"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>{t("លុប BG (AI)", "Remove BG (AI)")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleBulkVisibility(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer transition-colors"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>{t("បង្ហាញ", "Show")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleBulkVisibility(false)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer transition-colors"
+                  >
+                    <EyeOff className="w-3.5 h-3.5" />
+                    <span>{t("លាក់", "Hide")}</span>
+                  </button>
+                  {currentRole === "SUPER_ADMIN" && (
+                    <button
+                      type="button"
+                      onClick={() => void handleBulkDelete()}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white cursor-pointer transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>{t("លុប", "Delete")}</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {paginatedProducts.map((p) => {
+              const avail = p.availStock;
+              const isSelected = selectedIds.has(p.id);
+              return (
+                <div
+                  key={p.id}
+                  className={`bg-white rounded-2xl border p-4 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between ${isSelected
+                      ? "border-[#0071E3] ring-2 ring-[#0071E3]/20"
+                      : !p.is_active
+                        ? "border-slate-300 opacity-75"
+                        : "border-slate-200/80"
+                    }`}
+                >
+                  <div className="space-y-2.5">
+                    {/* Checkbox + Status + Price */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        {currentRole !== "STAFF" && (
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => toggleSelectOne(p.id)}
+                            aria-label={`Select ${p.name}`}
+                            className="w-4 h-4 rounded accent-[#0071E3] cursor-pointer"
+                          />
+                        )}
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${!p.is_active
+                              ? "bg-slate-100 text-slate-600 border-slate-200"
+                              : avail === 0
+                                ? "bg-rose-50 text-rose-700 border-rose-200"
+                                : avail <= 2
+                                  ? "bg-amber-50 text-amber-700 border-amber-200"
+                                  : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                            }`}
+                        >
+                          {!p.is_active
+                            ? "Hidden"
+                            : avail === 0
+                              ? "Out of Stock"
+                              : avail <= 2
+                                ? "Low Stock"
+                                : "In Stock"}
+                        </span>
+                      </div>
+
+                      <span className="text-sm font-mono font-black text-slate-900">
+                        ${Number(p.base_price || 0).toLocaleString()}
+                      </span>
+                    </div>
+
+                    {/* Title & Brand */}
+                    <div>
+                      <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                        {p.brand} • {p.year} • {p.sku}
+                      </div>
+                      <h4 className="text-sm font-black text-slate-900 truncate mt-0.5" title={p.name}>
+                        {p.name}
+                      </h4>
+                    </div>
+
+                    {/* Clean Studio Image */}
+                    <div className="h-32 rounded-xl bg-white border border-slate-100 flex items-center justify-center p-2 overflow-hidden">
+                      <img
+                        src={p.imageUrl}
+                        alt={p.name}
+                        loading="lazy"
+                        className="max-h-full max-w-full object-contain"
+                        onError={(e: any) => {
+                          e.target.src = "/angles/suv_34.jpg";
+                        }}
+                      />
+                    </div>
+
+                    {/* Stock & Sales Row */}
+                    <div className="grid grid-cols-2 gap-2 pt-1 text-[11px]">
+                      <div className="p-2 rounded-lg bg-slate-50 border border-slate-100">
+                        <div className="text-slate-400 font-semibold">{t("ស្តុកនៅសល់", "Available Stock")}</div>
+                        <div className="font-mono font-black text-slate-900">
+                          {avail} <span className="text-slate-400 font-normal">/ Rsv {p.reservedStock}</span>
+                        </div>
+                      </div>
+                      <div className="p-2 rounded-lg bg-slate-50 border border-slate-100">
+                        <div className="text-slate-400 font-semibold">{t("លក់បាន", "Sold")}</div>
+                        <div
+                          className={`font-mono font-black ${p.total_sold > 0 ? "text-emerald-600" : "text-slate-400"
+                            }`}
+                        >
+                          {p.total_sold} {t("គ្រឿង", "units")}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 100% Control Actions */}
+                  {currentRole !== "STAFF" && (
+                    <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(p)}
+                        className="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                      >
+                        <Pencil className="w-3 h-3" />
+                        <span>{t("កែប្រែ", "Edit")}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleToggleVisibility(p)}
+                        title={p.is_active ? t("លាក់ពី Storefront", "Hide from storefront") : t("បង្ហាញលើ Storefront", "Show on storefront")}
+                        className={`py-1.5 px-2.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 border cursor-pointer ${p.is_active
+                            ? "border-slate-200 text-slate-600 hover:bg-slate-50"
+                            : "border-emerald-200 bg-emerald-50 text-emerald-700"
+                          }`}
+                      >
+                        {p.is_active ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        <span>{p.is_active ? t("លាក់", "Hide") : t("បង្ហាញ", "Show")}</span>
+                      </button>
+
+                      {currentRole === "SUPER_ADMIN" && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteProduct(p)}
+                          title="លុប ឬបិទ"
+                          className="p-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-2xs">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
-                <tr>
-                  <th className="py-3.5 px-4">{t("ផលិតផល (ឈ្មោះ & រូបភាព)", "Product (Name & Photo)")}</th>
-                  <th className="py-3.5 px-3">{t("ម៉ាក / SKU", "Brand / SKU")}</th>
-                  <th className="py-3.5 px-3 text-right">{t("តម្លៃ", "Price")}</th>
-                  <th className="py-3.5 px-3 text-center">{t("ស្តុកនៅសល់ / កក់", "Available / Rsv")}</th>
-                  <th className="py-3.5 px-3 text-center">{t("លក់បាន & ចំណូល", "Sold & Revenue")}</th>
-                  <th className="py-3.5 px-3 text-center">{t("ស្ថានភាព", "Status")}</th>
-                  {currentRole !== "STAFF" && <th className="py-3.5 px-4 text-right">{t("គ្រប់គ្រង", "Actions")}</th>}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-800">
-                {paginatedProducts.map((p) => (
-                  <tr key={p.id} className={`hover:bg-slate-50/80 transition-colors ${!p.is_active ? "opacity-65 bg-slate-50/40" : ""}`}>
-                    <td className="py-3.5 px-4">
-                      <div className="flex items-center gap-3.5">
-                        <div className="w-20 h-12 rounded-lg bg-white border border-slate-200/70 flex items-center justify-center p-1 shrink-0 overflow-hidden">
-                          <img
-                            src={p.imageUrl}
-                            alt={p.name}
-                            loading="lazy"
-                            className="max-h-full max-w-full object-contain"
-                            onError={(e: any) => {
-                              e.target.src = "/angles/suv_34.jpg";
-                            }}
-                          />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="font-black text-sm text-slate-900 truncate max-w-[240px]" title={p.name}>
-                            {p.name}
-                          </div>
-                          <div className="text-[11px] text-slate-500 font-medium mt-0.5">
-                            {p.category_name} • {p.condition}
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-3 font-mono text-[11px] text-slate-500">
-                      <div className="font-sans font-bold text-slate-800">{p.brand} • {p.year}</div>
-                      <div className="text-slate-400">{p.sku}</div>
-                    </td>
-                    <td className="py-3.5 px-3 text-right font-mono font-black text-sm text-slate-900">
-                      ${Number(p.base_price || 0).toLocaleString()}
-                    </td>
-                    <td className="py-3.5 px-3 text-center">
-                      <div className="font-mono font-black text-sm text-slate-900">{p.availStock}</div>
-                      <div className="text-[10px] text-slate-400 font-mono">Rsv: {p.reservedStock}</div>
-                    </td>
-                    <td className="py-3.5 px-3 text-center">
-                      <div className={`font-mono font-black text-sm ${p.total_sold > 0 ? "text-emerald-600" : "text-slate-400"}`}>
-                        {p.total_sold} {t("គ្រឿង", "units")}
-                      </div>
-                      <div className="text-[10px] font-mono text-slate-500">
-                        ${Number(p.total_revenue || 0).toLocaleString()}
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-3 text-center">
-                      <span
-                        className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${
-                          !p.is_active
-                            ? "bg-slate-100 text-slate-600 border-slate-200"
-                            : p.availStock === 0
-                              ? "bg-rose-50 text-rose-700 border-rose-200"
-                              : p.availStock <= 2
-                                ? "bg-amber-50 text-amber-700 border-amber-200"
-                                : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                        }`}
-                      >
-                        {!p.is_active
-                          ? t("កំពុងលាក់", "Hidden")
-                          : p.availStock === 0
-                            ? t("អស់ស្តុក", "Out of Stock")
-                            : p.availStock <= 2
-                              ? t("ជិតអស់ស្តុក", "Low Stock")
-                              : t("មានក្នុងស្តុក", "In Stock")}
-                      </span>
-                    </td>
+        <div className="space-y-3">
+          {currentRole !== "STAFF" && (selectedIds.size > 0 || bulkBusy) && (
+            <div className="sticky top-2 z-30 bg-[#1D1D1F] text-white rounded-2xl px-4 py-3 shadow-xl border border-white/10 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 text-xs font-bold">
+                <span className="px-2.5 py-1 rounded-full bg-[#0071E3] text-white font-black tabular-nums">
+                  {bulkBusy ? `${bulkDone}/${bulkTotal}` : `${selectedIds.size} ${t("បានជ្រើស", "selected")}`}
+                </span>
+                {bulkBusy ? (
+                  <span className="inline-flex items-center gap-2 text-white/90">
+                    <Loader2 className="w-4 h-4 animate-spin text-[#2997FF]" />
+                    <span className="truncate max-w-[340px]">{bulkLabel}</span>
+                  </span>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={selectAllFiltered}
+                      className="text-white/80 hover:text-white underline cursor-pointer"
+                    >
+                      {t(`ជ្រើសទាំងអស់ (${filteredProducts.length})`, `Select all (${filteredProducts.length})`)}
+                    </button>
+                    <span className="text-white/30">·</span>
+                    <button
+                      type="button"
+                      onClick={clearSelection}
+                      className="text-white/60 hover:text-white cursor-pointer"
+                    >
+                      {t("សម្អាត", "Clear")}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {!bulkBusy && (
+                <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+                  <button
+                    type="button"
+                    onClick={() => void handleBulkRemoveBg()}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#0071E3] hover:bg-[#0058B0] text-white cursor-pointer transition-colors"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>{t("លុប BG (AI)", "Remove BG (AI)")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleBulkVisibility(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer transition-colors"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>{t("បង្ហាញ", "Show")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleBulkVisibility(false)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer transition-colors"
+                  >
+                    <EyeOff className="w-3.5 h-3.5" />
+                    <span>{t("លាក់", "Hide")}</span>
+                  </button>
+                  {currentRole === "SUPER_ADMIN" && (
+                    <button
+                      type="button"
+                      onClick={() => void handleBulkDelete()}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white cursor-pointer transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>{t("លុប", "Delete")}</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-2xs">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
+                  <tr>
                     {currentRole !== "STAFF" && (
-                      <td className="py-3.5 px-4 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(p)}
-                            className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs inline-flex items-center gap-1 cursor-pointer"
-                          >
-                            <Pencil className="w-3 h-3" />
-                            <span>{t("កែប្រែ", "Edit")}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleToggleVisibility(p)}
-                            title={p.is_active ? t("លាក់ពី Storefront", "Hide from storefront") : t("បង្ហាញលើ Storefront", "Show on storefront")}
-                            className={`px-2.5 py-1.5 rounded-lg font-bold text-xs inline-flex items-center gap-1 border cursor-pointer ${
-                              p.is_active
-                                ? "border-slate-200 text-slate-600 hover:bg-slate-100"
-                                : "border-emerald-200 bg-emerald-50 text-emerald-700"
-                            }`}
-                          >
-                            {p.is_active ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                            <span>{p.is_active ? t("លាក់", "Hide") : t("បង្ហាញ", "Show")}</span>
-                          </button>
-                          {currentRole === "SUPER_ADMIN" && (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteProduct(p)}
-                              title={t("លុប ឬបិទ", "Delete or archive")}
-                              className="p-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      </td>
+                      <th className="py-3.5 pl-4 pr-1 w-10">
+                        <input
+                          type="checkbox"
+                          checked={allPageSelected}
+                          onChange={toggleSelectPage}
+                          aria-label="Select all on page"
+                          className="w-4 h-4 rounded accent-[#0071E3] cursor-pointer"
+                        />
+                      </th>
                     )}
+                    <th className="py-3.5 px-4">{t("ផលិតផល (ឈ្មោះ & រូបភាព)", "Product (Name & Photo)")}</th>
+                    <th className="py-3.5 px-3">{t("ម៉ាក / SKU", "Brand / SKU")}</th>
+                    <th className="py-3.5 px-3 text-right">{t("តម្លៃ", "Price")}</th>
+                    <th className="py-3.5 px-3 text-center">{t("ស្តុកនៅសល់ / កក់", "Available / Rsv")}</th>
+                    <th className="py-3.5 px-3 text-center">{t("លក់បាន & ចំណូល", "Sold & Revenue")}</th>
+                    <th className="py-3.5 px-3 text-center">{t("ស្ថានភាព", "Status")}</th>
+                    {currentRole !== "STAFF" && <th className="py-3.5 px-4 text-right">{t("គ្រប់គ្រង", "Actions")}</th>}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-800">
+                  {paginatedProducts.map((p) => {
+                    const isSelected = selectedIds.has(p.id);
+                    return (
+                      <tr
+                        key={p.id}
+                        className={`hover:bg-slate-50/80 transition-colors ${isSelected
+                            ? "bg-[#0071E3]/[0.06]"
+                            : !p.is_active
+                              ? "opacity-65 bg-slate-50/40"
+                              : ""
+                          }`}
+                      >
+                        {currentRole !== "STAFF" && (
+                          <td className="py-3.5 pl-4 pr-1">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => toggleSelectOne(p.id)}
+                              aria-label={`Select ${p.name}`}
+                              className="w-4 h-4 rounded accent-[#0071E3] cursor-pointer"
+                            />
+                          </td>
+                        )}
+                        <td className="py-3.5 px-4">
+                          <div className="flex items-center gap-3.5">
+                            <div className="w-20 h-12 rounded-lg bg-white border border-slate-200/70 flex items-center justify-center p-1 shrink-0 overflow-hidden">
+                              <img
+                                src={p.imageUrl}
+                                alt={p.name}
+                                loading="lazy"
+                                className="max-h-full max-w-full object-contain"
+                                onError={(e: any) => {
+                                  e.target.src = "/angles/suv_34.jpg";
+                                }}
+                              />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="font-black text-sm text-slate-900 truncate max-w-[240px]" title={p.name}>
+                                {p.name}
+                              </div>
+                              <div className="text-[11px] text-slate-500 font-medium mt-0.5">
+                                {p.category_name} • {p.condition}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-3 font-mono text-[11px] text-slate-500">
+                          <div className="font-sans font-bold text-slate-800">{p.brand} • {p.year}</div>
+                          <div className="text-slate-400">{p.sku}</div>
+                        </td>
+                        <td className="py-3.5 px-3 text-right font-mono font-black text-sm text-slate-900">
+                          ${Number(p.base_price || 0).toLocaleString()}
+                        </td>
+                        <td className="py-3.5 px-3 text-center">
+                          <div className="font-mono font-black text-sm text-slate-900">{p.availStock}</div>
+                          <div className="text-[10px] text-slate-400 font-mono">Rsv: {p.reservedStock}</div>
+                        </td>
+                        <td className="py-3.5 px-3 text-center">
+                          <div className={`font-mono font-black text-sm ${p.total_sold > 0 ? "text-emerald-600" : "text-slate-400"}`}>
+                            {p.total_sold} {t("គ្រឿង", "units")}
+                          </div>
+                          <div className="text-[10px] font-mono text-slate-500">
+                            ${Number(p.total_revenue || 0).toLocaleString()}
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-3 text-center">
+                          <span
+                            className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${!p.is_active
+                                ? "bg-slate-100 text-slate-600 border-slate-200"
+                                : p.availStock === 0
+                                  ? "bg-rose-50 text-rose-700 border-rose-200"
+                                  : p.availStock <= 2
+                                    ? "bg-amber-50 text-amber-700 border-amber-200"
+                                    : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              }`}
+                          >
+                            {!p.is_active
+                              ? t("កំពុងលាក់", "Hidden")
+                              : p.availStock === 0
+                                ? t("អស់ស្តុក", "Out of Stock")
+                                : p.availStock <= 2
+                                  ? t("ជិតអស់ស្តុក", "Low Stock")
+                                  : t("មានក្នុងស្តុក", "In Stock")}
+                          </span>
+                        </td>
+                        {currentRole !== "STAFF" && (
+                          <td className="py-3.5 px-4 text-right">
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(p)}
+                                className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <Pencil className="w-3 h-3" />
+                                <span>{t("កែប្រែ", "Edit")}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleVisibility(p)}
+                                title={p.is_active ? t("លាក់ពី Storefront", "Hide from storefront") : t("បង្ហាញលើ Storefront", "Show on storefront")}
+                                className={`px-2.5 py-1.5 rounded-lg font-bold text-xs inline-flex items-center gap-1 border cursor-pointer ${p.is_active
+                                    ? "border-slate-200 text-slate-600 hover:bg-slate-100"
+                                    : "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                  }`}
+                              >
+                                {p.is_active ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                                <span>{p.is_active ? t("លាក់", "Hide") : t("បង្ហាញ", "Show")}</span>
+                              </button>
+                              {currentRole === "SUPER_ADMIN" && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteProduct(p)}
+                                  title={t("លុប ឬបិទ", "Delete or archive")}
+                                  className="p-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}
@@ -937,6 +1537,62 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
             </div>
 
             <form onSubmit={handleSaveProduct} className="p-5 sm:p-6 space-y-4 text-xs sm:text-sm">
+              {/* Free NHTSA vPIC Auto-Fill Strip */}
+              <div className="rounded-xl bg-[#F5F5F7] border border-[#E5E5EA] p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#1D1D1F]">
+                    {t("ទាញឈ្មោះម៉ូដែលស្វ័យប្រវត្តិ (NHTSA API — ឥតគិតថ្លៃ)", "Auto-Fill Make & Model (Free NHTSA API)")}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                  <select
+                    value={nhtsaMake}
+                    onChange={(e) => {
+                      setNhtsaMake(e.target.value);
+                      setNhtsaModels([]);
+                    }}
+                    className="sm:col-span-4 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-900"
+                  >
+                    {POPULAR_MAKES.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="number"
+                    min={1995}
+                    max={2027}
+                    value={nhtsaYear}
+                    onChange={(e) => {
+                      setNhtsaYear(Number(e.target.value) || 2026);
+                      setNhtsaModels([]);
+                    }}
+                    className="sm:col-span-3 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-mono font-bold text-slate-900"
+                  />
+                  <button
+                    type="button"
+                    disabled={nhtsaLoading}
+                    onClick={() => void handleFetchNhtsaModels()}
+                    className="sm:col-span-5 px-3 py-2 rounded-lg bg-[#1D1D1F] hover:bg-black disabled:opacity-60 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    {nhtsaLoading ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Search className="w-3.5 h-3.5" />
+                    )}
+                    <span>{t("ទាញបញ្ជីម៉ូដែល", "Fetch Models")}</span>
+                  </button>
+                </div>
+                {nhtsaModels.length > 0 && (
+                  <NhtsaModelPicker
+                    make={nhtsaMake}
+                    year={nhtsaYear}
+                    models={nhtsaModels}
+                    onSelect={(name, imgUrl) => applyNhtsaModel(name, imgUrl)}
+                  />
+                )}
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">{t("ឈ្មោះផលិតផល *", "Product Name *")}</label>
@@ -1037,15 +1693,147 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
                   </select>
                 </div>
 
-                <div className="sm:col-span-2">
-                  <label className="block font-bold text-slate-700 mb-1">{t("តំណភ្ជាប់រូបភាព", "Image URL")}</label>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    {editingProduct
+                      ? t("បន្ថែមស្តុក (+)", "Add Stock Quantity (+)")
+                      : t("ចំនួនស្តុកដំបូង *", "Initial Stock Quantity *")}
+                  </label>
                   <input
-                    type="text"
-                    value={formState.image_url}
-                    onChange={(e) => setFormState((s) => ({ ...s, image_url: e.target.value }))}
-                    placeholder={t("https://... ឬ /angles/suv_34.jpg", "https://... or /angles/suv_34.jpg")}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-900"
+                    type="number"
+                    min="0"
+                    value={formStockQty}
+                    onChange={(e) => setFormStockQty(Math.max(0, Number(e.target.value) || 0))}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-slate-900 font-bold"
                   />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    {t("សាខារក្សាទុកស្តុក", "Stock Branch")}
+                  </label>
+                  <select
+                    value={formBranchId}
+                    onChange={(e) => setFormBranchId(e.target.value)}
+                    disabled={availableBranches.length === 0}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-bold"
+                  >
+                    {availableBranches.length === 0 ? (
+                      <option value="">{t("គ្មានសាខា", "No branch found")}</option>
+                    ) : (
+                      availableBranches.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
+
+                <div className="sm:col-span-2 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="block font-bold text-slate-700">
+                      {t("រូបភាពរថយន្ត (Upload / URL)", "Vehicle Image (Upload or URL)")}
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#0071E3] cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={autoRemoveBg}
+                        onChange={(e) => setAutoRemoveBg(e.target.checked)}
+                        className="rounded text-[#0071E3]"
+                      />
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>{t("លុប Background ស្វ័យប្រវត្តិ (AI)", "Auto Remove Background (AI)")}</span>
+                    </label>
+                  </div>
+
+                  {/* Preview Stage (checkerboard highlights transparency) */}
+                  {formState.image_url && (
+                    <div
+                      className="relative h-36 rounded-xl border border-slate-200 flex items-center justify-center p-2 overflow-hidden"
+                      style={{
+                        backgroundImage:
+                          "linear-gradient(45deg, #f1f1f3 25%, transparent 25%), linear-gradient(-45deg, #f1f1f3 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #f1f1f3 75%), linear-gradient(-45deg, transparent 75%, #f1f1f3 75%)",
+                        backgroundSize: "16px 16px",
+                        backgroundPosition: "0 0, 0 8px, 8px -8px, -8px 0px",
+                      }}
+                    >
+                      <img
+                        src={formState.image_url}
+                        alt="Vehicle preview"
+                        className="max-h-full max-w-full object-contain"
+                      />
+                      {removingBg && (
+                        <div className="absolute inset-0 bg-white/85 backdrop-blur-xs flex flex-col items-center justify-center gap-2 px-6">
+                          <Loader2 className="w-5 h-5 animate-spin text-[#0071E3]" />
+                          <div className="text-[11px] font-bold text-slate-800">
+                            {bgStage} {bgProgress > 0 ? `${bgProgress}%` : ""}
+                          </div>
+                          <div className="w-full max-w-[200px] h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                            <div
+                              className="h-full bg-[#0071E3] transition-all duration-300"
+                              style={{ width: `${bgProgress}%` }}
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {!formState.image_url && removingBg && (
+                    <div className="h-24 rounded-xl border border-slate-200 bg-slate-50 flex flex-col items-center justify-center gap-2 px-6">
+                      <Loader2 className="w-5 h-5 animate-spin text-[#0071E3]" />
+                      <div className="text-[11px] font-bold text-slate-800">
+                        {bgStage} {bgProgress > 0 ? `${bgProgress}%` : ""}
+                      </div>
+                      <div className="w-full max-w-[220px] h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                        <div
+                          className="h-full bg-[#0071E3] transition-all duration-300"
+                          style={{ width: `${bgProgress}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* URL Input + Upload + Manual Remove BG Button */}
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                    <input
+                      type="text"
+                      value={formState.image_url}
+                      onChange={(e) => setFormState((s) => ({ ...s, image_url: e.target.value }))}
+                      placeholder={t("https://... ឬ /angles/suv_34.jpg", "https://... or /angles/suv_34.jpg")}
+                      className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-900"
+                    />
+
+                    <label
+                      className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold cursor-pointer transition-colors whitespace-nowrap ${removingBg ? "opacity-50 pointer-events-none" : ""
+                        }`}
+                    >
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          handleVehicleImageFile(e.target.files?.[0]);
+                          e.currentTarget.value = "";
+                        }}
+                      />
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{t("បញ្ចូលរូប", "Upload")}</span>
+                    </label>
+
+                    {formState.image_url && !removingBg && (
+                      <button
+                        type="button"
+                        onClick={() => void runRemoveBg(formState.image_url)}
+                        title={t("លុបផ្ទៃខាងក្រោយរូបភាពនេះដោយ AI", "Remove background with AI")}
+                        className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#0071E3] hover:bg-[#0058B0] text-white text-xs font-bold cursor-pointer transition-colors whitespace-nowrap"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>{t("លុប BG", "Remove BG")}</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <div className="sm:col-span-2">

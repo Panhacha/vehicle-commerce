@@ -16,6 +16,7 @@ import {
   ShoppingBag,
   Heart,
   Shield,
+  Car,
 } from "lucide-react";
 import { Branch } from "./types";
 import { useCart } from "./CartContext";
@@ -173,53 +174,72 @@ export const Navbar: React.FC<NavbarProps> = ({
         ref={navRef}
         className={`sticky top-0 z-50 transition-all duration-300 text-[#1D1D1F] select-none border-b ${
           isScrolled
-            ? "border-[#D2D2D7]/70 shadow-[0_1px_12px_rgba(0,0,0,0.04)]"
-            : "border-[#E5E5EA]/70"
+            ? "border-black/[0.09] shadow-[0_1px_16px_rgba(0,0,0,0.04)]"
+            : "border-black/[0.06]"
         }`}
         style={{
           backgroundColor: isScrolled
-            ? "rgba(255, 255, 255, 0.82)"
+            ? "rgba(255, 255, 255, 0.78)"
             : "rgba(255, 255, 255, 0.88)",
           backdropFilter: "blur(20px) saturate(180%)",
           WebkitBackdropFilter: "blur(20px) saturate(180%)",
         }}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 sm:h-20 flex items-center justify-between gap-4">
-          {/* Left: Stacked Two-Tone Brand Wordmark + Logo */}
+        <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 h-12 sm:h-[52px] flex items-center justify-between gap-4">
+          {/* Left: Custom Sharp Geometric Stencil Wordmark (RELX-inspired) */}
           <button
             type="button"
             onClick={handleNavHome}
-            className="flex items-center gap-3 cursor-pointer shrink-0 group text-left py-1"
+            className="flex items-center cursor-pointer shrink-0 group text-left"
+            aria-label="AUTOCAR Home"
           >
-            <img
-              src="/logo-light.png"
-              alt="AUTOCAR"
-              className="h-9 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
-            />
-            <div className="leading-none">
-              <div className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 italic">
-                autocar
-              </div>
-              <div className="text-xs sm:text-sm font-black tracking-wide text-[#0071E3] -mt-0.5 ml-3">
-                vehicles
-              </div>
-            </div>
+            <svg
+              viewBox="0 0 264 32"
+              width="165"
+              height="20"
+              fill="#1D1D1F"
+              className="block shrink-0 transition-opacity duration-200 group-hover:opacity-75 select-none"
+              style={{ width: 165, height: 20 }}
+              role="img"
+              aria-label="AUTOCAR"
+            >
+              {/* A */}
+              <polygon points="0,30 11,2 21,2 32,30 23,30 16,11 9,30" />
+              <polygon points="10.5,20 21.5,20 23.5,25.5 8.5,25.5" />
+              {/* U */}
+              <polygon points="37,2 45,2 45,22 59,22 59,2 67,2 67,24 61,30 43,30 37,24" />
+              {/* T */}
+              <polygon points="72,2 104,2 99,9 72,9" />
+              <polygon points="84,12 92,12 92,30 84,30" />
+              {/* O */}
+              <path d="M116,2 H136 L142,8 V24 L136,30 H116 L110,24 V8 Z M118,9 V23 H134 V9 Z" fillRule="evenodd" />
+              {/* C */}
+              <polygon points="148,8 154,2 177,2 171,9 156,9 156,23 171,23 177,30 154,30 148,24" />
+              {/* A */}
+              <polygon points="182,30 193,2 203,2 214,30 205,30 198,11 191,30" />
+              <polygon points="192.5,20 203.5,20 205.5,25.5 190.5,25.5" />
+              {/* R (RELX-inspired diagonal cut & sharp angled leg) */}
+              <path d="M219,2 H247 L254,9 V15 L248,19 H227 V30 H219 Z M227,9 V13 H245 V9 Z" fillRule="evenodd" />
+              <polygon points="237,19 246,19 258,30 247,30" />
+            </svg>
           </button>
 
-          {/* Center/Right: Clean Uppercase Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-6 xl:gap-7 text-xs font-extrabold uppercase tracking-wider whitespace-nowrap">
-            {/* 1. HOME */}
+          {/* Center: Calm, Lightweight Apple-Style Links */}
+          <nav className="hidden lg:flex items-center gap-7 text-[12px] font-normal tracking-[-0.01em] whitespace-nowrap">
+            {/* 1. Home */}
             <button
               type="button"
               onClick={handleNavHome}
-              className={`py-2 transition-colors cursor-pointer ${
-                isHome ? "text-[#0071E3]" : "text-slate-700 hover:text-[#0071E3]"
+              className={`py-1.5 transition-colors cursor-pointer ${
+                isHome
+                  ? "text-[#1D1D1F] font-semibold"
+                  : "text-[#1D1D1F]/70 hover:text-[#1D1D1F]"
               }`}
             >
-              {t("ទំព័រដើម", "HOME")}
+              {t("ទំព័រដើម", "Home")}
             </button>
 
-            {/* 2. ALL VEHICLES */}
+            {/* 2. Vehicles */}
             <div
               className="relative"
               onMouseEnter={() => setActiveDropdown("vehicles")}
@@ -228,16 +248,18 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={() => handleNavShop("all")}
-                className={`py-2 transition-colors cursor-pointer ${
-                  isShop ? "text-[#0071E3]" : "text-slate-700 hover:text-[#0071E3]"
+                className={`py-1.5 transition-colors cursor-pointer ${
+                  isShop
+                    ? "text-[#1D1D1F] font-semibold"
+                    : "text-[#1D1D1F]/70 hover:text-[#1D1D1F]"
                 }`}
               >
-                {t("រថយន្តទាំងអស់", "ALL VEHICLES")}
+                {t("រថយន្តទាំងអស់", "Vehicles")}
               </button>
 
               {activeDropdown === "vehicles" && (
-                <div className="absolute left-0 top-full pt-2 w-56 z-50">
-                  <div className="bg-white border border-slate-200 rounded-xl shadow-xl shadow-slate-900/10 p-2 space-y-0.5">
+                <div className="absolute left-0 top-full pt-2 w-52 z-50">
+                  <div className="bg-white/95 backdrop-blur-xl border border-black/[0.08] rounded-2xl shadow-[0_12px_32px_rgba(0,0,0,0.08)] p-1.5 space-y-0.5">
                     {[
                       { name: t("រថយន្តទាំងអស់", "All Vehicles"), slug: "all" },
                       { name: t("SUV & Crossover", "SUV & Crossover"), slug: "suv" },
@@ -249,7 +271,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         key={cat.slug}
                         type="button"
                         onClick={() => handleNavShop(cat.slug)}
-                        className="w-full text-left px-3 py-2 rounded-lg text-[11px] font-bold text-slate-700 hover:bg-orange-50 hover:text-[#0071E3] transition-colors cursor-pointer block"
+                        className="w-full text-left px-3 py-2 rounded-xl text-[12px] font-medium text-[#1D1D1F]/80 hover:bg-[#F5F5F7] hover:text-[#1D1D1F] transition-colors cursor-pointer block"
                       >
                         {cat.name}
                       </button>
@@ -259,172 +281,86 @@ export const Navbar: React.FC<NavbarProps> = ({
               )}
             </div>
 
-            {/* 3. DEALERS LIST (Showroom Branches) */}
-            <div
-              className="relative"
-              onMouseEnter={() => setActiveDropdown("dealers")}
-              onMouseLeave={() => setActiveDropdown(null)}
-            >
-              <button
-                type="button"
-                onClick={() =>
-                  setActiveDropdown((prev) => (prev === "dealers" ? null : "dealers"))
-                }
-                className={`py-2 transition-colors cursor-pointer ${
-                  activeDropdown === "dealers"
-                    ? "text-[#0071E3]"
-                    : "text-slate-700 hover:text-[#0071E3]"
-                }`}
-              >
-                {t("សាខា Showroom", "DEALERS LIST")}
-              </button>
-
-              {activeDropdown === "dealers" && (
-                <div className="absolute left-0 top-full pt-2 w-72 z-50">
-                  <div className="bg-white border border-slate-200 rounded-xl shadow-xl shadow-slate-900/10 p-2 space-y-1">
-                    {branches.map((b) => (
-                      <button
-                        key={b.id}
-                        type="button"
-                        onClick={() => handleBranchSelect(b)}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                          currentBranch?.id === b.id
-                            ? "bg-orange-50 text-[#0071E3] font-bold"
-                            : "text-slate-700 hover:bg-slate-50"
-                        }`}
-                      >
-                        <div>
-                          <div className="font-bold">{b.name}</div>
-                          <div className="text-[10px] text-slate-500 normal-case font-normal">
-                            {b.city} • {b.phone}
-                          </div>
-                        </div>
-                        {currentBranch?.id === b.id && <span className="text-[#0071E3]">✓</span>}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* 4. SERVICES (Loan & Trade-In) */}
-            <div
-              className="relative"
-              onMouseEnter={() => setActiveDropdown("services")}
-              onMouseLeave={() => setActiveDropdown(null)}
-            >
-              <button
-                type="button"
-                onClick={() =>
-                  setActiveDropdown((prev) => (prev === "services" ? null : "services"))
-                }
-                className={`py-2 transition-colors cursor-pointer ${
-                  activeDropdown === "services"
-                    ? "text-[#0071E3]"
-                    : "text-slate-700 hover:text-[#0071E3]"
-                }`}
-              >
-                {t("សេវាកម្ម", "SERVICES")}
-              </button>
-
-              {activeDropdown === "services" && (
-                <div className="absolute left-0 top-full pt-2 w-56 z-50">
-                  <div className="bg-white border border-slate-200 rounded-xl shadow-xl shadow-slate-900/10 p-2 space-y-0.5">
-                    <button
-                      type="button"
-                      onClick={handleLoanClick}
-                      className="w-full text-left px-3 py-2 rounded-lg text-[11px] font-bold text-slate-700 hover:bg-orange-50 hover:text-[#0071E3] flex items-center gap-2 transition-colors cursor-pointer"
-                    >
-                      <Calculator className="w-3.5 h-3.5" />
-                      <span>{t("គណនាបង់រំលស់", "Loan Calculator")}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleTradeInClick}
-                      className="w-full text-left px-3 py-2 rounded-lg text-[11px] font-bold text-slate-700 hover:bg-orange-50 hover:text-[#0071E3] flex items-center gap-2 transition-colors cursor-pointer"
-                    >
-                      <Repeat className="w-3.5 h-3.5" />
-                      <span>{t("វាយតម្លៃប្តូររថយន្ត", "Trade-In Appraisal")}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleNavShop("parts")}
-                      className="w-full text-left px-3 py-2 rounded-lg text-[11px] font-bold text-slate-700 hover:bg-orange-50 hover:text-[#0071E3] flex items-center gap-2 transition-colors cursor-pointer"
-                    >
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>{t("គ្រឿងបន្លាស់", "Spare Parts")}</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* 5. TRACKING */}
+            {/* 4. About */}
             <Link
-              href="/tracking"
-              className={`py-2 transition-colors ${
-                pathname === "/tracking" ? "text-[#0071E3]" : "text-slate-700 hover:text-[#0071E3]"
+              href="/about"
+              className={`py-1.5 transition-colors ${
+                pathname === "/about"
+                  ? "text-[#1D1D1F] font-semibold"
+                  : "text-[#1D1D1F]/70 hover:text-[#1D1D1F]"
               }`}
             >
-              {t("តាមដានការកុម្ម៉ង់", "TRACKING")}
+              {t("អំពីយើង", "About")}
             </Link>
 
-            {/* 6. CONTACT US */}
+            {/* 5. Track Order */}
+            <Link
+              href="/tracking"
+              className={`py-1.5 transition-colors ${
+                pathname === "/tracking"
+                  ? "text-[#1D1D1F] font-semibold"
+                  : "text-[#1D1D1F]/70 hover:text-[#1D1D1F]"
+              }`}
+            >
+              {t("តាមដាន", "Tracking")}
+            </Link>
+
+            {/* 6. Support / Contact */}
             <button
               type="button"
               onClick={() => scrollToSection("footer-contact")}
-              className="py-2 text-slate-700 hover:text-[#0071E3] transition-colors cursor-pointer"
+              className="py-1.5 text-[#1D1D1F]/70 hover:text-[#1D1D1F] transition-colors cursor-pointer"
             >
-              {t("ទំនាក់ទំនង", "CONTACT US")}
+              {t("ទំនាក់ទំនង", "Support")}
             </button>
           </nav>
 
-          {/* Right Action Cluster: Language Toggle + Cart + User Circle */}
-          <div className="hidden lg:flex items-center gap-3 shrink-0">
-            <LanguageToggle variant="light" />
+          {/* Right Action Cluster: Minimal Monochrome Controls */}
+          <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+            <LanguageToggle variant="light" compact />
 
             {/* Cart Link */}
             <Link
               href="/checkout?mode=cart"
-              className={`relative p-2 text-slate-700 hover:text-[#0071E3] transition-colors ${
-                isCheckout ? "text-[#0071E3]" : ""
+              className={`relative p-1.5 text-[#1D1D1F]/80 hover:text-[#1D1D1F] transition-colors ${
+                isCheckout ? "text-[#1D1D1F]" : ""
               }`}
               title={t("កន្ត្រកទំនិញ", "Shopping Cart")}
             >
-              <ShoppingCart className="w-4.5 h-4.5" />
+              <ShoppingCart className="w-[17px] h-[17px] stroke-[1.7]" />
               {totalItemCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#0071E3] text-white text-[10px] font-black flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#1D1D1F] text-white text-[9px] font-semibold flex items-center justify-center">
                   {totalItemCount}
                 </span>
               )}
             </Link>
 
-            {/* Circular User Button */}
+            {/* Subtle Monochrome User Button */}
             {isLoggedIn ? (
               <div className="relative">
                 <button
                   type="button"
                   onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                  className="w-9 h-9 rounded-full bg-[#0071E3] hover:bg-[#0058B0] text-white flex items-center justify-center font-black text-xs shadow-sm transition-colors cursor-pointer"
+                  className="w-7 h-7 rounded-full bg-[#1D1D1F] hover:bg-black text-white flex items-center justify-center font-semibold text-[11px] transition-all cursor-pointer"
                   title={customer?.full_name || "Account"}
                 >
-                  {customer?.full_name?.charAt(0)?.toUpperCase() || <User className="w-4 h-4" />}
+                  {customer?.full_name?.charAt(0)?.toUpperCase() || <User className="w-3.5 h-3.5" />}
                 </button>
 
                 {isUserMenuOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-60 bg-white border border-slate-200 rounded-xl shadow-xl shadow-slate-900/10 py-2 z-50 text-xs">
-                    <div className="px-3.5 py-2.5 border-b border-slate-100">
-                      <div className="font-bold text-slate-900 truncate text-sm">{customer?.full_name}</div>
-                      <div className="text-[11px] text-slate-500 font-mono truncate">
+                  <div className="absolute right-0 top-full mt-2 w-60 bg-white/95 backdrop-blur-xl border border-black/[0.08] rounded-2xl shadow-[0_12px_32px_rgba(0,0,0,0.08)] py-1.5 z-50 text-[12px]">
+                    <div className="px-3.5 py-2.5 border-b border-[#E5E5EA]">
+                      <div className="font-semibold text-[#1D1D1F] truncate">{customer?.full_name}</div>
+                      <div className="text-[11px] text-[#6E6E73] font-mono truncate">
                         {customer?.phone}
                       </div>
                     </div>
 
-                    <div className="py-1 border-b border-slate-100">
+                    <div className="py-1 border-b border-[#E5E5EA]">
                       <Link
                         href="/profile"
                         onClick={() => setIsUserMenuOpen(false)}
-                        className="w-full px-3.5 py-2 hover:bg-orange-50 text-slate-700 hover:text-[#0071E3] flex items-center gap-2.5 transition-colors"
+                        className="w-full px-3.5 py-2 hover:bg-[#F5F5F7] text-[#1D1D1F]/80 hover:text-[#1D1D1F] flex items-center gap-2.5 transition-colors"
                       >
                         <User className="w-3.5 h-3.5" />
                         <span>{t("គណនីរបស់ខ្ញុំ", "My Profile")}</span>
@@ -432,7 +368,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <Link
                         href="/profile?tab=orders"
                         onClick={() => setIsUserMenuOpen(false)}
-                        className="w-full px-3.5 py-2 hover:bg-orange-50 text-slate-700 hover:text-[#0071E3] flex items-center gap-2.5 transition-colors"
+                        className="w-full px-3.5 py-2 hover:bg-[#F5F5F7] text-[#1D1D1F]/80 hover:text-[#1D1D1F] flex items-center gap-2.5 transition-colors"
                       >
                         <ShoppingBag className="w-3.5 h-3.5" />
                         <span>{t("ប្រវត្តិកុម្ម៉ង់ & តាមដាន", "My Orders & Tracking")}</span>
@@ -440,7 +376,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <Link
                         href="/profile?tab=saved"
                         onClick={() => setIsUserMenuOpen(false)}
-                        className="w-full px-3.5 py-2 hover:bg-orange-50 text-slate-700 hover:text-[#0071E3] flex items-center gap-2.5 transition-colors"
+                        className="w-full px-3.5 py-2 hover:bg-[#F5F5F7] text-[#1D1D1F]/80 hover:text-[#1D1D1F] flex items-center gap-2.5 transition-colors"
                       >
                         <Heart className="w-3.5 h-3.5" />
                         <span>{t("រថយន្តដែលចូលចិត្ត", "Saved Vehicles")}</span>
@@ -448,7 +384,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <Link
                         href="/profile?tab=security"
                         onClick={() => setIsUserMenuOpen(false)}
-                        className="w-full px-3.5 py-2 hover:bg-orange-50 text-slate-700 hover:text-[#0071E3] flex items-center gap-2.5 transition-colors"
+                        className="w-full px-3.5 py-2 hover:bg-[#F5F5F7] text-[#1D1D1F]/80 hover:text-[#1D1D1F] flex items-center gap-2.5 transition-colors"
                       >
                         <Shield className="w-3.5 h-3.5" />
                         <span>{t("សុវត្ថិភាពគណនី", "Account Security")}</span>
@@ -461,7 +397,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         setIsUserMenuOpen(false);
                         logout();
                       }}
-                      className="w-full text-left px-3.5 py-2 mt-1 hover:bg-red-50 text-red-600 flex items-center gap-2.5 cursor-pointer"
+                      className="w-full text-left px-3.5 py-2 mt-0.5 hover:bg-red-50 text-red-600 flex items-center gap-2.5 cursor-pointer"
                     >
                       <LogOut className="w-3.5 h-3.5" />
                       <span>{t("ចាកចេញ", "Sign Out")}</span>
@@ -473,11 +409,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={() => openAuthModal()}
-                className="w-9 h-9 rounded-full bg-slate-100 hover:bg-orange-50 border border-slate-200 hover:border-[#0071E3]/40 text-slate-700 hover:text-[#0071E3] flex items-center justify-center shadow-2xs transition-colors cursor-pointer"
+                className="w-7 h-7 rounded-full bg-[#F5F5F7] hover:bg-[#E5E5EA] text-[#1D1D1F] flex items-center justify-center transition-colors cursor-pointer"
                 title={t("ចូលគណនី / ចុះឈ្មោះ", "Sign In / Register")}
                 aria-label="Sign In"
               >
-                <User className="w-4 h-4" />
+                <User className="w-3.5 h-3.5 stroke-[1.8]" />
               </button>
             )}
           </div>
@@ -552,21 +488,15 @@ export const Navbar: React.FC<NavbarProps> = ({
               {t("រថយន្តទាំងអស់", "ALL VEHICLES")}
             </button>
 
-            <button
-              type="button"
-              onClick={handleLoanClick}
-              className="w-full text-left px-3 py-2.5 rounded-lg text-slate-700 hover:bg-slate-50"
+            <Link
+              href="/about"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className={`block w-full text-left px-3 py-2.5 rounded-lg ${
+                pathname === "/about" ? "text-[#1D1D1F] bg-[#F5F5F7] font-semibold" : "text-slate-700 hover:bg-slate-50"
+              }`}
             >
-              {t("គណនាប្រាក់កម្ចី", "LOAN CALCULATOR")}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleTradeInClick}
-              className="w-full text-left px-3 py-2.5 rounded-lg text-slate-700 hover:bg-slate-50"
-            >
-              {t("វាយតម្លៃដោះដូរ", "TRADE-IN APPRAISAL")}
-            </button>
+              {t("អំពីយើង", "ABOUT")}
+            </Link>
 
             <Link
               href="/tracking"

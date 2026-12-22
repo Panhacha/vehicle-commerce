@@ -384,12 +384,12 @@ function ShopContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F9F9F9] dark:bg-[#000000] text-[#000000] dark:text-[#F9F9F9] font-sans transition-colors">
+    <div className="min-h-screen bg-[#F7F7F7] text-[#1D1D1F] font-sans transition-colors">
       {/* FULL-SCREEN DOCKED SIDEBAR + RIGHT INVENTORY COLUMN */}
       <main className="w-full px-4 pt-4 lg:p-0">
         <div className="flex flex-col lg:flex-row items-stretch">
-          {/* Left Filter Sidebar: Full-Height Docked to Screen Edge (below sticky 80px Navbar) */}
-          <aside className="w-full lg:w-auto shrink-0 lg:sticky lg:top-20 lg:h-[calc(100vh-5rem)] z-30 mb-4 lg:mb-0">
+          {/* Left Filter Sidebar: Full-Height Docked to Screen Edge (below slim 52px Apple Navbar) */}
+          <aside className="w-full lg:w-auto shrink-0 lg:sticky lg:top-[52px] lg:h-[calc(100vh-52px)] z-30 mb-4 lg:mb-0">
             <CategoryBrandCarousel
               selectedCategory={selectedBodyType}
               onSelectCategory={(id) => setSelectedBodyType(id)}
@@ -496,167 +496,50 @@ function ShopContent() {
               </div>
             )}
 
-            {/* Vehicle Grid: Clean, Compact & Direct */}
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5">
+            {/* Vehicle Grid: Clean Floating Showroom Style (no borders, no box clutter) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-8 gap-y-12 py-4">
           {filteredProducts.map((car) => {
-            const monthlyEst = Math.round((car.base_price * 0.7 * 0.085) / 12);
-            const isPartOrBike =
-              car.category_type === "SPARE_PART" ||
-              car.body_type === "Parts" ||
-              car.category_type === "BICYCLE" ||
-              car.body_type === "Bicycle";
-            const inCartQty = cart.items
-              .filter((it) => it.product_id === car.id)
-              .reduce((sum, it) => sum + it.quantity, 0);
-            const isJustAdded = justAddedId === car.id;
             const imgSrc = car.images?.[0] || "/angles/suv_34.jpg";
-            const isStudioPhoto =
-              imgSrc.includes("fmt=png-alpha") ||
-              imgSrc.includes("bg=fff") ||
-              imgSrc.includes("aemassets.toyota.com") ||
-              imgSrc.includes("cosy.bmw") ||
-              imgSrc.startsWith("/angles/");
+            const rawModel = (car.model || "").trim();
+            const displayName = (
+              rawModel && !/^\d{4}$/.test(rawModel) ? rawModel : car.name || ""
+            )
+              .replace(/^toyota\s+/i, "")
+              .trim() || car.name;
 
             return (
-              <div
+              <Link
                 key={car.id}
-                className={`bg-white dark:bg-slate-900 rounded-2xl border overflow-hidden transition-all duration-200 flex flex-col justify-between group ${
-                  isJustAdded
-                    ? "border-emerald-500 shadow-lg"
-                    : "border-slate-200/80 dark:border-slate-800 hover:border-amber-400/80 hover:shadow-lg"
-                }`}
+                href={`/product/${car.id}`}
+                className="group flex flex-col justify-between text-left cursor-pointer"
               >
-                {/* Edge-to-Edge Top Image Stage (No Cropping on Studio Renders) */}
-                <Link
-                  href={`/product/${car.id}`}
-                  className={`relative h-48 flex items-center justify-center overflow-hidden cursor-pointer ${
-                    isStudioPhoto
-                      ? "bg-white dark:bg-slate-900 p-3"
-                      : "bg-slate-100/70 dark:bg-slate-800/40"
-                  }`}
-                >
-                  {inCartQty > 0 && (
-                    <span className="absolute top-3 left-3 z-10 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black flex items-center gap-1 shadow-xs">
-                      <Check className="w-3 h-3 stroke-[2.5]" />
-                      <span>ក្នុងកន្ត្រក ({inCartQty})</span>
-                    </span>
-                  )}
+                {/* Top: Bold Uppercase Model Name */}
+                <h2 className="text-[18px] sm:text-[19px] font-extrabold uppercase tracking-[0.01em] text-[#1D1D1F] leading-tight min-h-[2.4em] group-hover:text-[#0071E3] transition-colors">
+                  {displayName}
+                </h2>
 
-                  <span className="absolute top-3 right-3 z-10 px-2 py-0.5 rounded-md bg-slate-100/90 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 text-[10px] font-extrabold">
-                    {car.year || 2026}
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      toggleSave({
-                        id: car.id,
-                        name: car.name,
-                        brand: car.brand,
-                        year: car.year || 2026,
-                        base_price: car.base_price,
-                        body_type: car.body_type,
-                        imageUrl: imgSrc,
-                      });
-                    }}
-                    aria-label="Save vehicle"
-                    title={isSaved(car.id) ? "ដកចេញពីបញ្ជីចូលចិត្ត" : "រក្សាទុករថយន្តនេះ"}
-                    className={`absolute bottom-2.5 right-2.5 z-10 w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer ${
-                      isSaved(car.id)
-                        ? "bg-rose-500 text-white shadow-xs"
-                        : "bg-white/90 dark:bg-slate-800/90 text-slate-400 hover:text-rose-500 opacity-0 group-hover:opacity-100 border border-slate-200/80 dark:border-slate-700"
-                    }`}
-                  >
-                    <Heart className={`w-3.5 h-3.5 ${isSaved(car.id) ? "fill-current" : ""}`} />
-                  </button>
-
+                {/* Middle: Floating Seamless Car Image */}
+                <div className="relative h-40 sm:h-44 my-2 flex items-center justify-center overflow-hidden">
                   <img
                     src={imgSrc}
                     alt={car.name}
-                    className={
-                      isStudioPhoto
-                        ? "max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-300"
-                        : "w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    }
+                    className="max-h-full max-w-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-500 ease-out select-none"
                     onError={(e: any) => {
                       e.target.src = "/angles/suv_34.jpg";
                     }}
                   />
-                </Link>
+                </div>
 
-                {/* Clean Card Body */}
-                <div className="p-4 flex-1 flex flex-col justify-between gap-4">
-                  <div>
-                    <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                      {car.brand} • {car.body_type || "SUV"}
-                    </div>
-                    <Link
-                      href={`/product/${car.id}`}
-                      className="text-base font-black text-slate-900 dark:text-white hover:text-amber-500 transition-colors leading-snug line-clamp-1 mt-0.5 block"
-                    >
-                      {car.name}
-                    </Link>
+                {/* Bottom: Body Type & Starting Price */}
+                <div className="mt-2 space-y-0.5 text-[14px] leading-snug">
+                  <div className="text-[#515154] font-normal">
+                    {car.body_type || "SUV"}
                   </div>
-
-                  {/* Price & Monthly */}
-                  <div className="space-y-3">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <div className="text-xl font-black text-slate-900 dark:text-white font-mono">
-                        ${car.base_price.toLocaleString()}
-                      </div>
-                      {!isPartOrBike && (
-                        <button
-                          type="button"
-                          onClick={() => handleOpenLoan(car)}
-                          className="text-xs font-bold text-slate-500 hover:text-amber-500 transition-colors cursor-pointer"
-                        >
-                          ~${monthlyEst}/{t("ខែ", "mo")}
-                        </button>
-                      )}
-                    </div>
-
-                    {/* Clean 2-Button Action Row */}
-                    <div className="flex items-center gap-2">
-                      <div className="relative">
-                        {isJustAdded && (
-                          <div className="absolute -top-8 left-1/2 -translate-x-1/2 z-20 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black whitespace-nowrap pointer-events-none">
-                            +1
-                          </div>
-                        )}
-                        <button
-                          type="button"
-                          onClick={(e) => handleAddToCart(e, car)}
-                          title={t("ដាក់ចូលកន្ត្រក", "Add to Cart")}
-                          className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-all cursor-pointer relative ${
-                            isJustAdded
-                              ? "bg-emerald-500 border-emerald-500 text-white"
-                              : inCartQty > 0
-                              ? "border-emerald-500/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400"
-                              : "border-slate-200 dark:border-slate-700 hover:border-amber-400 text-slate-700 dark:text-slate-200"
-                          }`}
-                        >
-                          {isJustAdded ? (
-                            <Check className="w-4 h-4 stroke-[2.5]" />
-                          ) : (
-                            <ShoppingCart className="w-4 h-4" />
-                          )}
-                        </button>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => handleBookCar(car.id, car.name)}
-                        className="flex-1 h-10 px-4 rounded-xl bg-[#0071E3] hover:bg-[#0058B0] text-[#F9F9F9] font-black text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs"
-                      >
-                        <span>{isPartOrBike ? t("ទិញភ្លាមៗ", "Buy Now") : t("កក់ឡាននេះ", "Book Vehicle")}</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                  <div className="text-[#1D1D1F] font-normal tabular-nums">
+                    {t("ចាប់ពី", "From")} US${car.base_price.toLocaleString()}
                   </div>
                 </div>
-              </div>
+              </Link>
             );
           })}
             </div>

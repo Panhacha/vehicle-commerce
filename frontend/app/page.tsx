@@ -358,7 +358,7 @@ export default function Home() {
             2. TRUST BAR + 3 WARM-SAND FEATURE CARDS
         ══════════════════════════════════════════════════ */}
         <section className="py-10 sm:py-12 bg-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16">
             {/* 3 Clean White Feature Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
               {/* Card 1 */}
@@ -457,7 +457,7 @@ export default function Home() {
           id="featured-vehicles"
           className="py-10 sm:py-14 bg-slate-50/70 scroll-mt-20 border-y border-slate-100"
         >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16">
             {/* Centered Heading + Tabs */}
             <div className="text-center max-w-2xl mx-auto mb-8 space-y-2.5">
               <div className="inline-flex items-center justify-center gap-2">
@@ -547,121 +547,54 @@ export default function Home() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
-                {displayedCars.map((car) => {
-                  const photoCount = Math.max(
-                    car.images?.length || 1,
-                    car.colors?.length || 1
-                  );
-                  const estMonthly = Math.max(120, Math.round((car.base_price * 0.8) / 60));
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 items-start">
+                {displayedCars.slice(0, 4).map((car, idx) => {
+                  const num = String(idx + 1).padStart(2, "0");
+                  const isOffset = idx % 2 === 1;
 
                   return (
-                    <div
+                    <Link
                       key={car.id}
-                      className="group bg-white border border-slate-200/90 hover:border-[#0071E3]/60 rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_-15px_rgba(15,23,42,0.14)] p-4 flex flex-col justify-between"
+                      href={`/product/${car.id}`}
+                      className={`group relative block rounded-[26px] overflow-hidden bg-[#F5F5F7] h-[360px] sm:h-[400px] border border-[#E5E5EA] shadow-[0_12px_32px_rgba(0,0,0,0.06)] hover:shadow-[0_22px_50px_rgba(0,0,0,0.14)] transition-all duration-500 hover:-translate-y-1.5 ${
+                        isOffset ? "lg:mt-10" : ""
+                      }`}
                     >
-                      <div>
-                        {/* Clean Studio Image Box */}
-                        <div className="relative h-44 rounded-xl bg-gradient-to-br from-slate-50 via-white to-slate-100/90 border border-slate-100 flex items-center justify-center p-3 overflow-hidden">
-                          {car.colors && car.colors.length > 0 ? (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setStudioProduct(car);
-                                setIsStudioModalOpen(true);
-                              }}
-                              title={t("មើលពណ៌រថយន្ត", "Color Studio")}
-                              className="absolute top-2.5 right-2.5 z-10 px-2.5 py-0.5 rounded-full bg-white/95 border border-slate-200 text-[10px] font-bold text-slate-700 hover:border-[#0071E3] hover:text-[#0071E3] cursor-pointer shadow-2xs transition-colors"
-                            >
-                              {car.colors.length} {t("ពណ៌", "Colors")}
-                            </button>
-                          ) : (
-                            <span className="absolute top-2.5 right-2.5 z-10 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold uppercase">
-                              {car.condition || "NEW"}
-                            </span>
-                          )}
+                      {/* Full-bleed Vehicle Showcase Image */}
+                      <img
+                        src={car.images?.[0] || "/angles/suv_34.jpg"}
+                        alt={car.name}
+                        className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
+                        onError={(e: any) => {
+                          e.target.src = "/angles/suv_34.jpg";
+                        }}
+                      />
 
-                          <Link
-                            href={`/product/${car.id}`}
-                            className="w-full h-full flex items-center justify-center"
-                          >
-                            <img
-                              src={car.images?.[0] || "/angles/suv_34.jpg"}
-                              alt={car.name}
-                              className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-300"
-                              onError={(e: any) => {
-                                e.target.src = "/angles/suv_34.jpg";
-                              }}
-                            />
-                          </Link>
-                        </div>
+                      {/* Subtle dark gradient scrim for crisp bottom typography */}
+                      <div
+                        className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/5"
+                        aria-hidden="true"
+                      />
 
-                        {/* Title + Brand/Year */}
-                        <Link href={`/product/${car.id}`} className="block mt-3.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#0071E3]">
-                              {car.brand}
-                            </span>
-                            <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
-                              {car.year || 2026}
-                            </span>
-                          </div>
-                          <h3 className="text-sm sm:text-[15px] font-black text-slate-900 group-hover:text-[#0071E3] transition-colors leading-snug line-clamp-1 mt-1">
-                            {car.name}
-                          </h3>
-                        </Link>
-
-                        {/* 3-Column Specs Chips */}
-                        <div className="grid grid-cols-3 gap-1.5 mt-3 text-[11px]">
-                          <div className="rounded-lg bg-slate-50 border border-slate-100 px-2 py-1.5 text-center">
-                            <Gauge className="w-3.5 h-3.5 text-slate-900 mx-auto" />
-                            <div className="font-bold text-slate-800 truncate mt-0.5 text-[10px]">
-                              {car.body_type || "SUV"}
-                            </div>
-                          </div>
-                          <div className="rounded-lg bg-slate-50 border border-slate-100 px-2 py-1.5 text-center">
-                            <Fuel className="w-3.5 h-3.5 text-slate-900 mx-auto" />
-                            <div className="font-bold text-slate-800 truncate mt-0.5 text-[10px]">
-                              {car.mpg_range || "26 MPG"}
-                            </div>
-                          </div>
-                          <div className="rounded-lg bg-slate-50 border border-slate-100 px-2 py-1.5 text-center">
-                            <Users className="w-3.5 h-3.5 text-slate-900 mx-auto" />
-                            <div className="font-bold text-slate-800 truncate mt-0.5 text-[10px]">
-                              {car.seating || 5} {t("នាក់", "Seats")}
-                            </div>
-                          </div>
-                        </div>
+                      {/* Top-left numbered pill badge */}
+                      <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-white text-[10px] font-semibold tracking-[0.06em] uppercase">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#0071E3]" />
+                        <span>
+                          {num} / {car.brand}
+                        </span>
                       </div>
 
-                      {/* Price Box + Dual Action Row */}
-                      <div className="mt-3.5 space-y-2.5">
-                        <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-orange-50/70 border border-orange-100">
-                          <span className="text-lg font-black text-[#0071E3] font-mono leading-none">
-                            ${car.base_price.toLocaleString()}
-                          </span>
-                          <span className="text-[11px] font-bold text-slate-600">
-                            ~${estMonthly}/{t("ខែ", "mo")}
-                          </span>
-                        </div>
-
-                        <div className="grid grid-cols-5 gap-2">
-                          <Link
-                            href={`/product/${car.id}`}
-                            className="col-span-2 py-2.5 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center transition-colors"
-                          >
-                            {t("លម្អិត", "Details")}
-                          </Link>
-                          <Link
-                            href={`/checkout?id=${car.id}`}
-                            className="col-span-3 py-2.5 px-3 rounded-xl bg-[#0071E3] hover:bg-[#0058B0] text-white font-extrabold text-xs flex items-center justify-center gap-1 transition-colors shadow-sm shadow-[#0071E3]/20"
-                          >
-                            <span>{t("កក់ឥឡូវ", "Book Now")}</span>
-                            <ArrowRight className="w-3.5 h-3.5" />
-                          </Link>
-                        </div>
+                      {/* Bottom editorial text overlay */}
+                      <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6 text-left">
+                        <h3 className="text-lg sm:text-xl font-semibold tracking-[-0.02em] text-white leading-tight line-clamp-1">
+                          {car.name}
+                        </h3>
+                        <p className="mt-1.5 text-[12.5px] text-white/80 leading-snug line-clamp-2">
+                          {t("ចាប់ពី", "From")} ${car.base_price.toLocaleString()} ·{" "}
+                          {car.body_type || "SUV"} · {car.year || 2026}
+                        </p>
                       </div>
-                    </div>
+                    </Link>
                   );
                 })}
               </div>
@@ -677,7 +610,7 @@ export default function Home() {
                       ? `/shop?category=${encodeURIComponent(heroFilters.bodyType)}`
                       : "/shop"
                 }
-                className="px-8 py-3 rounded-full border-2 border-slate-900 bg-white text-slate-900 hover:bg-[#0071E3] hover:border-[#0071E3] hover:text-white font-black text-xs uppercase tracking-wider transition-all inline-flex items-center gap-2 shadow-2xs"
+                className="px-7 py-3 rounded-full bg-[#1D1D1F] hover:bg-black text-white font-semibold text-xs tracking-wide transition-all inline-flex items-center gap-2 shadow-sm"
               >
                 <span>{t("បង្ហាញរថយន្តទាំងអស់", "View All Vehicles")}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -690,7 +623,7 @@ export default function Home() {
             4. WHY CHOOSE AUTOCAR DRIVEX (4-COLUMN BENEFITS)
         ══════════════════════════════════════════════════ */}
         <section className="py-12 sm:py-16 bg-white border-b border-slate-100">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16">
             <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">
               <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
                 {t("ហេតុអ្វីត្រូវជ្រើសរើស", "Why Choose")}{" "}
@@ -772,7 +705,7 @@ export default function Home() {
             5. CUSTOMER TESTIMONIAL CARD
         ══════════════════════════════════════════════════ */}
         <section id="locations" className="py-12 sm:py-16 bg-slate-50/60">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 space-y-8">
             <div className="text-center space-y-2">
               <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
                 {t("មតិយោបល់របស់", "What Customers Say About")}{" "}
@@ -882,7 +815,7 @@ export default function Home() {
         id="footer-contact"
         className="bg-slate-50 text-slate-600 border-t border-slate-200 py-8 select-none"
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 space-y-6">
           {/* Top Row: Search Bar + Quick Horizontal Links */}
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             <form
