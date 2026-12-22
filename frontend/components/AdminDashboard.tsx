@@ -72,6 +72,7 @@ import { AdminCustomerMonitor } from "./AdminCustomerMonitor";
 import { AdminInventoryManager } from "./AdminInventoryManager";
 import { AdminBakongSettings } from "./AdminBakongSettings";
 import { AdminTestimonialsManager } from "./AdminTestimonialsManager";
+import { AdminContactManager } from "./AdminContactManager";
 import { readStorage, writeStorage } from "./persistedState";
 import { LanguageToggle, useLanguage } from "./LanguageContext";
 
@@ -112,6 +113,7 @@ type TabType =
   | "telegram"
   | "bakong"
   | "testimonials"
+  | "contact"
   | "users"
   | "categories";
 
@@ -289,7 +291,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setExpandedGroups((prev) => ({ ...prev, sales: true }));
     } else if (["loans", "schedules"].includes(activeTab)) {
       setExpandedGroups((prev) => ({ ...prev, finance: true }));
-    } else if (["telegram", "bakong", "testimonials", "categories", "users"].includes(activeTab)) {
+    } else if (["telegram", "bakong", "testimonials", "contact", "categories", "users"].includes(activeTab)) {
       setExpandedGroups((prev) => ({ ...prev, system: true }));
     }
   }, [activeTab]);
@@ -1277,6 +1279,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         badgeTone: "blue" as const,
                         keywords: "testimonials reviews home មតិយោបល់",
                       },
+                      {
+                        id: "contact" as TabType,
+                        label: t("ទំនាក់ទំនង & សារ", "Contact & Inbox"),
+                        icon: Phone,
+                        keywords: "contact inbox message support hotline ទំនាក់ទំនង សារ",
+                      },
                     ]
                     : []),
                   ...(isSuper
@@ -1482,6 +1490,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 {activeTab === "telegram" && t("ការតាមដានប្រព័ន្ធ Telegram", "Telegram Dispatch Monitor")}
                 {activeTab === "bakong" && t("ការតភ្ជាប់ Bakong Open API & KHQR", "Bakong Open API & KHQR Settings")}
                 {activeTab === "testimonials" && t("គ្រប់គ្រងមតិយោបល់អតិថិជន", "Customer Testimonials Manager")}
+                {activeTab === "contact" && t("គ្រប់គ្រងទំព័រទំនាក់ទំនង & សារអតិថិជន", "Contact Page & Customer Inbox")}
                 {activeTab === "users" && t("គណនីបុគ្គលិក និងសិទ្ធិប្រើប្រាស់", "Staff Accounts & Role Permissions")}
                 {activeTab === "categories" && t("ប្រភេទ ម៉ាក និងល្បឿន Marquee", "Categories, Brands & Marquee Speed Controls")}
               </h1>
@@ -2857,6 +2866,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             (currentRole === "SUPER_ADMIN" || currentRole === "BRANCH_ADMIN") && (
               <div className={activeTab === "testimonials" ? "" : "hidden"}>
                 <AdminTestimonialsManager
+                  token={token}
+                  onSuccess={notifySuccess}
+                  onError={setApiError}
+                />
+              </div>
+            )}
+
+          {/* ======================================================== */}
+          {/* VIEW: CONTACT PAGE & CUSTOMER INBOX                      */}
+          {/* ======================================================== */}
+          {visitedTabs.has("contact") &&
+            (currentRole === "SUPER_ADMIN" || currentRole === "BRANCH_ADMIN") && (
+              <div className={activeTab === "contact" ? "" : "hidden"}>
+                <AdminContactManager
                   token={token}
                   onSuccess={notifySuccess}
                   onError={setApiError}

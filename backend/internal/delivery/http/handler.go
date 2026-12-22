@@ -53,6 +53,8 @@ func (h *Handler) InitRouter() *gin.Engine {
 		api.GET("/products/:id", h.GetProductByID)
 		api.GET("/vehicles", h.GetVehicleUnits)
 		api.GET("/testimonials", h.GetPublicTestimonials)
+		api.GET("/contact-info", h.GetPublicContactInfo)
+		api.POST("/contact-messages", h.SubmitContactMessage)
 
 		// Public Tools & Services
 		api.POST("/calculator/loan", h.CalculateLoan)
@@ -123,6 +125,11 @@ func (h *Handler) InitRouter() *gin.Engine {
 			admin.POST("/bakong/verify-account", h.RequireRoles("SUPER_ADMIN"), h.VerifyAdminBakongAccount)
 			admin.GET("/testimonials", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.GetAdminTestimonials)
 			admin.PUT("/testimonials", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.SaveAdminTestimonials)
+			admin.GET("/contact-info", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.GetAdminContactInfo)
+			admin.PUT("/contact-info", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.SaveAdminContactInfo)
+			admin.GET("/contact-messages", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.GetAdminContactMessages)
+			admin.PATCH("/contact-messages/:id", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.UpdateAdminContactMessageStatus)
+			admin.DELETE("/contact-messages/:id", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.DeleteAdminContactMessage)
 		}
 	}
 

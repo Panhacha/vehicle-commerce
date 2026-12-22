@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import {
   Phone,
@@ -15,10 +15,76 @@ import {
 } from "lucide-react";
 import { MOCK_BRANCHES } from "@/components/mockData";
 import { useLanguage } from "@/components/LanguageContext";
+import { API_BASE } from "@/lib/api";
+import { useRealtimeEvents } from "@/lib/realtime";
+
+interface ShowroomItem {
+  id: string;
+  name: string;
+  city: string;
+  address: string;
+  phone: string;
+}
+
+interface ContactPageInfo {
+  eyebrow_km: string;
+  eyebrow_en: string;
+  title_km: string;
+  title_en: string;
+  subtitle_km: string;
+  subtitle_en: string;
+  hotline: string;
+  hotline_sub_km: string;
+  hotline_sub_en: string;
+  telegram_handle: string;
+  telegram_url: string;
+  telegram_sub_km: string;
+  telegram_sub_en: string;
+  email: string;
+  email_sub_km: string;
+  email_sub_en: string;
+  hours_km: string;
+  hours_en: string;
+  hours_sub_km: string;
+  hours_sub_en: string;
+  showrooms: ShowroomItem[];
+}
+
+const DEFAULT_INFO: ContactPageInfo = {
+  eyebrow_km: "ទំនាក់ទំនង",
+  eyebrow_en: "CONTACT US",
+  title_km: "យើងរង់ចាំជួយអ្នក",
+  title_en: "We’re here to help.",
+  subtitle_km:
+    "មានសំណួរអំពីរថយន្ត ការបង់រំលស់ ការដោះដូរ ឬចង់ណាត់ជួបមើលរថយន្តផ្ទាល់? ផ្ញើសារមកយើងបានគ្រប់ពេល។",
+  subtitle_en:
+    "Questions about a vehicle, financing, trade-in, or scheduling a showroom visit? Send us a message anytime.",
+  hotline: MOCK_BRANCHES[0]?.phone || "+855 23 888 999",
+  hotline_sub_km: "ឆ្លើយតបរហ័ស 8:00 AM – 6:30 PM",
+  hotline_sub_en: "Fast response 8:00 AM – 6:30 PM",
+  telegram_handle: "@autocardrivex",
+  telegram_url: "https://t.me/autocardrivex",
+  telegram_sub_km: "ជជែកផ្ទាល់ជាមួយក្រុមការងារលក់",
+  telegram_sub_en: "Chat directly with our sales team",
+  email: "support@autocardrivex.com",
+  email_sub_km: "សម្រាប់សំណួរទូទៅ & ភាពជាដៃគូ",
+  email_sub_en: "General inquiries & partnerships",
+  hours_km: "ច័ន្ទ – អាទិត្យ • 8:00 – 18:30",
+  hours_en: "Mon – Sun • 8:00 AM – 6:30 PM",
+  hours_sub_km: "បើកបម្រើជារៀងរាល់ថ្ងៃ",
+  hours_sub_en: "Open 7 days a week",
+  showrooms: MOCK_BRANCHES.map((b) => ({
+    id: b.id,
+    name: b.name,
+    city: b.city,
+    address: b.address,
+    phone: b.phone || "",
+  })),
+};
 
 export default function ContactPage() {
   const { t } = useLanguage();
-
+  const [info, setInfo] = useState<ContactPageInfo>(DEFAULT_INFO);
   const [form, setForm] = useState({
     name: "",
     phone: "",
@@ -28,9 +94,39 @@ export default function ContactPage() {
     message: "",
   });
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const loadContactInfo = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_BASE}/contact-info`, { cache: "no-store" });
+      if (!res.ok) return;
+      const json = await res.json();
+      if (json?.data) {
+        setInfo((prev) => ({
+          ...prev,
+          ...json.data,
+          showrooms:
+            Array.isArray(json.data.showrooms) && json.data.showrooms.length > 0
+              ? json.data.showrooms
+              : prev.showrooms,
+        }));
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    loadContactInfo();
+  }, [loadContactInfo]);
+
+  useRealtimeEvents(["contact_info"], () => {
+    loadContactInfo();
+  });
+
+  const showrooms = info.showrooms.length > 0 ? info.showrooms : DEFAULT_INFO.showrooms;
+  const selectedBranch = showrooms.find((b) => b.id === form.branchId) || showrooms[0];
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim() || !form.phone.trim() || !form.message.trim()) {
       setError(
@@ -42,51 +138,70 @@ export default function ContactPage() {
       return;
     }
     setError("");
+    setSubmitting(true);
 
-    // Save locally so customer doesn't lose inquiry history on refresh
     try {
-      const existing = JSON.parse(localStorage.getItem("drivex_contact_inquiries_v1") || "[]");
-      existing.unshift({
-        id: `INQ-${Date.now()}`,
-        ...form,
-        created_at: new Date().toISOString(),
+      const res = await fetch(`${API_BASE}/contact-messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: form.name.trim(),
+          phone: form.phone.trim(),
+          email: form.email.trim(),
+          branch_name: selectedBranch?.name || "",
+          topic: form.topic,
+          message: form.message.trim(),
+        }),
       });
-      localStorage.setItem("drivex_contact_inquiries_v1", JSON.stringify(existing.slice(0, 20)));
-    } catch {}
-
-    setSubmitted(true);
+      if (!res.ok) {
+        throw new Error("API unavailable");
+      }
+    } catch {
+      // Save locally as fallback if backend is restarting
+      try {
+        const existing = JSON.parse(localStorage.getItem("drivex_contact_inquiries_v1") || "[]");
+        existing.unshift({
+          id: `INQ-${Date.now()}`,
+          ...form,
+          branch_name: selectedBranch?.name || "",
+          created_at: new Date().toISOString(),
+        });
+        localStorage.setItem("drivex_contact_inquiries_v1", JSON.stringify(existing.slice(0, 20)));
+      } catch {}
+    } finally {
+      setSubmitting(false);
+      setSubmitted(true);
+    }
   };
-
-  const selectedBranch = MOCK_BRANCHES.find((b) => b.id === form.branchId) || MOCK_BRANCHES[0];
 
   const quickContacts = [
     {
       icon: Phone,
       label: t("លេខទូរស័ព្ទ Hotline", "Hotline"),
-      value: selectedBranch?.phone || "023 888 999",
-      href: `tel:${(selectedBranch?.phone || "023888999").replace(/\s+/g, "")}`,
-      sub: t("ឆ្លើយតបរហ័ស 8:00 AM – 6:30 PM", "Fast response 8:00 AM – 6:30 PM"),
+      value: info.hotline,
+      href: `tel:${(info.hotline || "").replace(/\s+/g, "")}`,
+      sub: t(info.hotline_sub_km, info.hotline_sub_en),
     },
     {
       icon: MessageCircle,
       label: "Telegram Support",
-      value: "@autocardrivex",
-      href: "https://t.me/autocardrivex",
-      sub: t("ជជែកផ្ទាល់ជាមួយក្រុមការងារលក់", "Chat directly with our sales team"),
+      value: info.telegram_handle,
+      href: info.telegram_url || `https://t.me/${info.telegram_handle.replace(/^@/, "")}`,
+      sub: t(info.telegram_sub_km, info.telegram_sub_en),
     },
     {
       icon: Mail,
       label: t("អ៊ីមែល", "Email"),
-      value: "support@autocardrivex.com",
-      href: "mailto:support@autocardrivex.com",
-      sub: t("សម្រាប់សំណួរទូទៅ & ភាពជាដៃគូ", "General inquiries & partnerships"),
+      value: info.email,
+      href: `mailto:${info.email}`,
+      sub: t(info.email_sub_km, info.email_sub_en),
     },
     {
       icon: Clock,
       label: t("ម៉ោងធ្វើការ", "Opening Hours"),
-      value: t("ច័ន្ទ – អាទិត្យ • 8:00 – 18:30", "Mon – Sun • 8:00 AM – 6:30 PM"),
+      value: t(info.hours_km, info.hours_en),
       href: undefined,
-      sub: t("បើកបម្រើជារៀងរាល់ថ្ងៃ", "Open 7 days a week"),
+      sub: t(info.hours_sub_km, info.hours_sub_en),
     },
   ];
 
@@ -95,16 +210,13 @@ export default function ContactPage() {
       {/* Hero */}
       <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 pt-14 sm:pt-20 pb-10 text-center">
         <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6E6E73]">
-          {t("ទំនាក់ទំនង", "CONTACT US")}
+          {t(info.eyebrow_km, info.eyebrow_en)}
         </p>
         <h1 className="mt-3 text-4xl sm:text-5xl font-semibold tracking-[-0.03em] leading-[1.08] text-[#1D1D1F]">
-          {t("យើងរង់ចាំជួយអ្នក", "We’re here to help.")}
+          {t(info.title_km, info.title_en)}
         </h1>
         <p className="mt-4 text-[15px] sm:text-[16px] text-[#6E6E73] max-w-xl mx-auto leading-relaxed">
-          {t(
-            "មានសំណួរអំពីរថយន្ត ការបង់រំលស់ ការដោះដូរ ឬចង់ណាត់ជួបមើលរថយន្តផ្ទាល់? ផ្ញើសារមកយើងបានគ្រប់ពេល។",
-            "Questions about a vehicle, financing, trade-in, or scheduling a showroom visit? Send us a message anytime."
-          )}
+          {t(info.subtitle_km, info.subtitle_en)}
         </p>
       </section>
 
@@ -136,7 +248,7 @@ export default function ContactPage() {
                         name: "",
                         phone: "",
                         email: "",
-                        branchId: MOCK_BRANCHES[0]?.id || "",
+                        branchId: showrooms[0]?.id || "",
                         topic: "inquiry",
                         message: "",
                       });
@@ -225,7 +337,7 @@ export default function ContactPage() {
                       onChange={(e) => setForm((p) => ({ ...p, branchId: e.target.value }))}
                       className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#E5E5EA] text-[13.5px] text-[#1D1D1F] outline-none focus:border-[#1D1D1F] transition-colors cursor-pointer"
                     >
-                      {MOCK_BRANCHES.map((b) => (
+                      {showrooms.map((b) => (
                         <option key={b.id} value={b.id}>
                           {b.name}
                         </option>
@@ -270,13 +382,14 @@ export default function ContactPage() {
                 <div className="pt-1 flex flex-wrap items-center gap-3">
                   <button
                     type="submit"
-                    className="inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-[#1D1D1F] hover:bg-black text-white text-[13px] font-semibold transition-colors cursor-pointer"
+                    disabled={submitting}
+                    className="inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-[#1D1D1F] hover:bg-black text-white text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-60"
                   >
                     <Send className="w-3.5 h-3.5" />
-                    <span>{t("ផ្ញើសារឥឡូវនេះ", "Send Message")}</span>
+                    <span>{submitting ? t("កំពុងផ្ញើ...", "Sending...") : t("ផ្ញើសារឥឡូវនេះ", "Send Message")}</span>
                   </button>
                   <a
-                    href="https://t.me/autocardrivex"
+                    href={info.telegram_url || `https://t.me/${info.telegram_handle.replace(/^@/, "")}`}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-white border border-[#E5E5EA] hover:bg-[#E8E8ED] text-[#1D1D1F] text-[13px] font-semibold transition-colors"
@@ -337,12 +450,12 @@ export default function ContactPage() {
               {t("សាខាតាំងបង្ហាញផ្លូវការ", "Visit Our Showrooms")}
             </h2>
             <p className="text-[13.5px] text-[#6E6E73]">
-              {t("អញ្ជើញមកទស្សនា និងបើកបរសាកល្បងនៅសាខាណាមួយដែលជិតអ្នក", "Stop by any of our three locations across Cambodia")}
+              {t("អញ្ជើញមកទស្សនា និងបើកបរសាកល្បងនៅសាខាណាមួយដែលជិតអ្នក", "Stop by any of our official locations across Cambodia")}
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {MOCK_BRANCHES.map((branch) => (
+            {showrooms.map((branch) => (
               <div
                 key={branch.id}
                 className="rounded-2xl bg-white border border-[#E5E5EA] p-6 space-y-3"
@@ -382,4 +495,3 @@ export default function ContactPage() {
     </main>
   );
 }
-
