@@ -542,6 +542,6 @@ func (s *Service) ToggleAdminProductStatus(id string, isActive bool, actorID str
 	return s.repo.ToggleAdminProductStatus(id, isActive, actorID)
 }
 
-func (s *Service) DeleteAdminProduct(id, actorID string) error {
+func (s *Service) DeleteAdminProduct(id, actorID string) (bool, error) {
 	return s.repo.DeleteAdminProduct(id, actorID)
 }

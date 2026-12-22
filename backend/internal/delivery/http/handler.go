@@ -1002,7 +1002,7 @@ func (h *Handler) ToggleAdminProductStatus(c *gin.Context) {
 }
 
 func (h *Handler) DeleteAdminProduct(c *gin.Context) {
-	err := h.svc.DeleteAdminProduct(c.Param("id"), c.GetString("user_id"))
+	archived, err := h.svc.DeleteAdminProduct(c.Param("id"), c.GetString("user_id"))
 	if errors.Is(err, sql.ErrNoRows) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Product not found"})
 		return
@@ -1012,7 +1012,19 @@ func (h *Handler) DeleteAdminProduct(c *gin.Context) {
 		return
 	}
 	h.broker.Broadcast("products")
-	c.JSON(http.StatusOK, gin.H{"message": "Product deleted or archived"})
+	if archived {
+		c.JSON(http.StatusOK, gin.H{
+			"status":   "archived",
+			"archived": true,
+			"message":  "Product has existing stock or orders, so it was safely hidden from the storefront",
+		})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"status":   "deleted",
+		"archived": false,
+		"message":  "Product permanently deleted",
+	})
 }
 
 func (h *Handler) TestTelegramAlert(c *gin.Context) {

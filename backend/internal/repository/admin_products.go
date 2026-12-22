@@ -200,14 +200,17 @@ func (db *DB) ToggleAdminProductStatus(id string, isActive bool, actorID string)
 	return nil
 }
 
-func (db *DB) DeleteAdminProduct(id, actorID string) error {
+func (db *DB) DeleteAdminProduct(id, actorID string) (bool, error) {
 	res, err := db.Exec(`DELETE FROM products WHERE id::text = $1`, id)
 	if err == nil {
 		if affected, _ := res.RowsAffected(); affected > 0 {
-			return nil
+			return false, nil // permanently deleted
 		}
 	}
-	// If referenced in orders/vehicle_items, archive by disabling it safely
-	return db.ToggleAdminProductStatus(id, false, actorID)
+	// If referenced in orders/vehicle_items/inventory, archive safely by hiding it
+	if err := db.ToggleAdminProductStatus(id, false, actorID); err != nil {
+		return false, err
+	}
+	return true, nil // safely archived (hidden from storefront)
 }
 

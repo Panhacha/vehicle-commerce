@@ -54,7 +54,8 @@ DATABASE_URL=postgresql://postgres:[YOUR-PASSWORD]@db.[YOUR-PROJECT-REF].supabas
 
 ### វិធីទី ២៖ ប្រើ PowerShell
 ```powershell
-.\start.ps1
+
+
 ```
 
 ### វិធីទី ៣៖ ប្រើ pnpm / npm
