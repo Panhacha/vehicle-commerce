@@ -71,7 +71,7 @@ pnpm dev   # ឬ npm run dev (នៅក្នុង folder frontend)
 ```
 
 ---
-
+1
 ## 🏁 Manual Start (ប្រសិនបើចង់ run ម្ដងមួយៗ)
 
 ### 1. Run Backend Locally (Port 8080)
