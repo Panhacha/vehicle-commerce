@@ -434,6 +434,11 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
       onError("សូមបំពេញឈ្មោះ, SKU និងប្រភេទ Product ជាមុនសិន!");
       return;
     }
+    const parsedPrice = Number(formState.base_price);
+    if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
+      onError(t("សូមបញ្ចូលតម្លៃធំជាង 0 (ឧ. 0.01, 0.1, 1, 35000)", "Please enter a price greater than 0 (e.g. 0.01, 0.1, 1, 35000)."));
+      return;
+    }
     setSavingProduct(true);
     try {
       const payload = {
@@ -443,7 +448,7 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
         brand: formState.brand.trim() || "Toyota",
         model: formState.model.trim() || formState.name.trim(),
         year: Number(formState.year) || 2026,
-        base_price: Number(formState.base_price) || 1000,
+        base_price: parsedPrice,
         condition: formState.condition,
         description: formState.description.trim(),
         images: formState.image_url.trim() ? [formState.image_url.trim()] : ["/angles/suv_34.jpg"],
@@ -487,8 +492,8 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
               vin: `${cleanSku}${stamp}${String(i + 1).padStart(2, "0")}`,
               color: "Standard",
               mileage_km: 0,
-              cost_price: Math.max(0, Math.round(payload.base_price * 0.85)),
-              selling_price: Math.max(1, payload.base_price),
+              cost_price: Number(Math.max(0, payload.base_price * 0.85).toFixed(2)),
+              selling_price: Number(Math.max(0.01, payload.base_price).toFixed(2)),
             }),
           });
         }
@@ -1637,11 +1642,18 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
                   <label className="block font-bold text-slate-700 mb-1">{t("តម្លៃ ($ USD) *", "Price ($ USD) *")}</label>
                   <input
                     type="number"
-                    min="1"
+                    min="0.01"
                     step="any"
                     required
-                    value={formState.base_price}
-                    onChange={(e) => setFormState((s) => ({ ...s, base_price: Number(e.target.value) }))}
+                    placeholder="0.01"
+                    value={formState.base_price === 0 ? "" : formState.base_price}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      setFormState((s) => ({
+                        ...s,
+                        base_price: raw === "" ? 0 : Number(raw),
+                      }));
+                    }}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-slate-900 font-black"
                   />
                 </div>
