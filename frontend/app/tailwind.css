@@ -981,6 +981,9 @@
   .max-w-\[150px\] {
     max-width: 150px;
   }
+  .max-w-\[160px\] {
+    max-width: 160px;
+  }
   .max-w-\[180px\] {
     max-width: 180px;
   }
@@ -1451,6 +1454,9 @@
   }
   .border-\[\#3A3A40\] {
     border-color: #3A3A40;
+  }
+  .border-\[\#7C3AED\] {
+    border-color: #7C3AED;
   }
   .border-\[\#0071E3\] {
     border-color: #0071E3;

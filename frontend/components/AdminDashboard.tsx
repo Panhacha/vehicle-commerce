@@ -106,6 +106,7 @@ type TabType =
   | "history"
   | "orders"
   | "payments"
+  | "payment_tracking"
   | "tradein"
   | "customers"
   | "loans"
@@ -146,6 +147,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [searchQuery, setSearchQuery] = useState("");
   const [sidebarSearch, setSidebarSearch] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [paymentStatusFilter, setPaymentStatusFilter] = useState<"ALL" | "PAID" | "PARTIAL" | "UNPAID">("ALL");
+  const [paymentSearchQuery, setPaymentSearchQuery] = useState("");
   const [uiHydrated, setUiHydrated] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [bgModalOpen, setBgModalOpen] = useState(false);
@@ -287,7 +290,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   useEffect(() => {
     if (["inventory", "transfers", "history"].includes(activeTab)) {
       setExpandedGroups((prev) => ({ ...prev, inventory: true }));
-    } else if (["orders", "payments", "tradein", "customers"].includes(activeTab)) {
+    } else if (["orders", "payments", "payment_tracking", "tradein", "customers"].includes(activeTab)) {
       setExpandedGroups((prev) => ({ ...prev, sales: true }));
     } else if (["loans", "schedules"].includes(activeTab)) {
       setExpandedGroups((prev) => ({ ...prev, finance: true }));
@@ -1202,6 +1205,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     keywords: "orders sales booking ការកុម្ម៉ង់",
                   },
                   {
+                    id: "payment_tracking",
+                    label: t("តាមដានការទូទាត់", "Payment Tracking"),
+                    icon: CheckCircle,
+                    badge: ordersList.filter((o) => o.payment_status === "PAID").length || undefined,
+                    badgeTone: "neutral",
+                    keywords: "payment tracking paid unpaid bakong khqr ទូទាត់ ប្រាក់",
+                  },
+                  {
                     id: "payments",
                     label: t("បញ្ជរទូទាត់ POS", "POS Payment Desk"),
                     icon: CreditCard,
@@ -1482,6 +1493,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 {activeTab === "transfers" && t("ការផ្ទេរស្តុករវាងសាខា", "Inter-Branch Stock Transfers")}
                 {activeTab === "history" && t("កំណត់ត្រាចលនាស្តុក", "Audit Log & Stock Movements")}
                 {activeTab === "orders" && t("ការកុម្ម៉ង់ និងការកក់របស់អតិថិជន", "Customer Orders & Reservations")}
+                {activeTab === "payment_tracking" && t("តាមដានការទូទាត់ប្រាក់របស់អតិថិជន", "Customer Payment Tracking")}
                 {activeTab === "payments" && t("បញ្ជរទូទាត់ប្រាក់ POS", "Point of Sale (POS) Payment Desk")}
                 {activeTab === "tradein" && t("ការវាយតម្លៃដោះដូររថយន្ត", "Trade-In Vehicle Valuations")}
                 {activeTab === "customers" && t("គណនី និងការតាមដានអតិថិជន", "Customer Accounts & Activity Tracking")}
@@ -2164,6 +2176,274 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
             </div>
           )}
+
+          {/* ======================================================== */}
+          {/* VIEW: PAYMENT TRACKING (PAYMENTS ONLY)                   */}
+          {/* ======================================================== */}
+          {activeTab === "payment_tracking" && (() => {
+            const paidOrders = filteredOrders.filter((o) => o.payment_status === "PAID");
+            const partialOrders = filteredOrders.filter((o) => o.payment_status === "PARTIAL");
+            const unpaidOrders = filteredOrders.filter(
+              (o) => o.payment_status !== "PAID" && o.payment_status !== "PARTIAL"
+            );
+
+            const totalCollected = filteredOrders.reduce((sum, o) => {
+              if (typeof o.paid_amount === "number" && o.paid_amount > 0) return sum + o.paid_amount;
+              return o.payment_status === "PAID" ? sum + (o.total_amount || 0) : sum;
+            }, 0);
+
+            const totalOutstanding = filteredOrders.reduce((sum, o) => {
+              if (o.payment_status === "PAID") return sum;
+              if (typeof o.balance_due === "number") return sum + Math.max(0, o.balance_due);
+              const paid = typeof o.paid_amount === "number" ? o.paid_amount : 0;
+              return sum + Math.max(0, (o.total_amount || 0) - paid);
+            }, 0);
+
+            const q = paymentSearchQuery.trim().toLowerCase();
+            const paymentRows = filteredOrders.filter((o) => {
+              const matchesStatus =
+                paymentStatusFilter === "ALL" ||
+                (paymentStatusFilter === "UNPAID"
+                  ? o.payment_status !== "PAID" && o.payment_status !== "PARTIAL"
+                  : o.payment_status === paymentStatusFilter);
+              const matchesSearch =
+                !q ||
+                (o.order_no || "").toLowerCase().includes(q) ||
+                (o.customer_name || "").toLowerCase().includes(q) ||
+                (o.customer_phone || "").toLowerCase().includes(q) ||
+                (o.payment_method || "").toLowerCase().includes(q);
+              return matchesStatus && matchesSearch;
+            });
+
+            const fmtMoney = (v: number) =>
+              `$${Number(v || 0).toLocaleString(undefined, {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 2,
+              })}`;
+
+            return (
+              <div className="space-y-5">
+                {/* KPI Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                  <div className="bg-white rounded-2xl border border-slate-200/80 p-5">
+                    <div className="flex items-center justify-between text-xs font-semibold text-slate-500 mb-2">
+                      <span>{t("ប្រាក់ទទួលបានសរុប", "Total Collected")}</span>
+                      <DollarSign className="w-4 h-4 text-emerald-500" />
+                    </div>
+                    <div className="text-2xl font-black font-mono text-emerald-600">
+                      {fmtMoney(totalCollected)}
+                    </div>
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      {paidOrders.length} {t("ការបង់ពេញ", "fully paid")}
+                    </p>
+                  </div>
+
+                  <div className="bg-white rounded-2xl border border-slate-200/80 p-5">
+                    <div className="flex items-center justify-between text-xs font-semibold text-slate-500 mb-2">
+                      <span>{t("បង់ប្រាក់រួច (PAID)", "Paid Orders")}</span>
+                      <CheckCircle className="w-4 h-4 text-emerald-500" />
+                    </div>
+                    <div className="text-2xl font-black font-mono text-slate-900">
+                      {paidOrders.length}
+                    </div>
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      {t("ផ្ទៀងផ្ទាត់រួចរាល់", "Verified & settled")}
+                    </p>
+                  </div>
+
+                  <div className="bg-white rounded-2xl border border-slate-200/80 p-5">
+                    <div className="flex items-center justify-between text-xs font-semibold text-slate-500 mb-2">
+                      <span>{t("បង់ខ្លះ (PARTIAL)", "Partial Payments")}</span>
+                      <Clock className="w-4 h-4 text-amber-500" />
+                    </div>
+                    <div className="text-2xl font-black font-mono text-amber-500">
+                      {partialOrders.length}
+                    </div>
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      {t("នៅសល់ប្រាក់ត្រូវបង់", "Balance remaining")}
+                    </p>
+                  </div>
+
+                  <div className="bg-white rounded-2xl border border-slate-200/80 p-5">
+                    <div className="flex items-center justify-between text-xs font-semibold text-slate-500 mb-2">
+                      <span>{t("មិនទាន់បង់ (UNPAID)", "Unpaid / Balance Due")}</span>
+                      <AlertTriangle className="w-4 h-4 text-rose-500" />
+                    </div>
+                    <div className="text-2xl font-black font-mono text-rose-500">
+                      {fmtMoney(totalOutstanding)}
+                    </div>
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      {unpaidOrders.length} {t("ការកក់មិនទាន់បង់", "unpaid orders")}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Filter Toolbar + Table */}
+                <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
+                  <div className="p-5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-base font-bold text-slate-900">
+                        {t("បញ្ជីតាមដានការទូទាត់អតិថិជន", "Customer Payment Ledger")}
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {t(
+                          "បង្ហាញតែព័ត៌មានបង់ប្រាក់របស់អតិថិជនប៉ុណ្ណោះ (Auto-refresh រៀងរាល់ 10 វិនាទី)",
+                          "Focused strictly on user payments (auto-refreshes every 10s)"
+                        )}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {(["ALL", "PAID", "PARTIAL", "UNPAID"] as const).map((st) => {
+                        const count =
+                          st === "ALL"
+                            ? filteredOrders.length
+                            : st === "PAID"
+                            ? paidOrders.length
+                            : st === "PARTIAL"
+                            ? partialOrders.length
+                            : unpaidOrders.length;
+                        const active = paymentStatusFilter === st;
+                        return (
+                          <button
+                            key={st}
+                            type="button"
+                            onClick={() => setPaymentStatusFilter(st)}
+                            className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                              active
+                                ? "bg-[#7C3AED] text-white border-[#7C3AED]"
+                                : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                            }`}
+                          >
+                            {st} ({count})
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between">
+                    <div className="relative flex-1 max-w-md">
+                      <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={paymentSearchQuery}
+                        onChange={(e) => setPaymentSearchQuery(e.target.value)}
+                        placeholder={t(
+                          "ស្វែងរក Order ID, ឈ្មោះ, លេខទូរស័ព្ទ, ឬវិធីបង់...",
+                          "Search Order ID, customer, phone, or method..."
+                        )}
+                        className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs outline-none"
+                      />
+                    </div>
+                    <span className="text-xs text-slate-500 font-medium">
+                      {t("បង្ហាញ", "Showing")} <strong>{paymentRows.length}</strong>{" "}
+                      {t("ប្រតិបត្តិការ", "payments")}
+                    </span>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                          <th className="py-3 px-5">Order ID</th>
+                          <th className="py-3 px-3">{t("អតិថិជន", "Customer")}</th>
+                          <th className="py-3 px-3">{t("សាខា", "Branch")}</th>
+                          <th className="py-3 px-3">{t("វិធីបង់ប្រាក់", "Method")}</th>
+                          <th className="py-3 px-3 text-right">{t("តម្លៃសរុប", "Total")}</th>
+                          <th className="py-3 px-3 text-right">{t("បានបង់", "Paid")}</th>
+                          <th className="py-3 px-3 text-right">{t("នៅសល់", "Balance")}</th>
+                          <th className="py-3 px-3 text-center">{t("ស្ថានភាព", "Payment Status")}</th>
+                          <th className="py-3 px-3">{t("កាលបរិច្ឆេទ", "Date")}</th>
+                          <th className="py-3 px-5 text-right">{t("សកម្មភាព", "Action")}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {paymentRows.length === 0 ? (
+                          <tr>
+                            <td colSpan={10} className="py-12 text-center text-slate-500">
+                              {t("មិនមានទិន្នន័យបង់ប្រាក់ត្រូវនឹងលក្ខខណ្ឌទេ។", "No payment records match your filter.")}
+                            </td>
+                          </tr>
+                        ) : (
+                          paymentRows.map((o) => {
+                            const paidAmt =
+                              typeof o.paid_amount === "number"
+                                ? o.paid_amount
+                                : o.payment_status === "PAID"
+                                ? o.total_amount || 0
+                                : 0;
+                            const balanceAmt =
+                              o.payment_status === "PAID"
+                                ? 0
+                                : typeof o.balance_due === "number"
+                                ? Math.max(0, o.balance_due)
+                                : Math.max(0, (o.total_amount || 0) - paidAmt);
+                            return (
+                              <tr key={o.id} className="hover:bg-slate-50 transition-colors">
+                                <td className="py-3.5 px-5 font-mono font-bold text-blue-600 whitespace-nowrap">
+                                  #{o.order_no}
+                                </td>
+                                <td className="py-3.5 px-3">
+                                  <div className="font-bold text-slate-900">{o.customer_name || "-"}</div>
+                                  <div className="text-[11px] font-mono text-slate-500">{o.customer_phone || ""}</div>
+                                </td>
+                                <td className="py-3.5 px-3 text-slate-600 max-w-[160px] truncate">
+                                  {o.branch_name || "-"}
+                                </td>
+                                <td className="py-3.5 px-3">
+                                  <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[10px] uppercase whitespace-nowrap">
+                                    {o.payment_method || "KHQR"}
+                                  </span>
+                                </td>
+                                <td className="py-3.5 px-3 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
+                                  {fmtMoney(o.total_amount)}
+                                </td>
+                                <td className="py-3.5 px-3 text-right font-mono font-bold text-emerald-600 whitespace-nowrap">
+                                  {fmtMoney(paidAmt)}
+                                </td>
+                                <td className="py-3.5 px-3 text-right font-mono font-semibold text-rose-500 whitespace-nowrap">
+                                  {fmtMoney(balanceAmt)}
+                                </td>
+                                <td className="py-3.5 px-3 text-center">
+                                  <span
+                                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                                      o.payment_status === "PAID"
+                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                        : o.payment_status === "PARTIAL"
+                                        ? "bg-amber-50 text-amber-700 border-amber-200"
+                                        : "bg-rose-50 text-rose-700 border-rose-200"
+                                    }`}
+                                  >
+                                    {o.payment_status || "UNPAID"}
+                                  </span>
+                                </td>
+                                <td className="py-3.5 px-3 text-[11px] font-mono text-slate-500 whitespace-nowrap">
+                                  {o.created_at ? new Date(o.created_at).toLocaleString() : "-"}
+                                </td>
+                                <td className="py-3.5 px-5 text-right">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setPaymentOrderReference(o.order_no);
+                                      setActiveTab("payments");
+                                    }}
+                                    className="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 hover:opacity-90 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                                  >
+                                    {t("បើកក្នុង POS", "Open POS")}
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* ======================================================== */}
           {/* VIEW: POS PAYMENTS */}
