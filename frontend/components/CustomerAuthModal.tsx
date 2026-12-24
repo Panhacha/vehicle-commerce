@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useCustomerAuth } from "./CustomerAuthContext";
 import { useLanguage } from "./LanguageContext";
+import { API_BASE } from "@/lib/api";
 
 export const CustomerAuthModal: React.FC = () => {
   const { t } = useLanguage();
@@ -31,12 +32,20 @@ export const CustomerAuthModal: React.FC = () => {
     register,
   } = useCustomerAuth();
 
-  const [activeTab, setActiveTab] = useState<"LOGIN" | "REGISTER">("LOGIN");
+  const [activeTab, setActiveTab] = useState<"LOGIN" | "REGISTER" | "FORGOT">("LOGIN");
 
   // Login form state
   const [loginIdentifier, setLoginIdentifier] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [showLoginPassword, setShowLoginPassword] = useState(false);
+
+  // Forgot password OTP state
+  const [forgotStep, setForgotStep] = useState<"EMAIL" | "OTP">("EMAIL");
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotOtp, setForgotOtp] = useState("");
+  const [forgotNewPassword, setForgotNewPassword] = useState("");
+  const [forgotConfirmPassword, setForgotConfirmPassword] = useState("");
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
 
   // Register form state
   const [regFullName, setRegFullName] = useState("");
@@ -58,6 +67,96 @@ export const CustomerAuthModal: React.FC = () => {
       setSuccessMsg("");
     }
   }, [isAuthModalOpen]);
+
+  const handleSendResetOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const email = forgotEmail.trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setErrorMsg(t("សូមបញ្ចូលអ៊ីមែលឲ្យបានត្រឹមត្រូវ។", "Please enter a valid email address."));
+      return;
+    }
+    setIsSubmitting(true);
+    setErrorMsg("");
+    setSuccessMsg("");
+    try {
+      const res = await fetch(`${API_BASE}/auth/customer/forgot-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErrorMsg(json?.error || t("មិនអាចផ្ញើលេខកូដ OTP បានទេ។", "Failed to send OTP code."));
+        return;
+      }
+      setForgotStep("OTP");
+      setSuccessMsg(
+        t(
+          "បានផ្ញើលេខកូដ OTP ៦ ខ្ទង់ទៅកាន់អ៊ីមែលរបស់អ្នកហើយ (សុពលភាព ១០ នាទី)។",
+          "A 6-digit OTP code has been sent to your email (valid for 10 minutes)."
+        )
+      );
+    } catch {
+      setErrorMsg(t("មិនអាចភ្ជាប់ទៅម៉ាស៊ីនបម្រើបានទេ។", "Could not connect to server."));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleConfirmResetOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (forgotOtp.trim().length !== 6) {
+      setErrorMsg(t("សូមបញ្ចូលលេខកូដ OTP ៦ ខ្ទង់។", "Please enter the 6-digit OTP code."));
+      return;
+    }
+    if (forgotNewPassword.trim().length < 6) {
+      setErrorMsg(
+        t("លេខសម្ងាត់ថ្មីត្រូវមានយ៉ាងតិច ៦ តួអក្សរ។", "New password must be at least 6 characters.")
+      );
+      return;
+    }
+    if (forgotNewPassword !== forgotConfirmPassword) {
+      setErrorMsg(t("លេខសម្ងាត់ទាំងពីរមិនត្រូវគ្នាទេ។", "Passwords do not match."));
+      return;
+    }
+
+    setIsSubmitting(true);
+    setErrorMsg("");
+    setSuccessMsg("");
+    try {
+      const res = await fetch(`${API_BASE}/auth/customer/reset-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: forgotEmail.trim(),
+          otp: forgotOtp.trim(),
+          new_password: forgotNewPassword,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErrorMsg(json?.error || t("លេខកូដ OTP មិនត្រឹមត្រូវ ឬផុតកំណត់។", "Invalid or expired OTP code."));
+        return;
+      }
+      setLoginIdentifier(forgotEmail.trim());
+      setLoginPassword("");
+      setForgotOtp("");
+      setForgotNewPassword("");
+      setForgotConfirmPassword("");
+      setForgotStep("EMAIL");
+      setActiveTab("LOGIN");
+      setSuccessMsg(
+        t(
+          "បានប្តូរលេខសម្ងាត់ជោគជ័យ! សូមចូលគណនីដោយប្រើលេខសម្ងាត់ថ្មី។",
+          "Password reset successfully! Please sign in with your new password."
+        )
+      );
+    } catch {
+      setErrorMsg(t("មិនអាចភ្ជាប់ទៅម៉ាស៊ីនបម្រើបានទេ។", "Could not connect to server."));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const phoneDigits = useMemo(() => regPhone.replace(/[\s-]/g, ""), [regPhone]);
   const isPhoneValid = phoneDigits.length >= 8 && /^[+0-9]+$/.test(phoneDigits);
@@ -195,7 +294,11 @@ export const CustomerAuthModal: React.FC = () => {
             </div>
             <div>
               <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight">
-                {activeTab === "LOGIN" ? t("ចូលប្រើប្រាស់គណនី", "Sign In to Account") : t("បង្កើតគណនីថ្មី", "Create New Account")}
+                {activeTab === "LOGIN"
+                  ? t("ចូលប្រើប្រាស់គណនី", "Sign In to Account")
+                  : activeTab === "FORGOT"
+                  ? t("កំណត់លេខសម្ងាត់ឡើងវិញ", "Reset Your Password")
+                  : t("បង្កើតគណនីថ្មី", "Create New Account")}
               </h3>
             </div>
           </div>
@@ -290,9 +393,24 @@ export const CustomerAuthModal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  {t("លេខសម្ងាត់", "Password")}
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    {t("លេខសម្ងាត់", "Password")}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (loginIdentifier.includes("@")) setForgotEmail(loginIdentifier.trim());
+                      setForgotStep("EMAIL");
+                      setErrorMsg("");
+                      setSuccessMsg("");
+                      setActiveTab("FORGOT");
+                    }}
+                    className="text-[11px] font-bold text-amber-600 hover:text-amber-500 dark:text-amber-400 cursor-pointer hover:underline"
+                  >
+                    {t("ភ្លេចលេខសម្ងាត់?", "Forgot password?")}
+                  </button>
+                </div>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
@@ -331,6 +449,165 @@ export const CustomerAuthModal: React.FC = () => {
                   </>
                 )}
               </button>
+            </form>
+          )}
+
+          {/* TAB 3: FORGOT PASSWORD (EMAIL 6-DIGIT OTP) */}
+          {activeTab === "FORGOT" && forgotStep === "EMAIL" && (
+            <form onSubmit={handleSendResetOtp} className="space-y-4">
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                {t(
+                  "បញ្ចូលអ៊ីមែលដែលអ្នកបានចុះឈ្មោះ ប្រព័ន្ធនឹងផ្ញើលេខកូដ OTP ៦ ខ្ទង់ទៅអ៊ីមែលរបស់អ្នក។",
+                  "Enter your registered email address and we will send you a 6-digit OTP code."
+                )}
+              </p>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  {t("អ៊ីមែល", "Email Address")}
+                </label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="email"
+                    required
+                    placeholder="name@email.com"
+                    value={forgotEmail}
+                    onChange={(e) => setForgotEmail(e.target.value)}
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 text-sm font-semibold focus:border-amber-400 focus:outline-none text-slate-900 dark:text-white"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-60 text-slate-950 font-black text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>{t("កំពុងផ្ញើ OTP...", "Sending OTP...")}</span>
+                  </>
+                ) : (
+                  <>
+                    <span>{t("ផ្ញើលេខកូដ OTP", "Send OTP Code")}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab("LOGIN");
+                  setErrorMsg("");
+                  setSuccessMsg("");
+                }}
+                className="w-full text-center text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+              >
+                ← {t("ត្រឡប់ទៅការចូលគណនី", "Back to Sign In")}
+              </button>
+            </form>
+          )}
+
+          {activeTab === "FORGOT" && forgotStep === "OTP" && (
+            <form onSubmit={handleConfirmResetOtp} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  {t("លេខកូដ OTP (៦ ខ្ទង់)", "6-Digit OTP Code")}
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  required
+                  placeholder="123456"
+                  value={forgotOtp}
+                  onChange={(e) => setForgotOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 text-center text-lg font-mono font-black tracking-[0.4em] focus:border-amber-400 focus:outline-none text-slate-900 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  {t("លេខសម្ងាត់ថ្មី", "New Password")}
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type={showForgotPassword ? "text" : "password"}
+                    required
+                    minLength={6}
+                    placeholder={t("យ៉ាងតិច ៦ តួអក្សរ", "At least 6 characters")}
+                    value={forgotNewPassword}
+                    onChange={(e) => setForgotNewPassword(e.target.value)}
+                    className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 text-sm font-semibold focus:border-amber-400 focus:outline-none text-slate-900 dark:text-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowForgotPassword(!showForgotPassword)}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  >
+                    {showForgotPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  {t("បញ្ជាក់លេខសម្ងាត់ថ្មី", "Confirm New Password")}
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type={showForgotPassword ? "text" : "password"}
+                    required
+                    minLength={6}
+                    placeholder={t("បញ្ចូលលេខសម្ងាត់ថ្មីម្តងទៀត", "Re-enter new password")}
+                    value={forgotConfirmPassword}
+                    onChange={(e) => setForgotConfirmPassword(e.target.value)}
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 text-sm font-semibold focus:border-amber-400 focus:outline-none text-slate-900 dark:text-white"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-60 text-slate-950 font-black text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>{t("កំពុងប្តូរលេខសម្ងាត់...", "Resetting password...")}</span>
+                  </>
+                ) : (
+                  <span>{t("ប្តូរលេខសម្ងាត់", "Reset Password")}</span>
+                )}
+              </button>
+
+              <div className="flex items-center justify-between text-xs font-bold">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotStep("EMAIL");
+                    setErrorMsg("");
+                    setSuccessMsg("");
+                  }}
+                  className="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+                >
+                  ← {t("ប្តូរអ៊ីមែល", "Change email")}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSendResetOtp}
+                  disabled={isSubmitting}
+                  className="text-amber-600 hover:text-amber-500 cursor-pointer disabled:opacity-50"
+                >
+                  {t("ផ្ញើកូដម្តងទៀត", "Resend OTP")}
+                </button>
+              </div>
             </form>
           )}
 

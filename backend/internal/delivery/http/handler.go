@@ -45,6 +45,8 @@ func (h *Handler) InitRouter() *gin.Engine {
 		api.POST("/auth/register", h.RegisterCustomer)
 		api.POST("/auth/customer/register", h.RegisterCustomer)
 		api.POST("/auth/customer/login", h.CustomerLogin)
+		api.POST("/auth/customer/forgot-password", h.ForgotCustomerPassword)
+		api.POST("/auth/customer/reset-password", h.ResetCustomerPasswordWithOTP)
 
 		// Public Catalog & Branches
 		api.GET("/branches", h.GetBranches)

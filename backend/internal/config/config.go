@@ -27,6 +27,11 @@ type Config struct {
 	BakongCurrency     string
 	BakongMerchantName string
 	BakongMerchantCity string
+	SMTPHost           string
+	SMTPPort           string
+	SMTPUser           string
+	SMTPPass           string
+	SMTPFrom           string
 }
 
 func LoadConfig() *Config {
@@ -65,5 +70,10 @@ func LoadConfig() *Config {
 		BakongCurrency:     getEnv("BAKONG_CURRENCY", "USD"),
 		BakongMerchantName: getEnv("BAKONG_MERCHANT_NAME", "AUTOCAR DRIVEX"),
 		BakongMerchantCity: getEnv("BAKONG_MERCHANT_CITY", "Phnom Penh"),
+		SMTPHost:           getEnv("SMTP_HOST", "smtp.gmail.com"),
+		SMTPPort:           getEnv("SMTP_PORT", "587"),
+		SMTPUser:           getEnv("SMTP_USER", ""),
+		SMTPPass:           getEnv("SMTP_PASS", ""),
+		SMTPFrom:           getEnv("SMTP_FROM", getEnv("SMTP_USER", "")),
 	}
 }
