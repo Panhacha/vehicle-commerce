@@ -277,96 +277,118 @@ export const CustomerAuthModal: React.FC = () => {
     }
   };
 
+  const inputClass =
+    "w-full pl-11 pr-4 py-3 rounded-2xl border border-[#E5E5EA] bg-[#F5F5F7] text-[14px] font-medium text-[#1D1D1F] placeholder-[#86868B] focus:bg-white focus:border-[#1D1D1F] focus:outline-none transition-all";
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-md animate-in fade-in duration-150"
       onClick={closeAuthModal}
     >
       <div
-        className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
+        className="relative w-full max-w-[440px] bg-[#FFFFFF] rounded-[28px] border border-[#E5E5EA] shadow-[0_24px_64px_rgba(0,0,0,0.16)] overflow-hidden flex flex-col max-h-[92vh] text-[#1D1D1F]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Clean Minimal Header */}
-        <div className="px-6 pt-6 pb-4 border-b border-slate-100 dark:border-slate-800 flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center shrink-0">
-              <Car className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight">
-                {activeTab === "LOGIN"
-                  ? t("ចូលប្រើប្រាស់គណនី", "Sign In to Account")
-                  : activeTab === "FORGOT"
-                  ? t("កំណត់លេខសម្ងាត់ឡើងវិញ", "Reset Your Password")
-                  : t("បង្កើតគណនីថ្មី", "Create New Account")}
-              </h3>
-            </div>
-          </div>
-
+        {/* Clean Centered Apple-Style Header */}
+        <div className="relative px-7 pt-8 pb-5 text-center">
           <button
             type="button"
             onClick={closeAuthModal}
             aria-label="Close"
-            className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-500 cursor-pointer shrink-0 transition-colors"
+            className="w-8 h-8 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] flex items-center justify-center text-[#1D1D1F] cursor-pointer transition-colors absolute top-5 right-5"
           >
             <X className="w-4 h-4" />
           </button>
+
+          <svg
+            viewBox="0 0 264 32"
+            width="136"
+            height="17"
+            fill="#1D1D1F"
+            className="block mx-auto select-none"
+            style={{ width: 136, height: 17 }}
+            role="img"
+            aria-label="AUTOCAR"
+          >
+            <polygon points="0,30 11,2 21,2 32,30 23,30 16,11 9,30" />
+            <polygon points="10.5,20 21.5,20 23.5,25.5 8.5,25.5" />
+            <polygon points="37,2 45,2 45,22 59,22 59,2 67,2 67,24 61,30 43,30 37,24" />
+            <polygon points="72,2 104,2 99,9 72,9" />
+            <polygon points="84,12 92,12 92,30 84,30" />
+            <path d="M116,2 H136 L142,8 V24 L136,30 H116 L110,24 V8 Z M118,9 V23 H134 V9 Z" fillRule="evenodd" />
+            <polygon points="148,8 154,2 177,2 171,9 156,9 156,23 171,23 177,30 154,30 148,24" />
+            <polygon points="182,30 193,2 203,2 214,30 205,30 198,11 191,30" />
+            <polygon points="192.5,20 203.5,20 205.5,25.5 190.5,25.5" />
+            <path d="M219,2 H247 L254,9 V15 L248,19 H227 V30 H219 Z M227,9 V13 H245 V9 Z" fillRule="evenodd" />
+            <polygon points="237,19 246,19 258,30 247,30" />
+          </svg>
+
+          <h3 className="mt-4 text-[21px] font-semibold text-[#1D1D1F] tracking-[-0.015em] leading-[1.45]">
+            {activeTab === "LOGIN"
+              ? t("ចូលប្រើប្រាស់គណនី", "Sign in to AutoCar")
+              : activeTab === "FORGOT"
+              ? t("កំណត់លេខសម្ងាត់ឡើងវិញ", "Reset your password")
+              : t("បង្កើតគណនីថ្មី", "Create your account")}
+          </h3>
+          <p className="mt-1 text-[13.5px] text-[#6E6E73] leading-relaxed max-w-[320px] mx-auto">
+            {activeTab === "LOGIN"
+              ? t("គ្រប់គ្រងការកក់ និងតាមដានរថយន្តរបស់អ្នក", "Manage bookings and track your orders")
+              : activeTab === "FORGOT"
+              ? t("ផ្ទៀងផ្ទាត់តាមលេខកូដ OTP ក្នុងអ៊ីមែល", "Verify using a 6-digit email OTP code")
+              : t("ចំណាយពេលត្រឹមតែ ៣០ វិនាទីប៉ុណ្ណោះ", "Quick setup in under 30 seconds")}
+          </p>
         </div>
 
-        {/* Context Prompt + Clean Segmented Tab Switcher */}
-        <div className="px-6 pt-4 space-y-3">
-          {authModalPrompt && (
-            <div className="px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 text-[11px] text-amber-800 dark:text-amber-300 font-medium leading-relaxed">
-              {authModalPrompt}
+        {/* Apple Segmented Control */}
+        <div className="px-7 space-y-3">
+          {activeTab !== "FORGOT" && (
+            <div className="grid grid-cols-2 p-1 rounded-full bg-[#F5F5F7] border border-[#E5E5EA]">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab("LOGIN");
+                  setErrorMsg("");
+                  setSuccessMsg("");
+                }}
+                className={`py-2.5 rounded-full text-[13.5px] transition-all cursor-pointer ${
+                  activeTab === "LOGIN"
+                    ? "bg-white text-[#1D1D1F] font-semibold shadow-sm"
+                    : "text-[#6E6E73] hover:text-[#1D1D1F] font-medium"
+                }`}
+              >
+                {t("ចូលគណនី", "Sign In")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab("REGISTER");
+                  setErrorMsg("");
+                  setSuccessMsg("");
+                }}
+                className={`py-2.5 rounded-full text-[13.5px] transition-all cursor-pointer ${
+                  activeTab === "REGISTER"
+                    ? "bg-white text-[#1D1D1F] font-semibold shadow-sm"
+                    : "text-[#6E6E73] hover:text-[#1D1D1F] font-medium"
+                }`}
+              >
+                {t("បង្កើតគណនី", "Create Account")}
+              </button>
             </div>
           )}
-
-          <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab("LOGIN");
-                setErrorMsg("");
-                setSuccessMsg("");
-              }}
-              className={`py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                activeTab === "LOGIN"
-                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs"
-                  : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-              }`}
-            >
-              {t("ចូលគណនី", "Sign In")}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab("REGISTER");
-                setErrorMsg("");
-                setSuccessMsg("");
-              }}
-              className={`py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                activeTab === "REGISTER"
-                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs"
-                  : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-              }`}
-            >
-              {t("បង្កើតគណនី", "Sign Up")}
-            </button>
-          </div>
         </div>
 
         {/* Scrollable Body Form */}
-        <div className="p-6 pt-4 overflow-y-auto space-y-4">
+        <div className="px-7 pt-5 pb-7 overflow-y-auto space-y-4">
           {errorMsg && (
-            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-start gap-2">
+            <div className="px-4 py-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-[13px] font-medium leading-relaxed flex items-start gap-2.5">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {successMsg && (
-            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400 text-xs font-bold flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <div className="px-4 py-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-[13px] font-medium leading-relaxed flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{successMsg}</span>
             </div>
           )}
@@ -375,11 +397,11 @@ export const CustomerAuthModal: React.FC = () => {
           {activeTab === "LOGIN" && (
             <form onSubmit={handleLoginSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  {t("លេខទូរស័ព្ទ ឬ អ៊ីមែល", "Phone / Email")}
+                <label className="block text-[13.5px] font-medium text-[#1D1D1F] mb-1.5">
+                  {t("លេខទូរស័ព្ទ ឬ អ៊ីមែល", "Phone or Email")}
                 </label>
                 <div className="relative">
-                  <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Phone className="w-4 h-4 text-[#6E6E73] absolute left-4 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     required
@@ -387,14 +409,14 @@ export const CustomerAuthModal: React.FC = () => {
                     placeholder={t("ឧ. 012 888 999 ឬ name@email.com", "e.g. 012 888 999 or name@email.com")}
                     value={loginIdentifier}
                     onChange={(e) => setLoginIdentifier(e.target.value)}
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 text-sm font-semibold focus:border-amber-400 focus:outline-none text-slate-900 dark:text-white"
+                    className={inputClass}
                   />
                 </div>
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <label className="block text-[13.5px] font-medium text-[#1D1D1F]">
                     {t("លេខសម្ងាត់", "Password")}
                   </label>
                   <button
@@ -406,13 +428,13 @@ export const CustomerAuthModal: React.FC = () => {
                       setSuccessMsg("");
                       setActiveTab("FORGOT");
                     }}
-                    className="text-[11px] font-bold text-amber-600 hover:text-amber-500 dark:text-amber-400 cursor-pointer hover:underline"
+                    className="text-[12.5px] font-medium text-[#0071E3] hover:underline cursor-pointer"
                   >
                     {t("ភ្លេចលេខសម្ងាត់?", "Forgot password?")}
                   </button>
                 </div>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-[#6E6E73] absolute left-4 top-1/2 -translate-y-1/2" />
                   <input
                     type={showLoginPassword ? "text" : "password"}
                     required
@@ -420,12 +442,12 @@ export const CustomerAuthModal: React.FC = () => {
                     placeholder={t("បញ្ចូលលេខសម្ងាត់", "Enter your password")}
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
-                    className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 text-sm font-semibold focus:border-amber-400 focus:outline-none text-slate-900 dark:text-white"
+                    className={`${inputClass} pr-11`}
                   />
                   <button
                     type="button"
                     onClick={() => setShowLoginPassword(!showLoginPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-[#6E6E73] hover:text-[#1D1D1F] cursor-pointer"
                   >
                     {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -435,7 +457,7 @@ export const CustomerAuthModal: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-60 text-slate-950 font-black text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3.5 rounded-full bg-[#1D1D1F] hover:bg-black disabled:opacity-60 text-white font-semibold text-[14.5px] transition-colors flex items-center justify-center gap-2 cursor-pointer mt-2"
               >
                 {isSubmitting ? (
                   <>
@@ -455,7 +477,7 @@ export const CustomerAuthModal: React.FC = () => {
           {/* TAB 3: FORGOT PASSWORD (EMAIL 6-DIGIT OTP) */}
           {activeTab === "FORGOT" && forgotStep === "EMAIL" && (
             <form onSubmit={handleSendResetOtp} className="space-y-4">
-              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              <p className="text-[13.5px] text-[#6E6E73] leading-relaxed">
                 {t(
                   "បញ្ចូលអ៊ីមែលដែលអ្នកបានចុះឈ្មោះ ប្រព័ន្ធនឹងផ្ញើលេខកូដ OTP ៦ ខ្ទង់ទៅអ៊ីមែលរបស់អ្នក។",
                   "Enter your registered email address and we will send you a 6-digit OTP code."
@@ -463,18 +485,18 @@ export const CustomerAuthModal: React.FC = () => {
               </p>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-[13.5px] font-medium text-[#1D1D1F] mb-1.5">
                   {t("អ៊ីមែល", "Email Address")}
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Mail className="w-4 h-4 text-[#6E6E73] absolute left-4 top-1/2 -translate-y-1/2" />
                   <input
                     type="email"
                     required
                     placeholder="name@email.com"
                     value={forgotEmail}
                     onChange={(e) => setForgotEmail(e.target.value)}
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 text-sm font-semibold focus:border-amber-400 focus:outline-none text-slate-900 dark:text-white"
+                    className={inputClass}
                   />
                 </div>
               </div>
@@ -482,7 +504,7 @@ export const CustomerAuthModal: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-60 text-slate-950 font-black text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3.5 rounded-full bg-[#1D1D1F] hover:bg-black disabled:opacity-60 text-white font-semibold text-[14.5px] transition-colors flex items-center justify-center gap-2 cursor-pointer"
               >
                 {isSubmitting ? (
                   <>
@@ -504,7 +526,7 @@ export const CustomerAuthModal: React.FC = () => {
                   setErrorMsg("");
                   setSuccessMsg("");
                 }}
-                className="w-full text-center text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+                className="w-full text-center text-[13px] font-medium text-[#6E6E73] hover:text-[#1D1D1F] cursor-pointer py-1"
               >
                 ← {t("ត្រឡប់ទៅការចូលគណនី", "Back to Sign In")}
               </button>
@@ -514,7 +536,7 @@ export const CustomerAuthModal: React.FC = () => {
           {activeTab === "FORGOT" && forgotStep === "OTP" && (
             <form onSubmit={handleConfirmResetOtp} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-[13.5px] font-medium text-[#1D1D1F] mb-1.5">
                   {t("លេខកូដ OTP (៦ ខ្ទង់)", "6-Digit OTP Code")}
                 </label>
                 <input
@@ -525,16 +547,16 @@ export const CustomerAuthModal: React.FC = () => {
                   placeholder="123456"
                   value={forgotOtp}
                   onChange={(e) => setForgotOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 text-center text-lg font-mono font-black tracking-[0.4em] focus:border-amber-400 focus:outline-none text-slate-900 dark:text-white"
+                  className="w-full px-4 py-3 rounded-2xl border border-[#E5E5EA] bg-[#F5F5F7] text-center text-xl font-mono font-semibold tracking-[0.4em] focus:bg-white focus:border-[#1D1D1F] focus:outline-none text-[#1D1D1F]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-[13.5px] font-medium text-[#1D1D1F] mb-1.5">
                   {t("លេខសម្ងាត់ថ្មី", "New Password")}
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-[#6E6E73] absolute left-4 top-1/2 -translate-y-1/2" />
                   <input
                     type={showForgotPassword ? "text" : "password"}
                     required
@@ -542,12 +564,12 @@ export const CustomerAuthModal: React.FC = () => {
                     placeholder={t("យ៉ាងតិច ៦ តួអក្សរ", "At least 6 characters")}
                     value={forgotNewPassword}
                     onChange={(e) => setForgotNewPassword(e.target.value)}
-                    className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 text-sm font-semibold focus:border-amber-400 focus:outline-none text-slate-900 dark:text-white"
+                    className={`${inputClass} pr-11`}
                   />
                   <button
                     type="button"
                     onClick={() => setShowForgotPassword(!showForgotPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-[#6E6E73] hover:text-[#1D1D1F] cursor-pointer"
                   >
                     {showForgotPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -555,11 +577,11 @@ export const CustomerAuthModal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-[13.5px] font-medium text-[#1D1D1F] mb-1.5">
                   {t("បញ្ជាក់លេខសម្ងាត់ថ្មី", "Confirm New Password")}
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-[#6E6E73] absolute left-4 top-1/2 -translate-y-1/2" />
                   <input
                     type={showForgotPassword ? "text" : "password"}
                     required
@@ -567,7 +589,7 @@ export const CustomerAuthModal: React.FC = () => {
                     placeholder={t("បញ្ចូលលេខសម្ងាត់ថ្មីម្តងទៀត", "Re-enter new password")}
                     value={forgotConfirmPassword}
                     onChange={(e) => setForgotConfirmPassword(e.target.value)}
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 text-sm font-semibold focus:border-amber-400 focus:outline-none text-slate-900 dark:text-white"
+                    className={inputClass}
                   />
                 </div>
               </div>
@@ -575,7 +597,7 @@ export const CustomerAuthModal: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-60 text-slate-950 font-black text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3.5 rounded-full bg-[#1D1D1F] hover:bg-black disabled:opacity-60 text-white font-semibold text-[14.5px] transition-colors flex items-center justify-center gap-2 cursor-pointer"
               >
                 {isSubmitting ? (
                   <>
@@ -587,7 +609,7 @@ export const CustomerAuthModal: React.FC = () => {
                 )}
               </button>
 
-              <div className="flex items-center justify-between text-xs font-bold">
+              <div className="flex items-center justify-between text-[13px] font-medium pt-1">
                 <button
                   type="button"
                   onClick={() => {
@@ -595,7 +617,7 @@ export const CustomerAuthModal: React.FC = () => {
                     setErrorMsg("");
                     setSuccessMsg("");
                   }}
-                  className="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+                  className="text-[#6E6E73] hover:text-[#1D1D1F] cursor-pointer"
                 >
                   ← {t("ប្តូរអ៊ីមែល", "Change email")}
                 </button>
@@ -603,7 +625,7 @@ export const CustomerAuthModal: React.FC = () => {
                   type="button"
                   onClick={handleSendResetOtp}
                   disabled={isSubmitting}
-                  className="text-amber-600 hover:text-amber-500 cursor-pointer disabled:opacity-50"
+                  className="text-[#0071E3] hover:underline cursor-pointer disabled:opacity-50"
                 >
                   {t("ផ្ញើកូដម្តងទៀត", "Resend OTP")}
                 </button>
@@ -615,11 +637,11 @@ export const CustomerAuthModal: React.FC = () => {
           {activeTab === "REGISTER" && (
             <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-[13.5px] font-medium text-[#1D1D1F] mb-1.5">
                   {t("ឈ្មោះពេញ *", "Full Name *")}
                 </label>
                 <div className="relative">
-                  <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <User className="w-4 h-4 text-[#6E6E73] absolute left-4 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     required
@@ -627,28 +649,28 @@ export const CustomerAuthModal: React.FC = () => {
                     placeholder={t("ឧ. សុខ វិបុល", "e.g. Sok Vibol")}
                     value={regFullName}
                     onChange={(e) => setRegFullName(e.target.value)}
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 text-sm font-semibold focus:border-amber-400 focus:outline-none text-slate-900 dark:text-white"
+                    className={inputClass}
                   />
                 </div>
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-[13.5px] font-medium text-[#1D1D1F]">
                     {t("លេខទូរស័ព្ទ *", "Phone Number *")}
                   </label>
                   {regPhone.length > 0 && (
                     <span
-                      className={`text-[10px] font-bold ${
+                      className={`text-[12px] font-medium ${
                         isPhoneValid ? "text-emerald-600" : "text-amber-600"
                       }`}
                     >
-                      {isPhoneValid ? t("✓ ទម្រង់ត្រឹមត្រូវ", "✓ Valid format") : t("យ៉ាងតិច ៨ ខ្ទង់", "Min 8 digits")}
+                      {isPhoneValid ? t("✓ ត្រឹមត្រូវ", "✓ Valid") : t("យ៉ាងតិច ៨ ខ្ទង់", "Min 8 digits")}
                     </span>
                   )}
                 </div>
                 <div className="relative">
-                  <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Phone className="w-4 h-4 text-[#6E6E73] absolute left-4 top-1/2 -translate-y-1/2" />
                   <input
                     type="tel"
                     required
@@ -656,64 +678,61 @@ export const CustomerAuthModal: React.FC = () => {
                     placeholder={t("ឧ. 012 888 999", "e.g. 012 888 999")}
                     value={regPhone}
                     onChange={(e) => setRegPhone(e.target.value)}
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 text-sm font-mono font-semibold focus:border-amber-400 focus:outline-none text-slate-900 dark:text-white"
+                    className={`${inputClass} font-mono`}
                   />
                 </div>
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-[13.5px] font-medium text-[#1D1D1F]">
                     {t("អ៊ីមែល", "Email Address")}
                   </label>
-                  <span className="text-[10px] text-slate-400 font-medium">{t("ស្រេចចិត្ត", "Optional")}</span>
+                  <span className="text-[12px] text-[#86868B]">{t("ស្រេចចិត្ត", "Optional")}</span>
                 </div>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Mail className="w-4 h-4 text-[#6E6E73] absolute left-4 top-1/2 -translate-y-1/2" />
                   <input
                     type="email"
                     autoComplete="email"
                     placeholder="name@example.com"
                     value={regEmail}
                     onChange={(e) => setRegEmail(e.target.value)}
-                    className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border bg-slate-50/70 dark:bg-slate-800/70 text-sm font-semibold focus:outline-none text-slate-900 dark:text-white ${
-                      regEmail && !isEmailValid
-                        ? "border-rose-400 focus:border-rose-500"
-                        : "border-slate-200 dark:border-slate-700 focus:border-amber-400"
+                    className={`${inputClass} ${
+                      regEmail && !isEmailValid ? "border-rose-400 focus:border-rose-500" : ""
                     }`}
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-[13.5px] font-medium text-[#1D1D1F] mb-1.5">
                   {t("លេខសម្ងាត់ *", "Password *")}
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-[#6E6E73] absolute left-4 top-1/2 -translate-y-1/2" />
                   <input
                     type={showRegPassword ? "text" : "password"}
                     required
                     minLength={6}
                     autoComplete="new-password"
-                    placeholder={t("យ៉ាងហោចណាស់ ៦ តួអក្សរ", "At least 6 characters")}
+                    placeholder={t("យ៉ាងតិច ៦ តួអក្សរ", "At least 6 characters")}
                     value={regPassword}
                     onChange={(e) => setRegPassword(e.target.value)}
-                    className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 text-sm font-semibold focus:border-amber-400 focus:outline-none text-slate-900 dark:text-white"
+                    className={`${inputClass} pr-11`}
                   />
                   <button
                     type="button"
                     onClick={() => setShowRegPassword(!showRegPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-[#6E6E73] hover:text-[#1D1D1F] cursor-pointer"
                   >
                     {showRegPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
 
-                {/* Live Password Strength Indicator */}
                 {regPassword.length > 0 && (
                   <div className="mt-2 space-y-1.5">
-                    <div className="grid grid-cols-3 gap-1">
+                    <div className="grid grid-cols-3 gap-1.5">
                       {[1, 2, 3].map((lvl) => (
                         <div
                           key={lvl}
@@ -722,27 +741,27 @@ export const CustomerAuthModal: React.FC = () => {
                               ? passwordStrength.score === 1
                                 ? "bg-amber-400"
                                 : passwordStrength.score === 2
-                                  ? "bg-blue-500"
+                                  ? "bg-[#0071E3]"
                                   : "bg-emerald-500"
-                              : "bg-slate-200 dark:bg-slate-700"
+                              : "bg-[#E5E5EA]"
                           }`}
                         />
                       ))}
                     </div>
-                    <div className="flex items-center gap-3 text-[11px]">
+                    <div className="flex items-center gap-3 text-[12px]">
                       <span
-                        className={`inline-flex items-center gap-1 font-semibold ${
-                          passwordStrength.hasMinLen ? "text-emerald-600" : "text-slate-400"
+                        className={`inline-flex items-center gap-1 font-medium ${
+                          passwordStrength.hasMinLen ? "text-emerald-600" : "text-[#86868B]"
                         }`}
                       >
-                        <Check className="w-3 h-3" /> {t("៦+ តួអក្សរ", "6+ characters")}
+                        <Check className="w-3.5 h-3.5" /> {t("៦+ តួអក្សរ", "6+ characters")}
                       </span>
                       <span
-                        className={`inline-flex items-center gap-1 font-semibold ${
-                          passwordStrength.hasNumOrSymbol ? "text-emerald-600" : "text-slate-400"
+                        className={`inline-flex items-center gap-1 font-medium ${
+                          passwordStrength.hasNumOrSymbol ? "text-emerald-600" : "text-[#86868B]"
                         }`}
                       >
-                        <Check className="w-3 h-3" /> {t("មានលេខ ឬនិមិត្តសញ្ញា", "Number or symbol")}
+                        <Check className="w-3.5 h-3.5" /> {t("មានលេខ ឬនិមិត្តសញ្ញា", "Number or symbol")}
                       </span>
                     </div>
                   </div>
@@ -750,13 +769,13 @@ export const CustomerAuthModal: React.FC = () => {
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-[13.5px] font-medium text-[#1D1D1F]">
                     {t("បញ្ជាក់លេខសម្ងាត់ *", "Confirm Password *")}
                   </label>
                   {regConfirmPassword.length > 0 && (
                     <span
-                      className={`text-[10px] font-bold ${
+                      className={`text-[12px] font-medium ${
                         passwordsMatch ? "text-emerald-600" : "text-rose-500"
                       }`}
                     >
@@ -765,7 +784,7 @@ export const CustomerAuthModal: React.FC = () => {
                   )}
                 </div>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-[#6E6E73] absolute left-4 top-1/2 -translate-y-1/2" />
                   <input
                     type={showConfirmPassword ? "text" : "password"}
                     required
@@ -773,18 +792,14 @@ export const CustomerAuthModal: React.FC = () => {
                     placeholder={t("បញ្ចូលលេខសម្ងាត់ម្តងទៀត", "Re-enter password")}
                     value={regConfirmPassword}
                     onChange={(e) => setRegConfirmPassword(e.target.value)}
-                    className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 text-sm font-semibold focus:border-amber-400 focus:outline-none text-slate-900 dark:text-white"
+                    className={`${inputClass} pr-11`}
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-[#6E6E73] hover:text-[#1D1D1F] cursor-pointer"
                   >
-                    {showConfirmPassword ? (
-                      <EyeOff className="w-4 h-4" />
-                    ) : (
-                      <Eye className="w-4 h-4" />
-                    )}
+                    {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
               </div>
@@ -792,7 +807,7 @@ export const CustomerAuthModal: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-60 text-slate-950 font-black text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer mt-1"
+                className="w-full py-3.5 rounded-full bg-[#1D1D1F] hover:bg-black disabled:opacity-60 text-white font-semibold text-[14.5px] transition-colors flex items-center justify-center gap-2 cursor-pointer mt-2"
               >
                 {isSubmitting ? (
                   <>
@@ -810,14 +825,13 @@ export const CustomerAuthModal: React.FC = () => {
           )}
 
           {/* Quick Demo Account */}
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
+          <div className="pt-3 border-t border-[#E5E5EA]">
             <button
               type="button"
               onClick={handleDemoAccount}
               disabled={isSubmitting}
-              className="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full py-3 px-4 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#1D1D1F] text-[13.5px] font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
               <span>{t("ចូលគណនីតេស្តសាកល្បង", "Quick Demo Login")}</span>
             </button>
           </div>

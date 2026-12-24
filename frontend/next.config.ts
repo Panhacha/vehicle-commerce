@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   ...(process.env.VERCEL ? {} : { output: "standalone" }),
+  devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
   // Compress all responses
