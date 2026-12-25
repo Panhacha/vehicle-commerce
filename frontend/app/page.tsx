@@ -11,11 +11,14 @@ import { TradeInModal } from "@/components/TradeInModal";
 import { ColorStudioModal } from "@/components/ColorStudioModal";
 import { readStorage, writeStorage, usePersistedState } from "@/components/persistedState";
 import { useLanguage } from "@/components/LanguageContext";
+import { CoverflowGallery } from "@/components/CoverflowGallery";
 import { API_BASE } from "@/lib/api";
 import { useRealtimeEvents } from "@/lib/realtime";
 import { DEFAULT_TESTIMONIALS, TestimonialItem } from "@/components/AdminTestimonialsManager";
 import {
   Car,
+  CarFront,
+  BadgePercent,
   Users,
   ShieldCheck,
   Camera,
@@ -128,6 +131,7 @@ export default function Home() {
 
   const [activeArticle, setActiveArticle] = useState<NewsArticle | null>(null);
   const [testimonialIdx, setTestimonialIdx] = useState(0);
+  const [testimonialPaused, setTestimonialPaused] = useState(false);
   const [liveTestimonials, setLiveTestimonials] =
     useState<TestimonialItem[]>(DEFAULT_TESTIMONIALS);
   const [customFeaturedCards, setCustomFeaturedCards] = useState<
@@ -147,6 +151,14 @@ export default function Home() {
       })),
     [liveTestimonials, t]
   );
+
+  useEffect(() => {
+    if (testimonials.length <= 1 || testimonialPaused) return;
+    const timer = setInterval(() => {
+      setTestimonialIdx((i) => (i + 1) % testimonials.length);
+    }, 6500);
+    return () => clearInterval(timer);
+  }, [testimonials.length, testimonialPaused]);
 
   const fetchLiveProducts = useCallback(() => {
     fetch(`${API_BASE}/products`, { cache: "no-store" })
@@ -373,45 +385,54 @@ export default function Home() {
         {/* ══════════════════════════════════════════════════
             2. TRUST BAR + 3 WARM-SAND FEATURE CARDS
         ══════════════════════════════════════════════════ */}
-        <section className="py-10 sm:py-12 bg-white">
+        <section className="py-8 sm:py-10 bg-white">
           <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16">
-            {/* 3 Clean White Feature Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 max-w-4xl mx-auto">
-              {/* Card 1 */}
-              <div className="bg-white border border-[#E5E5EA] hover:border-[#0071E3]/40 rounded-2xl p-6 text-center flex flex-col items-center justify-between gap-4 hover:shadow-[0_8px_24px_-12px_rgba(0,113,227,0.18)] transition-all">
-                <div className="flex items-center gap-2.5">
-                  <span className="w-10 h-10 rounded-xl btn-blue-gradient flex items-center justify-center shrink-0">
-                    <Car className="w-5 h-5 text-white" />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-4xl mx-auto">
+              {/* Card 1: Wide Range of Vehicles */}
+              <Link
+                href="/shop"
+                className="group bg-[#F5F5F7]/75 hover:bg-white border border-slate-200/60 hover:border-[#0071E3]/35 rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_12px_28px_-10px_rgba(0,113,227,0.16)] transition-all duration-300"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <span className="w-11 h-11 rounded-xl bg-white border border-slate-200/70 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <CarFront className="w-5 h-5 text-[#1D1D1F]" strokeWidth={1.9} />
                   </span>
-                  <h3 className="text-base font-bold text-[#1D1D1F] text-left leading-tight">
-                    {t("ម៉ូដែលរថយន្តសម្បូរបែប", "Wide Range of Vehicles")}
-                  </h3>
+                  <div className="min-w-0">
+                    <h3 className="text-[15px] sm:text-base font-bold text-[#1D1D1F] leading-snug truncate">
+                      {t("ម៉ូដែលរថយន្តសម្បូរបែប", "Wide Range of Vehicles")}
+                    </h3>
+                    <span className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-[#0071E3]">
+                      <span>{t("មើលរថយន្តទាំងអស់", "View Vehicles")}</span>
+                    </span>
+                  </div>
                 </div>
-                <Link
-                  href="/shop"
-                  className="px-5 py-2.5 rounded-full btn-blue-gradient text-xs font-bold tracking-wide inline-flex items-center gap-1.5"
-                >
-                  <span>{t("មើលរថយន្តទាំងអស់", "View Vehicles")}</span>
-                </Link>
-              </div>
+                <span className="w-9 h-9 rounded-full btn-blue-gradient flex items-center justify-center shrink-0 group-hover:translate-x-0.5 transition-transform">
+                  <ArrowRight className="w-4 h-4 text-white" />
+                </span>
+              </Link>
 
-              {/* Card 2 */}
-              <div className="bg-white border border-[#E5E5EA] hover:border-[#0071E3]/40 rounded-2xl p-6 text-center flex flex-col items-center justify-between gap-4 hover:shadow-[0_8px_24px_-12px_rgba(0,113,227,0.18)] transition-all">
-                <div className="flex items-center gap-2.5">
-                  <span className="w-10 h-10 rounded-xl btn-blue-gradient flex items-center justify-center shrink-0">
-                    <Calculator className="w-5 h-5 text-white" />
+              {/* Card 2: Flexible Financing Plans */}
+              <Link
+                href="/financing"
+                className="group bg-[#F5F5F7]/75 hover:bg-white border border-slate-200/60 hover:border-[#0071E3]/35 rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_12px_28px_-10px_rgba(0,113,227,0.16)] transition-all duration-300"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <span className="w-11 h-11 rounded-xl bg-white border border-slate-200/70 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <BadgePercent className="w-5 h-5 text-[#1D1D1F]" strokeWidth={1.9} />
                   </span>
-                  <h3 className="text-base font-bold text-[#1D1D1F] text-left leading-tight">
-                    {t("គម្រោងបង់រំលស់បត់បែន", "Flexible Financing Plans")}
-                  </h3>
+                  <div className="min-w-0">
+                    <h3 className="text-[15px] sm:text-base font-bold text-[#1D1D1F] leading-snug truncate">
+                      {t("គម្រោងបង់រំលស់បត់បែន", "Flexible Financing Plans")}
+                    </h3>
+                    <span className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-[#0071E3]">
+                      <span>{t("គណនាប្រាក់កម្ចី", "Calculate Loan")}</span>
+                    </span>
+                  </div>
                 </div>
-                <Link
-                  href="/financing"
-                  className="px-5 py-2.5 rounded-full btn-blue-gradient text-xs font-bold tracking-wide inline-flex items-center gap-1.5"
-                >
-                  <span>{t("គណនាប្រាក់កម្ចី", "Calculate Loan")}</span>
-                </Link>
-              </div>
+                <span className="w-9 h-9 rounded-full btn-blue-gradient flex items-center justify-center shrink-0 group-hover:translate-x-0.5 transition-transform">
+                  <ArrowRight className="w-4 h-4 text-white" />
+                </span>
+              </Link>
             </div>
           </div>
         </section>
@@ -424,54 +445,53 @@ export default function Home() {
           className="py-10 sm:py-14 bg-slate-50/70 scroll-mt-20 border-y border-slate-100"
         >
           <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16">
-            {/* Centered Heading + Tabs */}
-            <div className="text-center max-w-2xl mx-auto mb-8 space-y-2.5">
+            {/* Centered Heading */}
+            <div className="text-center max-w-2xl mx-auto mb-5">
               <div className="inline-flex items-center justify-center gap-2">
                 <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
                   {t("រថយន្តពេញនិយម", "Popular")} <span className="text-[#0071E3]">{t("និងលេចធ្លោ", "Vehicles")}</span>
                 </h2>
               </div>
-
-              {/* Filter Tabs + Clear Button */}
-              <div className="flex items-center justify-center gap-2 pt-2 flex-wrap">
-                {[
-                  { id: "popular", label: t("ពេញនិយម", "Popular") },
-                  { id: "recent", label: t("មកដល់ថ្មី", "Recent") },
-                  { id: "featured", label: t("ណែនាំពិសេស", "Featured") },
-                ].map((tab) => {
-                  const active = showcaseTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() =>
-                        setShowcaseTab(tab.id as "popular" | "recent" | "featured")
-                      }
-                      className={`px-5 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer border ${active
-                          ? "bg-[#0071E3] text-white border-[#0071E3] shadow-sm shadow-[#0071E3]/25"
-                          : "bg-white text-slate-700 border-slate-200 hover:border-[#0071E3] hover:text-[#0071E3]"
-                        }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-
-                {hasActiveHeroFilter && (
-                  <button
-                    type="button"
-                    onClick={resetFilters}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-orange-50 hover:bg-orange-100 border border-orange-200 text-xs font-bold text-[#0058B0] cursor-pointer transition-colors"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    <span>{t("កំណត់ឡើងវិញ", "Clear Filter")}</span>
-                  </button>
-                )}
-              </div>
             </div>
 
-            {/* Quick Category Pills Strip */}
-            <div className="mb-8 flex items-center justify-start sm:justify-center gap-2.5 overflow-x-auto pb-2 sidebar-scroll">
+            {/* Single-Row Combined Filter Tabs + Category Pills Strip */}
+            <div className="mb-6 flex items-center justify-start lg:justify-center gap-2 overflow-x-auto pb-2 sidebar-scroll max-w-7xl mx-auto">
+              {[
+                { id: "popular", label: t("ពេញនិយម", "Popular") },
+                { id: "recent", label: t("មកដល់ថ្មី", "Recent") },
+                { id: "featured", label: t("ណែនាំពិសេស", "Featured") },
+              ].map((tab) => {
+                const active = showcaseTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() =>
+                      setShowcaseTab(tab.id as "popular" | "recent" | "featured")
+                    }
+                    className={`shrink-0 px-4 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer border ${active
+                        ? "bg-[#0071E3] text-white border-[#0071E3] shadow-sm shadow-[#0071E3]/25"
+                        : "bg-white text-slate-700 border-slate-200 hover:border-[#0071E3] hover:text-[#0071E3]"
+                      }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+
+              {hasActiveHeroFilter && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-orange-50 hover:bg-orange-100 border border-orange-200 text-xs font-bold text-[#0058B0] cursor-pointer transition-colors"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>{t("កំណត់ឡើងវិញ", "Clear Filter")}</span>
+                </button>
+              )}
+
+              <span className="h-5 w-px bg-slate-200 shrink-0 mx-1" aria-hidden="true" />
+
               {[
                 { label: t("ទាំងអស់", "All Cars"), slug: "all" },
                 { label: t("SUV & Crossover", "SUV"), slug: "suv" },
@@ -483,7 +503,7 @@ export default function Home() {
                 <Link
                   key={cat.slug}
                   href={cat.slug === "all" ? "/shop" : `/shop?category=${cat.slug}`}
-                  className="shrink-0 px-4 py-2 rounded-xl bg-white border border-slate-200 hover:border-[#0071E3] hover:bg-orange-50/60 hover:text-[#0071E3] text-slate-700 text-xs font-bold transition-all shadow-2xs"
+                  className="shrink-0 px-4 py-2 rounded-full bg-white border border-slate-200 hover:border-[#0071E3] hover:text-[#0071E3] text-slate-700 text-xs font-bold transition-all shadow-2xs"
                 >
                   {cat.label}
                 </Link>
@@ -492,48 +512,16 @@ export default function Home() {
 
             {/* 4-Column Staggered Dark Portrait Showcase Cards */}
             {!hasActiveHeroFilter && customFeaturedCards.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 items-start">
-                {customFeaturedCards.map((card, idx) => {
-                  const num = String(idx + 1).padStart(2, "0");
-                  const isOffset = idx % 2 === 1;
-                  return (
-                    <Link
-                      key={card.id}
-                      href={card.link_url || "/shop"}
-                      className={`group relative block rounded-[26px] overflow-hidden bg-[#F5F5F7] h-[360px] sm:h-[400px] border border-[#E5E5EA] shadow-[0_12px_32px_rgba(0,0,0,0.06)] hover:shadow-[0_22px_50px_rgba(0,0,0,0.14)] transition-all duration-500 hover:-translate-y-1.5 ${
-                        isOffset ? "lg:mt-10" : ""
-                      }`}
-                    >
-                      <img
-                        src={card.image || "/angles/suv_34.jpg"}
-                        alt={card.title}
-                        className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
-                        onError={(e: any) => {
-                          e.target.src = "/angles/suv_34.jpg";
-                        }}
-                      />
-                      <div
-                        className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/5"
-                        aria-hidden="true"
-                      />
-                      <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-white text-[10px] font-semibold tracking-[0.06em] uppercase">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#0071E3]" />
-                        <span>
-                          {num} / {card.brand}
-                        </span>
-                      </div>
-                      <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6 text-left">
-                        <h3 className="text-lg sm:text-xl font-semibold tracking-[-0.02em] text-white leading-tight line-clamp-1">
-                          {card.title}
-                        </h3>
-                        <p className="mt-1.5 text-[12.5px] text-white/80 leading-snug line-clamp-2">
-                          {card.subtitle}
-                        </p>
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
+              <CoverflowGallery
+                items={customFeaturedCards.map((card, idx) => ({
+                  id: String(card.id),
+                  badge: `${String(idx + 1).padStart(2, "0")} / ${card.brand}`,
+                  title: card.title,
+                  subtitle: card.subtitle,
+                  image: card.image || "/angles/suv_34.jpg",
+                  href: card.link_url || "/shop",
+                }))}
+              />
             ) : displayedCars.length === 0 ? (
               <div className="py-16 text-center bg-white rounded-3xl border border-slate-200 shadow-2xs">
                 <p className="text-sm font-bold text-slate-600">
@@ -548,57 +536,16 @@ export default function Home() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 items-start">
-                {displayedCars.slice(0, 4).map((car, idx) => {
-                  const num = String(idx + 1).padStart(2, "0");
-                  const isOffset = idx % 2 === 1;
-
-                  return (
-                    <Link
-                      key={car.id}
-                      href={`/product/${car.id}`}
-                      className={`group relative block rounded-[26px] overflow-hidden bg-[#F5F5F7] h-[360px] sm:h-[400px] border border-[#E5E5EA] shadow-[0_12px_32px_rgba(0,0,0,0.06)] hover:shadow-[0_22px_50px_rgba(0,0,0,0.14)] transition-all duration-500 hover:-translate-y-1.5 ${
-                        isOffset ? "lg:mt-10" : ""
-                      }`}
-                    >
-                      {/* Full-bleed Vehicle Showcase Image */}
-                      <img
-                        src={car.images?.[0] || "/angles/suv_34.jpg"}
-                        alt={car.name}
-                        className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
-                        onError={(e: any) => {
-                          e.target.src = "/angles/suv_34.jpg";
-                        }}
-                      />
-
-                      {/* Subtle dark gradient scrim for crisp bottom typography */}
-                      <div
-                        className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/5"
-                        aria-hidden="true"
-                      />
-
-                      {/* Top-left numbered pill badge */}
-                      <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-white text-[10px] font-semibold tracking-[0.06em] uppercase">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#0071E3]" />
-                        <span>
-                          {num} / {car.brand}
-                        </span>
-                      </div>
-
-                      {/* Bottom editorial text overlay */}
-                      <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6 text-left">
-                        <h3 className="text-lg sm:text-xl font-semibold tracking-[-0.02em] text-white leading-tight line-clamp-1">
-                          {car.name}
-                        </h3>
-                        <p className="mt-1.5 text-[12.5px] text-white/80 leading-snug line-clamp-2">
-                          {t("ចាប់ពី", "From")} ${car.base_price.toLocaleString()} ·{" "}
-                          {car.body_type || "SUV"} · {car.year || 2026}
-                        </p>
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
+              <CoverflowGallery
+                items={displayedCars.slice(0, 8).map((car, idx) => ({
+                  id: String(car.id),
+                  badge: `${String(idx + 1).padStart(2, "0")} / ${car.brand}`,
+                  title: car.name,
+                  subtitle: `${t("ចាប់ពី", "From")} $${car.base_price.toLocaleString()} · ${car.body_type || "SUV"} · ${car.year || 2026}`,
+                  image: car.images?.[0] || "/angles/suv_34.jpg",
+                  href: `/product/${car.id}`,
+                }))}
+              />
             )}
 
             {/* Centered SHOW ALL Button */}
@@ -705,8 +652,8 @@ export default function Home() {
         {/* ══════════════════════════════════════════════════
             5. CUSTOMER TESTIMONIAL CARD
         ══════════════════════════════════════════════════ */}
-        <section id="locations" className="py-12 sm:py-16 bg-slate-50/60">
-          <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 space-y-8">
+        <section id="locations" className="py-10 sm:py-12 bg-slate-50/60">
+          <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 space-y-6">
             <div className="text-center space-y-2">
               <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
                 {t("មតិយោបល់របស់", "What Customers Say About")}{" "}
@@ -717,9 +664,20 @@ export default function Home() {
             {(() => {
               const current = testimonials[testimonialIdx] || testimonials[0];
               return (
-                <div className="relative bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 shadow-sm">
-                  <div className="flex flex-col sm:flex-row items-center gap-6 sm:gap-8">
-                    <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden border-2 border-slate-100 shadow-md shrink-0 bg-slate-50">
+                <div
+                  onMouseEnter={() => setTestimonialPaused(true)}
+                  onMouseLeave={() => setTestimonialPaused(false)}
+                  onClick={() =>
+                    testimonials.length > 1 &&
+                    setTestimonialIdx((i) => (i + 1) % testimonials.length)
+                  }
+                  className="relative max-w-3xl mx-auto bg-white border border-slate-200/70 rounded-2xl p-5 sm:p-6 shadow-xs cursor-pointer overflow-hidden hover:border-[#0071E3]/30 hover:shadow-md transition-all duration-300"
+                >
+                  <div
+                    key={testimonialIdx}
+                    className="testimonial-enter flex flex-col sm:flex-row items-center gap-4 sm:gap-6"
+                  >
+                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border border-slate-100 shadow-sm shrink-0 bg-slate-50">
                       <img
                         src={current.avatar}
                         alt={current.name}
@@ -727,9 +685,9 @@ export default function Home() {
                       />
                     </div>
 
-                    <div className="flex-1 text-center sm:text-left space-y-2.5">
+                    <div className="flex-1 text-center sm:text-left space-y-1.5">
                       <div>
-                        <h3 className="text-base sm:text-lg font-black text-slate-900">
+                        <h3 className="text-sm sm:text-base font-bold text-slate-900">
                           {current.name}
                         </h3>
                         <p className="text-xs font-semibold text-[#0071E3]">
@@ -737,15 +695,15 @@ export default function Home() {
                         </p>
                       </div>
 
-                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                      <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed">
                         &ldquo;{current.quote}&rdquo;
                       </p>
 
-                      <div className="flex items-center justify-center sm:justify-start gap-1 pt-1">
+                      <div className="flex items-center justify-center sm:justify-start gap-1 pt-0.5">
                         {[1, 2, 3, 4, 5].map((s) => (
                           <Star
                             key={s}
-                            className={`w-4 h-4 ${s <= (current.rating || 5)
+                            className={`w-3.5 h-3.5 ${s <= (current.rating || 5)
                                 ? "fill-amber-400 text-amber-400"
                                 : "text-slate-300"
                               }`}
@@ -754,51 +712,8 @@ export default function Home() {
                       </div>
                     </div>
 
-                    <div className="hidden md:flex items-center justify-center text-orange-100 shrink-0">
-                      <Quote className="w-14 h-14 fill-orange-50" />
-                    </div>
-                  </div>
-
-                  {/* Carousel Controls */}
-                  <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
-                    <div className="flex items-center gap-1.5">
-                      {testimonials.map((_, idx) => (
-                        <button
-                          key={idx}
-                          type="button"
-                          aria-label={`Review ${idx + 1}`}
-                          onClick={() => setTestimonialIdx(idx)}
-                          className={`h-2 rounded-full transition-all cursor-pointer ${idx === testimonialIdx
-                              ? "w-6 bg-[#0071E3]"
-                              : "w-2 bg-slate-300"
-                            }`}
-                        />
-                      ))}
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        aria-label="Previous review"
-                        onClick={() =>
-                          setTestimonialIdx(
-                            (i) => (i - 1 + testimonials.length) % testimonials.length
-                          )
-                        }
-                        className="w-8 h-8 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-700 hover:border-[#0071E3] hover:text-[#0071E3] cursor-pointer"
-                      >
-                        <ChevronLeft className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="Next review"
-                        onClick={() =>
-                          setTestimonialIdx((i) => (i + 1) % testimonials.length)
-                        }
-                        className="w-8 h-8 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-700 hover:border-[#0071E3] hover:text-[#0071E3] cursor-pointer"
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </button>
+                    <div className="hidden md:flex items-center justify-center text-slate-200 shrink-0">
+                      <Quote className="w-10 h-10 fill-slate-100" />
                     </div>
                   </div>
                 </div>

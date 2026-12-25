@@ -172,17 +172,15 @@ export const Navbar: React.FC<NavbarProps> = ({
     <>
       <header
         ref={navRef}
-        className={`sticky top-0 z-50 print:hidden transition-all duration-300 text-[#1D1D1F] select-none border-b ${
-          isScrolled
-            ? "border-black/[0.09] shadow-[0_1px_16px_rgba(0,0,0,0.04)]"
-            : "border-black/[0.06]"
+        className={`sticky top-0 z-50 print:hidden transition-all duration-300 text-[#1D1D1F] select-none ${
+          isScrolled ? "shadow-[0_1px_16px_rgba(0,0,0,0.04)]" : ""
         }`}
         style={{
           backgroundColor: isScrolled
-            ? "rgba(255, 255, 255, 0.78)"
-            : "rgba(255, 255, 255, 0.88)",
-          backdropFilter: "blur(20px) saturate(180%)",
-          WebkitBackdropFilter: "blur(20px) saturate(180%)",
+            ? "rgba(255, 255, 255, 0.56)"
+            : "rgba(255, 255, 255, 0.64)",
+          backdropFilter: "blur(24px) saturate(180%)",
+          WebkitBackdropFilter: "blur(24px) saturate(180%)",
         }}
       >
         <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 h-14 sm:h-[60px] flex items-center justify-between gap-4">

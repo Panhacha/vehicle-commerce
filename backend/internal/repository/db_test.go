@@ -14,7 +14,7 @@ func TestMigrationFiles(t *testing.T) {
 		{
 			name:         "Supabase setup skips baseline and seed scripts",
 			setupApplied: true,
-			want:         []string{"000004_admin_modules.sql"},
+			want:         []string{"000004_admin_modules.sql", "000005_seed_100_vehicles.sql", "000006_update_100_vehicle_images.sql", "000007_non_bg_vehicle_images.sql"},
 		},
 		{
 			name: "regular migrations run when Supabase setup was not applied",
@@ -23,6 +23,9 @@ func TestMigrationFiles(t *testing.T) {
 				"000002_seed_data.sql",
 				"000003_seed_toyota_catalog.sql",
 				"000004_admin_modules.sql",
+				"000005_seed_100_vehicles.sql",
+				"000006_update_100_vehicle_images.sql",
+				"000007_non_bg_vehicle_images.sql",
 			},
 		},
 	}

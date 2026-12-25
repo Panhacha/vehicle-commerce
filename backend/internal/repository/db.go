@@ -86,13 +86,16 @@ func (db *DB) RunMigrations(migrationDir string) error {
 
 func migrationFiles(setupApplied bool) []string {
 	if setupApplied {
-		return []string{"000004_admin_modules.sql"}
+		return []string{"000004_admin_modules.sql", "000005_seed_100_vehicles.sql", "000006_update_100_vehicle_images.sql", "000007_non_bg_vehicle_images.sql"}
 	}
 	return []string{
 		"000001_init_schema.sql",
 		"000002_seed_data.sql",
 		"000003_seed_toyota_catalog.sql",
 		"000004_admin_modules.sql",
+		"000005_seed_100_vehicles.sql",
+		"000006_update_100_vehicle_images.sql",
+		"000007_non_bg_vehicle_images.sql",
 	}
 }
 

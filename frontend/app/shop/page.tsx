@@ -97,6 +97,53 @@ function ShopContent() {
   const [selectedBodyType, setSelectedBodyType] = useState<string>("all");
   const [selectedBrand, setSelectedBrand] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [searchFocused, setSearchFocused] = useState<boolean>(false);
+  const [typedPlaceholder, setTypedPlaceholder] = useState<string>("");
+
+  const searchPrompts = useMemo(
+    () => [
+      t("ស្វែងរក Toyota Camry...", "Search Toyota Camry..."),
+      t("ស្វែងរក BMW M4 Competition...", "Search BMW M4 Competition..."),
+      t("ស្វែងរករថយន្ត EV & Hybrid...", "Search EV & Hybrid SUV..."),
+      t("ស្វែងរក Lamborghini Revuelto...", "Search Lamborghini Revuelto..."),
+    ],
+    [t]
+  );
+
+  useEffect(() => {
+    if (searchQuery || searchFocused) return;
+    let promptIdx = 0;
+    let charIdx = 0;
+    let deleting = false;
+    let timer: ReturnType<typeof setTimeout>;
+
+    const tick = () => {
+      const current = searchPrompts[promptIdx] || "";
+      if (!deleting) {
+        charIdx += 1;
+        setTypedPlaceholder(current.slice(0, charIdx));
+        if (charIdx >= current.length) {
+          deleting = true;
+          timer = setTimeout(tick, 1800);
+          return;
+        }
+        timer = setTimeout(tick, 65);
+      } else {
+        charIdx -= 1;
+        setTypedPlaceholder(current.slice(0, Math.max(0, charIdx)));
+        if (charIdx <= 0) {
+          deleting = false;
+          promptIdx = (promptIdx + 1) % searchPrompts.length;
+          timer = setTimeout(tick, 350);
+          return;
+        }
+        timer = setTimeout(tick, 35);
+      }
+    };
+
+    timer = setTimeout(tick, 300);
+    return () => clearTimeout(timer);
+  }, [searchPrompts, searchQuery, searchFocused]);
   const [sortBy, setSortBy] = useState<"featured" | "price-asc" | "price-desc" | "year-desc">("featured");
   const [selectedBranchId, setSelectedBranchId] = useState<string>(MOCK_BRANCHES[0]?.id || "");
   const [filtersHydrated, setFiltersHydrated] = useState<boolean>(false);
@@ -402,22 +449,36 @@ function ShopContent() {
           <div className="flex-1 min-w-0 w-full flex flex-col">
             {/* 1. STICKY SEARCH & SORT TOOLBAR (always visible below 52px Apple Navbar) */}
             <div className="sticky top-[60px] z-20 bg-white/85 backdrop-blur-xl border border-[#E5E5EA] lg:border-x-0 lg:border-t-0 shadow-[0_1px_12px_rgba(0,0,0,0.03)] py-3 px-4 sm:px-6 lg:px-8 rounded-2xl lg:rounded-none mb-5 lg:mb-0">
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-                {/* Search Input */}
-                <div className="relative w-full sm:max-w-md">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-3">
+                <div className="hidden md:block" aria-hidden="true" />
+
+                {/* Pill Search Input with Animated Search Text (Centered) */}
+                <div className="relative w-full md:w-[400px] lg:w-[460px] md:justify-self-center">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
+                  {!searchQuery && !searchFocused && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-10 right-9 top-1/2 -translate-y-1/2 text-xs sm:text-[13px] text-slate-400 truncate select-none"
+                    >
+                      {typedPlaceholder}
+                      <span className="inline-block w-[1.5px] h-3.5 bg-[#0071E3]/70 ml-0.5 align-middle animate-pulse" />
+                    </span>
+                  )}
                   <input
                     type="text"
-                    placeholder={t("ស្វែងរកតាមឈ្មោះ ឬម៉ូឌែល...", "Search by model, brand or keyword...")}
+                    aria-label={t("ស្វែងរករថយន្ត", "Search vehicles")}
+                    placeholder={searchFocused ? t("វាយឈ្មោះ ឬម៉ូឌែលរថយន្ត...", "Type model, brand or keyword...") : ""}
                     value={searchQuery}
+                    onFocus={() => setSearchFocused(true)}
+                    onBlur={() => setSearchFocused(false)}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm font-medium focus:ring-2 focus:ring-amber-400 focus:outline-hidden"
+                    className="w-full pl-10 pr-9 py-2.5 rounded-full border border-slate-200/90 hover:border-slate-300 bg-white text-xs sm:text-[13px] font-medium text-slate-800 placeholder:text-slate-400 shadow-[0_1px_4px_rgba(0,0,0,0.03)] focus:border-[#0071E3] focus:ring-2 focus:ring-[#0071E3]/15 focus:outline-hidden transition-all"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery("")}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white"
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -425,13 +486,13 @@ function ShopContent() {
                 </div>
 
                 {/* Sort Filter & Reset */}
-                <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+                <div className="flex items-center gap-2.5 w-full md:w-auto justify-end md:justify-self-end">
                   {/* Sort Filter */}
                   <div className="relative">
                     <select
                       value={sortBy}
                       onChange={(e) => setSortBy(e.target.value as any)}
-                      className="appearance-none pl-3 pr-8 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer focus:ring-2 focus:ring-amber-400 focus:outline-hidden"
+                      className="appearance-none pl-4 pr-8 py-2.5 rounded-full border border-slate-200/90 bg-white text-xs font-bold text-slate-700 cursor-pointer focus:border-[#0071E3] focus:ring-2 focus:ring-[#0071E3]/15 focus:outline-hidden transition-all"
                     >
                       <option value="featured">{t("ការពេញនិយម", "Featured")}</option>
                       <option value="price-asc">{t("តម្លៃ៖ ទាបទៅខ្ពស់", "Price: Low to High")}</option>
@@ -513,11 +574,11 @@ function ShopContent() {
                 </h2>
 
                 {/* Middle: Floating Seamless Car Image */}
-                <div className="relative h-40 sm:h-44 my-2 flex items-center justify-center overflow-hidden">
+                <div className="relative h-32 sm:h-36 my-2 flex items-center justify-center overflow-hidden">
                   <img
                     src={imgSrc}
                     alt={car.name}
-                    className="max-h-full max-w-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-500 ease-out select-none"
+                    className="max-h-[86%] max-w-[86%] object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-500 ease-out select-none"
                     onError={(e: any) => {
                       e.target.src = "/angles/suv_34.jpg";
                     }}
