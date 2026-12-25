@@ -287,9 +287,11 @@
 .admin-obsidian main tr {
   background-color: transparent !important;
 }
+
 .admin-obsidian main thead {
   background-color: rgba(14, 9, 26, 0.28) !important;
 }
+
 .admin-obsidian main td,
 .admin-obsidian main th {
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
@@ -308,6 +310,7 @@
   background-color: #F6F4FA !important;
   color: #120B21 !important;
 }
+
 .admin-obsidian header button.bg-white:hover,
 .admin-obsidian header .bg-white.text-\[\#09090B\]:hover {
   background-color: #FFFFFF !important;
@@ -448,10 +451,12 @@
 .admin-obsidian main .bg-indigo-600 {
   background-color: #7C3AED !important;
 }
+
 .admin-obsidian .hover\:bg-\[\#0058B0\]:hover,
 .admin-obsidian main .hover\:bg-blue-700:hover {
   background-color: #6D28D9 !important;
 }
+
 .admin-obsidian main .text-blue-400,
 .admin-obsidian main .text-blue-500,
 .admin-obsidian main .text-blue-600,
@@ -459,23 +464,76 @@
 .admin-obsidian main .text-indigo-500 {
   color: #C4B5FD !important;
 }
+
 .admin-obsidian aside .border-\[\#2F2F33\],
 .admin-obsidian aside .border-\[\#26201B\] {
   border-color: rgba(186, 148, 255, 0.14) !important;
 }
+
 .admin-obsidian aside .bg-\[\#1E1E20\],
 .admin-obsidian aside .bg-\[\#100E0C\] {
   background-color: transparent !important;
 }
+
 .admin-obsidian aside .bg-\[\#2D2D32\] {
   background-color: rgba(124, 58, 237, 0.28) !important;
 }
+
 .admin-obsidian aside .hover\:bg-\[\#27272B\]:hover {
   background-color: rgba(147, 83, 255, 0.16) !important;
 }
+
 .admin-obsidian aside .text-\[\#7E7E87\] {
   color: #9E8FC0 !important;
 }
+
 .admin-obsidian aside .text-\[\#B4B4BC\] {
   color: #D7CEEA !important;
+}
+
+/* ==========================================================================
+   Global Blue Gradient Accent Utilities (Text & Primary Buttons)
+   ========================================================================== */
+.text-blue-gradient {
+  background: linear-gradient(135deg, #0071E3 0%, #2563EB 52%, #06B6D4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: #0071E3;
+}
+
+.btn-blue-gradient {
+  background: linear-gradient(135deg, #0071E3 0%, #2563EB 58%, #0284C7 100%) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 8px 20px -6px rgba(0, 113, 227, 0.45);
+  transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.btn-blue-gradient:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 12px 26px -6px rgba(0, 113, 227, 0.55);
+}
+
+.btn-blue-gradient:active {
+  transform: translateY(1px);
+}
+
+/* Clean A4 Printing — prevent invisible gradient text & sticky bars */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  body {
+    background: #FFFFFF !important;
+    color: #1D1D1F !important;
+    margin: 0 !important;
+  }
+
+  .text-blue-gradient {
+    background: none !important;
+    -webkit-text-fill-color: #1D1D1F !important;
+    color: #1D1D1F !important;
+  }
 }

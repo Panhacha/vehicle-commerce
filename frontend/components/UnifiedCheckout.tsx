@@ -74,6 +74,15 @@ function UnifiedCheckoutContent() {
                 p.id === lp.id ||
                 p.model?.toLowerCase() === lp.model?.toLowerCase()
             );
+            const liveSpecs =
+              lp.specs && typeof lp.specs === "object"
+                ? lp.specs
+                : m?.specs || {};
+            const liveColors = Array.isArray((liveSpecs as any)?.colors) && (liveSpecs as any).colors.length > 0
+              ? (liveSpecs as any).colors
+              : Array.isArray(lp.colors) && lp.colors.length > 0
+                ? lp.colors
+                : m?.colors || [];
             return {
               ...m,
               ...lp,
@@ -81,7 +90,8 @@ function UnifiedCheckoutContent() {
                 Array.isArray(lp.images) && lp.images.length > 0
                   ? lp.images
                   : m?.images || ["/angles/suv_34.jpg"],
-              colors: m?.colors || lp.colors || [],
+              colors: liveColors,
+              specs: liveSpecs,
               base_price: Number(lp.base_price) || m?.base_price || 35000,
             };
           });

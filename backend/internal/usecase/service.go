@@ -197,10 +197,14 @@ func (s *Service) SubmitInstallmentApplication(app *domain.InstallmentApplicatio
 	if app.VehiclePrice <= 0 {
 		app.VehiclePrice = 35000.00
 	}
-	if app.DownPaymentPercentage <= 0 {
-		app.DownPaymentPercentage = 20.0
+	// Allow explicit 0% down payment (do not overwrite 0 to 20%).
+	if app.DownPaymentPercentage < 0 {
+		app.DownPaymentPercentage = 0
 	}
-	if app.DownPayment <= 0 {
+	if app.DownPayment < 0 {
+		app.DownPayment = 0
+	}
+	if app.DownPayment == 0 && app.DownPaymentPercentage > 0 {
 		app.DownPayment = app.VehiclePrice * (app.DownPaymentPercentage / 100.0)
 	}
 	if app.LoanAmount <= 0 {

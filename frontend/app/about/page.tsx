@@ -1,20 +1,67 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { ArrowRight, MapPin, Phone, ShieldCheck, Car, Building2, CreditCard } from "lucide-react";
 import { MOCK_BRANCHES } from "@/components/mockData";
 import { useLanguage } from "@/components/LanguageContext";
+import { API_BASE } from "@/lib/api";
+import { useRealtimeEvents } from "@/lib/realtime";
+import { SiteFooter } from "@/components/SiteFooter";
+import { toVideoEmbedUrl, DEFAULT_ABOUT_STATS, type AboutBannerMedia } from "@/components/AdminAboutMediaManager";
+
+const DEFAULT_ABOUT_MEDIA: AboutBannerMedia = {
+  type: "image",
+  url: "/hero-lineup-banner.jpg",
+  poster: "",
+  alt: "AutoCar DriveX Showroom Lineup",
+  autoplay: true,
+  muted: true,
+  loop: true,
+  controls: false,
+  stats: DEFAULT_ABOUT_STATS,
+};
 
 export default function AboutPage() {
   const { t } = useLanguage();
+  const [media, setMedia] = useState<AboutBannerMedia>(DEFAULT_ABOUT_MEDIA);
 
-  const stats = [
-    { value: "50+", labelKm: "ម៉ូដែលរថយន្តក្នុងស្តុក", labelEn: "Certified Vehicles" },
-    { value: "3", labelKm: "សាខាផ្លូវការនៅកម្ពុជា", labelEn: "Official Showrooms" },
-    { value: "3 yrs", labelKm: "ការធានាបច្ចេកទេស", labelEn: "Official Warranty" },
-    { value: "24/7", labelKm: "ការតាមដាន & គាំទ្រ", labelEn: "Tracking & Support" },
-  ];
+  const loadAboutMedia = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_BASE}/about-media`, { cache: "no-store" });
+      if (!res.ok) return;
+      const json = await res.json().catch(() => ({}));
+      if (json?.data) {
+        setMedia({
+          ...DEFAULT_ABOUT_MEDIA,
+          ...json.data,
+          type: json.data.type === "video" ? "video" : "image",
+          stats:
+            Array.isArray(json.data.stats) && json.data.stats.length > 0
+              ? json.data.stats
+              : DEFAULT_ABOUT_STATS,
+        });
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    loadAboutMedia();
+  }, [loadAboutMedia]);
+
+  useRealtimeEvents(["about_media"], () => {
+    loadAboutMedia();
+  });
+
+  const videoEmbedUrl =
+    media.type === "video"
+      ? toVideoEmbedUrl(media.url, media.autoplay, media.muted, media.loop)
+      : null;
+
+  const stats =
+    Array.isArray(media.stats) && media.stats.length > 0
+      ? media.stats
+      : DEFAULT_ABOUT_STATS;
 
   const pillars = [
     {
@@ -50,26 +97,17 @@ export default function AboutPage() {
     <main className="min-h-screen bg-[#FFFFFF] text-[#1D1D1F]">
       {/* Hero Section */}
       <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 pt-16 sm:pt-24 pb-12 text-center">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6E6E73]">
-          {t("អំពី AUTOCAR", "ABOUT AUTOCAR")}
-        </p>
-        <h1 className="mt-3 text-4xl sm:text-6xl font-semibold tracking-[-0.03em] leading-[1.08] text-[#1D1D1F]">
+        <h1 className="text-4xl sm:text-6xl font-semibold tracking-[-0.03em] leading-[1.08] text-[#1D1D1F]">
           {t("បទពិសោធន៍ទិញរថយន្ត", "A simpler way to")}
-          <span className="block text-[#6E6E73]">
+          <span className="block text-blue-gradient pb-1">
             {t("ដែលងាយស្រួល និងទំនុកចិត្ត។", "drive what you love.")}
           </span>
         </h1>
-        <p className="mt-6 text-[15px] sm:text-[17px] text-[#6E6E73] max-w-2xl mx-auto leading-relaxed">
-          {t(
-            "AutoCar DriveX គឺជាប្រព័ន្ធតាំងបង្ហាញ និងលក់រថយន្តពហុសាខានៅកម្ពុជា ដែលរួមបញ្ចូលបច្ចេកវិទ្យាកក់អនឡាញ ការបង់រំលស់ងាយស្រួល និងការទូទាត់ Bakong KHQR ផ្លូវការ។",
-            "AutoCar DriveX brings modern vehicle shopping to Cambodia — connecting certified showrooms across three provinces with online reservations, transparent financing, and verified Bakong KHQR payments."
-          )}
-        </p>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Link
             href="/shop"
-            className="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-[#1D1D1F] hover:bg-black text-white text-[13px] font-semibold transition-colors"
+            className="inline-flex items-center gap-2 px-7 py-3 rounded-full btn-blue-gradient text-[13px] font-semibold"
           >
             <span>{t("មើលរថយន្តទាំងអស់", "Explore Vehicles")}</span>
             <ArrowRight className="w-4 h-4" />
@@ -83,27 +121,60 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Studio Banner */}
+      {/* Studio Banner (Image or Video — managed in Admin) */}
       <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 pb-16">
         <div className="rounded-[28px] overflow-hidden bg-[#F5F5F7] border border-[#E5E5EA]">
-          <img
-            src="/hero-lineup-banner.jpg"
-            alt="AutoCar DriveX Showroom Lineup"
-            className="w-full h-[260px] sm:h-[400px] lg:h-[460px] object-cover object-center"
-          />
+          {media.type === "video" ? (
+            videoEmbedUrl ? (
+              <div className="w-full h-[260px] sm:h-[400px] lg:h-[480px] bg-black">
+                <iframe
+                  src={videoEmbedUrl}
+                  title={media.alt || "AutoCar DriveX Video"}
+                  className="w-full h-full"
+                  allow="autoplay; encrypted-media; picture-in-picture"
+                  allowFullScreen
+                />
+              </div>
+            ) : (
+              <video
+                src={media.url}
+                poster={media.poster || undefined}
+                autoPlay={media.autoplay}
+                muted={media.muted}
+                loop={media.loop}
+                controls={media.controls}
+                playsInline
+                className="w-full h-[260px] sm:h-[400px] lg:h-[480px] object-cover object-center bg-black"
+              />
+            )
+          ) : (
+            <img
+              src={media.url || "/hero-lineup-banner.jpg"}
+              alt={media.alt || "AutoCar DriveX Showroom Lineup"}
+              className="w-full h-[260px] sm:h-[400px] lg:h-[460px] object-cover object-center"
+            />
+          )}
         </div>
       </section>
 
       {/* Stats Strip */}
       <section className="bg-[#F5F5F7] border-y border-[#E5E5EA] py-14">
-        <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-          {stats.map((s) => (
-            <div key={s.labelEn} className="space-y-1">
-              <div className="text-3xl sm:text-4xl font-semibold tracking-[-0.03em] text-[#1D1D1F] tabular-nums">
+        <div
+          className={`w-full px-4 sm:px-8 lg:px-12 xl:px-16 grid gap-8 text-center ${
+            stats.length <= 2
+              ? "grid-cols-2"
+              : stats.length === 3
+                ? "grid-cols-1 sm:grid-cols-3"
+                : "grid-cols-2 md:grid-cols-4"
+          }`}
+        >
+          {stats.map((s, idx) => (
+            <div key={`${s.label_en}-${idx}`} className="space-y-1">
+              <div className="text-3xl sm:text-4xl font-semibold tracking-[-0.03em] text-blue-gradient tabular-nums">
                 {s.value}
               </div>
               <div className="text-[12.5px] text-[#6E6E73]">
-                {t(s.labelKm, s.labelEn)}
+                {t(s.label_km, s.label_en)}
               </div>
             </div>
           ))}
@@ -111,55 +182,45 @@ export default function AboutPage() {
       </section>
 
       {/* Core Pillars */}
-      <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 py-16 sm:py-20">
-        <div className="text-center max-w-2xl mx-auto mb-12 space-y-2">
-          <h2 className="text-2xl sm:text-4xl font-semibold tracking-[-0.025em] text-[#1D1D1F]">
-            {t("អ្វីដែលធ្វើឱ្យយើងខុសប្លែក", "Built around clarity and trust.")}
-          </h2>
-          <p className="text-[14px] text-[#6E6E73]">
-            {t(
-              "ផ្តោតលើភាពងាយស្រួល សុវត្ថិភាព និងបទពិសោធន៍ល្អបំផុតសម្រាប់អតិថិជន។",
-              "Every detail is designed to make choosing and owning your next car effortless."
-            )}
-          </p>
-        </div>
+      <section className="w-full px-4 sm:px-8 py-14 sm:py-16">
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center max-w-xl mx-auto mb-9 space-y-1.5">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-[#1D1D1F]">
+              {t("អ្វីដែលធ្វើឱ្យយើងខុសប្លែក", "Built around clarity and trust.")}
+            </h2>
+          </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {pillars.map((item) => {
-            const IconComp = item.icon;
-            return (
-              <div
-                key={item.titleEn}
-                className="rounded-3xl bg-[#F5F5F7] border border-[#E5E5EA] p-7 space-y-4"
-              >
-                <div className="w-11 h-11 rounded-2xl bg-white border border-[#E5E5EA] text-[#1D1D1F] flex items-center justify-center">
-                  <IconComp className="w-5 h-5 stroke-[1.8]" />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {pillars.map((item) => {
+              const IconComp = item.icon;
+              return (
+                <div
+                  key={item.titleEn}
+                  className="rounded-2xl bg-white border border-[#E5E5EA] hover:border-[#0071E3]/40 hover:shadow-[0_8px_24px_-12px_rgba(0,113,227,0.18)] p-6 space-y-3 transition-all text-center flex flex-col items-center"
+                >
+                  <div className="w-11 h-11 rounded-xl btn-blue-gradient flex items-center justify-center shrink-0">
+                    <IconComp className="w-5 h-5 text-white stroke-[2]" />
+                  </div>
+                  <h3 className="text-[15.5px] font-bold tracking-[-0.015em] text-[#1D1D1F]">
+                    {t(item.titleKm, item.titleEn)}
+                  </h3>
+                  <p className="text-[13px] text-[#515154] leading-relaxed">
+                    {t(item.descKm, item.descEn)}
+                  </p>
                 </div>
-                <h3 className="text-[17px] font-semibold tracking-[-0.015em] text-[#1D1D1F]">
-                  {t(item.titleKm, item.titleEn)}
-                </h3>
-                <p className="text-[13.5px] text-[#6E6E73] leading-relaxed">
-                  {t(item.descKm, item.descEn)}
-                </p>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       </section>
 
       {/* Official Showrooms */}
-      <section className="bg-[#F5F5F7] border-t border-[#E5E5EA] py-16 sm:py-20">
-        <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16">
+      <section className="bg-[#F5F5F7] border-t border-[#E5E5EA] py-14 sm:py-16">
+        <div className="max-w-5xl mx-auto px-4 sm:px-8">
           <div className="text-center max-w-2xl mx-auto mb-12 space-y-2">
             <h2 className="text-2xl sm:text-4xl font-semibold tracking-[-0.025em] text-[#1D1D1F]">
               {t("សាខាផ្លូវការរបស់យើង", "Our Official Showrooms")}
             </h2>
-            <p className="text-[14px] text-[#6E6E73]">
-              {t(
-                "អញ្ជើញមកទស្សនា និងសាកល្បងបើកបរនៅសាខាដែលជិតអ្នកបំផុត។",
-                "Visit us across Cambodia for inspections, test drives, and financing consultations."
-              )}
-            </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -191,6 +252,7 @@ export default function AboutPage() {
           </div>
         </div>
       </section>
+      <SiteFooter />
     </main>
   );
 }

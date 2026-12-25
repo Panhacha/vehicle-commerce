@@ -25,10 +25,12 @@ import { LoanCalculatorModal } from "@/components/LoanCalculatorModal";
 import { readStorage, writeStorage, useSavedVehicles } from "@/components/persistedState";
 import { useLanguage } from "@/components/LanguageContext";
 import { API_BASE } from "@/lib/api";
+import { SiteFooter } from "@/components/SiteFooter";
 
 interface ColorVariantCard {
   id: string;
   name: string;
+  hex?: string;
   imageUrl: string;
 }
 
@@ -63,6 +65,15 @@ function ProductDetailContent() {
                 p.id === lp.id ||
                 p.model?.toLowerCase() === lp.model?.toLowerCase()
             );
+            const liveSpecs =
+              lp.specs && typeof lp.specs === "object"
+                ? lp.specs
+                : m?.specs || {};
+            const liveColors = Array.isArray((liveSpecs as any)?.colors) && (liveSpecs as any).colors.length > 0
+              ? (liveSpecs as any).colors
+              : Array.isArray(lp.colors) && lp.colors.length > 0
+                ? lp.colors
+                : m?.colors || [];
             return {
               ...m,
               ...lp,
@@ -70,14 +81,23 @@ function ProductDetailContent() {
                 Array.isArray(lp.images) && lp.images.length > 0
                   ? lp.images
                   : m?.images || ["/angles/suv_34.jpg"],
-              colors: m?.colors || lp.colors || [],
-              specs:
-                lp.specs && typeof lp.specs === "object"
-                  ? lp.specs
-                  : m?.specs || {},
+              colors: liveColors,
+              specs: liveSpecs,
+              top_label: (liveSpecs as any)?.top_label || lp.top_label || m?.top_label || "",
+              body_type: (liveSpecs as any)?.body_type || lp.body_type || m?.body_type || "SUV",
               base_price: Number(lp.base_price) || m?.base_price || 35000,
-              mpg_range: lp.mpg_range || m?.mpg_range || "24/30 MPG",
-              seating: lp.seating || m?.seating || 5,
+              mpg_range:
+                (liveSpecs as any)?.MPG ||
+                (liveSpecs as any)?.mpg ||
+                (liveSpecs as any)?.mpg_range ||
+                lp.mpg_range ||
+                m?.mpg_range ||
+                "24/30 MPG",
+              seating:
+                Number((liveSpecs as any)?.Seating || (liveSpecs as any)?.seating || (liveSpecs as any)?.seats) ||
+                lp.seating ||
+                m?.seating ||
+                5,
             };
           });
           setCatalog(merged);
@@ -111,6 +131,7 @@ function ProductDetailContent() {
         .map((c) => ({
           id: c.id,
           name: c.name,
+          hex: (c as any).hex,
           imageUrl: c.imageUrl,
         }));
     }
@@ -133,7 +154,19 @@ function ProductDetailContent() {
   const normalizedSpecs = useMemo(() => {
     if (!product) return { primaryItems: [], extraItems: [] };
     const rawSpecs = product.specs && typeof product.specs === "object" ? product.specs : {};
-    const skipKeys = new Set(["mpg", "seating", "toplabel", "top_label", "powertrain", "fuel", "seats"]);
+    const skipKeys = new Set([
+      "colors",
+      "mpg",
+      "mpg_range",
+      "seating",
+      "toplabel",
+      "top_label",
+      "body_type",
+      "bodytype",
+      "powertrain",
+      "fuel",
+      "seats",
+    ]);
     const powertrainVal =
       (rawSpecs as Record<string, unknown>).Powertrain ||
       (rawSpecs as Record<string, unknown>).powertrain ||
@@ -155,6 +188,25 @@ function ProductDetailContent() {
 
     return { primaryItems, extraItems };
   }, [product]);
+
+  const recommendedVehicles = useMemo(() => {
+    if (!product) return [];
+    const curId = product.id.toLowerCase();
+    const curBrand = (product.brand || "").toLowerCase();
+    const curBody = (product.body_type || "").toLowerCase();
+
+    return catalog
+      .filter((p) => p.id.toLowerCase() !== curId && p.is_active !== false)
+      .map((p) => {
+        let score = 0;
+        if (curBody && (p.body_type || "").toLowerCase() === curBody) score += 2;
+        if (curBrand && (p.brand || "").toLowerCase() === curBrand) score += 1;
+        return { p, score };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 8)
+      .map((x) => x.p);
+  }, [catalog, product]);
 
   if (!product) {
     return (
@@ -217,32 +269,53 @@ function ProductDetailContent() {
 
   return (
     <div className="min-h-screen bg-[#f8fafc] dark:bg-[#090d16] text-slate-900 dark:text-slate-100 pb-16 transition-colors">
-      {/* Clean Top Breadcrumb */}
-      <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 py-3">
+      {/* Clean, Easy-to-Tap Navigation & Breadcrumb Bar */}
+      <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 py-3.5">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 flex items-center justify-between gap-3 flex-wrap">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
-            <Link
-              href="/shop"
-              className="inline-flex items-center gap-1.5 text-slate-800 dark:text-slate-200 hover:text-amber-500 transition-colors font-bold"
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof window !== "undefined" && window.history.length > 1) {
+                  router.back();
+                } else {
+                  router.push("/shop");
+                }
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] dark:bg-slate-800 dark:hover:bg-slate-700 border border-[#E5E5EA] dark:border-slate-700 text-[13px] font-semibold text-[#1D1D1F] dark:text-white transition-all cursor-pointer active:scale-[0.98]"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Showroom</span>
-            </Link>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            <span>{product.brand}</span>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            <span className="text-slate-900 dark:text-white font-bold truncate max-w-[200px] sm:max-w-none">
-              {product.name}
-            </span>
+              <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
+              <span>{t("ត្រឡប់ក្រោយ", "Back")}</span>
+            </button>
+
+            <div className="hidden sm:flex items-center gap-1.5 text-[13px] font-medium text-slate-500 pl-1">
+              <Link
+                href="/shop"
+                className="px-2.5 py-1 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#0071E3] transition-colors font-semibold text-slate-700 dark:text-slate-300"
+              >
+                {t("រថយន្តទាំងអស់", "Showroom")}
+              </Link>
+              <ChevronRight className="w-4 h-4 text-slate-400" />
+              <Link
+                href={`/shop?brand=${encodeURIComponent(product.brand)}`}
+                className="px-2.5 py-1 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#0071E3] transition-colors font-semibold text-slate-600 dark:text-slate-300"
+              >
+                {product.brand}
+              </Link>
+              <ChevronRight className="w-4 h-4 text-slate-400" />
+              <span className="px-2.5 py-1 text-slate-900 dark:text-white font-bold truncate max-w-[220px]">
+                {product.name}
+              </span>
+            </div>
           </div>
 
           {totalItemCount > 0 && (
             <Link
               href="/checkout?mode=cart"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 text-xs font-bold hover:bg-emerald-500/20 transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full btn-blue-gradient text-[12.5px] font-bold"
             >
-              <ShoppingCart className="w-3.5 h-3.5" />
-              <span>កន្ត្រក ({totalItemCount}) →</span>
+              <ShoppingCart className="w-4 h-4" />
+              <span>{t(`កន្ត្រក (${totalItemCount})`, `Cart (${totalItemCount})`)} →</span>
             </Link>
           )}
         </div>
@@ -310,13 +383,19 @@ function ProductDetailContent() {
                             />
                           </div>
                           <span
-                            className={`text-[11px] font-bold text-center leading-tight line-clamp-1 px-1 ${
+                            className={`text-[11px] font-bold text-center leading-tight line-clamp-1 px-1 inline-flex items-center gap-1 ${
                               active
                                 ? "text-slate-900 dark:text-amber-400"
                                 : "text-slate-500 dark:text-slate-400"
                             }`}
                           >
-                            {c.name}
+                            {c.hex && (
+                              <span
+                                className="w-2.5 h-2.5 rounded-full border border-slate-300 shrink-0"
+                                style={{ backgroundColor: c.hex }}
+                              />
+                            )}
+                            <span className="truncate">{c.name}</span>
                           </span>
                         </button>
                       );
@@ -390,7 +469,7 @@ function ProductDetailContent() {
                     </div>
                   )}
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-3xl font-black font-mono text-slate-900 dark:text-white">
+                    <span className="text-3xl font-black font-mono text-blue-gradient">
                       ${product.base_price.toLocaleString()}
                     </span>
                     <span className="text-xs font-bold text-slate-400">USD</span>
@@ -467,7 +546,7 @@ function ProductDetailContent() {
                   <button
                     type="button"
                     onClick={handleBuyNow}
-                    className="py-3 px-4 rounded-xl bg-[#0071E3] hover:bg-[#0058B0] text-[#F9F9F9] font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                    className="py-3 px-4 rounded-xl btn-blue-gradient font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Zap className="w-4 h-4" />
                     <span>ទិញឥឡូវនេះ</span>
@@ -530,6 +609,75 @@ function ProductDetailContent() {
             </div>
           </div>
         </div>
+
+        {/* Recommended / Other Vehicles Section */}
+        {recommendedVehicles.length > 0 && (
+          <section className="mt-14 pt-10 border-t border-slate-200/80 dark:border-slate-800 space-y-6">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">
+                  {t("រថយន្តផ្សេងៗដែលអ្នកអាចចាប់អារម្មណ៍", "You May Also Like")}
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                  {t(
+                    "ចុចមើលម៉ូដែលផ្សេងទៀតភ្លាមៗ ដោយមិនបាច់ត្រឡប់ក្រោយ",
+                    "Explore similar and popular vehicles right from here."
+                  )}
+                </p>
+              </div>
+              <Link
+                href="/shop"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full btn-blue-gradient text-xs font-bold"
+              >
+                <span>{t("មើលរថយន្តទាំងអស់", "View All Vehicles")}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {recommendedVehicles.map((item) => {
+                const thumb = item.colors?.[0]?.imageUrl || item.images?.[0] || "/angles/suv_34.jpg";
+                return (
+                  <Link
+                    key={item.id}
+                    href={`/product/${encodeURIComponent(item.id)}`}
+                    className="group rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-[#0071E3]/40 overflow-hidden transition-all flex flex-col"
+                  >
+                    <div className="h-44 bg-white dark:bg-slate-950/40 flex items-center justify-center p-4 overflow-hidden">
+                      <img
+                        src={thumb}
+                        alt={item.name}
+                        className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-300"
+                        onError={(e: any) => {
+                          e.target.src = "/angles/suv_34.jpg";
+                        }}
+                      />
+                    </div>
+                    <div className="p-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex-1 flex flex-col justify-between gap-2">
+                      <div>
+                        <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                          {item.brand} • {item.year} • {item.body_type || "SUV"}
+                        </div>
+                        <h3 className="text-sm font-black text-slate-900 dark:text-white group-hover:text-[#0071E3] transition-colors truncate mt-0.5">
+                          {item.name}
+                        </h3>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 pt-1">
+                        <span className="text-base font-black font-mono text-blue-gradient">
+                          ${Number(item.base_price || 0).toLocaleString()}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 group-hover:text-[#0071E3] transition-colors">
+                          <span>{t("មើល", "View")}</span>
+                          <ArrowRight className="w-3 h-3" />
+                        </span>
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
       </main>
 
       <LoanCalculatorModal
@@ -538,6 +686,8 @@ function ProductDetailContent() {
         initialProduct={product}
         branches={MOCK_BRANCHES}
       />
+
+      <SiteFooter />
     </div>
   );
 }

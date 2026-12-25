@@ -38,7 +38,6 @@ const CATEGORY_DEFINITIONS: FilterCategory[] = [
   { id: "truck", name: "Truck & Pickup" },
   { id: "minivan", name: "Minivan & Family" },
   { id: "ebike", name: "E-Bikes" },
-  { id: "parts", name: "Spare Parts" },
 ];
 
 /**

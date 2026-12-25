@@ -47,7 +47,6 @@ const BODY_TYPE_FILTERS = [
   { id: "ev", label: "Electric & Hybrid" },
   { id: "minivan", label: "Minivan" },
   { id: "ebike", label: "E-Bikes" },
-  { id: "parts", label: "Spare Parts" },
 ];
 
 function ShopContent() {

@@ -58,6 +58,7 @@ func (h *Handler) InitRouter() *gin.Engine {
 		api.GET("/testimonials", h.GetPublicTestimonials)
 		api.GET("/banners", h.GetPublicBanners)
 		api.GET("/featured-cards", h.GetPublicFeaturedCards)
+		api.GET("/about-media", h.GetPublicAboutMedia)
 		api.GET("/contact-info", h.GetPublicContactInfo)
 		api.POST("/contact-messages", h.SubmitContactMessage)
 
@@ -133,6 +134,8 @@ func (h *Handler) InitRouter() *gin.Engine {
 			admin.PUT("/testimonials", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.SaveAdminTestimonials)
 			admin.GET("/banners", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.GetAdminBanners)
 			admin.PUT("/banners", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.SaveAdminBanners)
+			admin.GET("/about-media", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.GetAdminAboutMedia)
+			admin.PUT("/about-media", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.SaveAdminAboutMedia)
 			admin.GET("/featured-cards", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.GetAdminFeaturedCards)
 			admin.PUT("/featured-cards", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.SaveAdminFeaturedCards)
 			admin.GET("/contact-info", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.GetAdminContactInfo)
@@ -409,6 +412,7 @@ func (h *Handler) SubmitInstallmentApplication(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	h.broker.Broadcast("installments")
 	c.JSON(http.StatusCreated, gin.H{"message": "Installment application submitted successfully", "data": res})
 }
 

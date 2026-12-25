@@ -142,9 +142,9 @@ export const Hero: React.FC<HeroProps> = ({
         highlightKm: "សន្សំសំចៃ ងាយស្រួលបើកបរ",
         highlightEn: "Built For City Life",
         descKm:
-          "សាកសមសម្រាប់ការបើកបរប្រចាំថ្ងៃក្នុងទីក្រុង ជាមួយការរចនាស្អាតទាន់សម័យ និងបច្ចេកវិទ្យាសុវត្ថិភាពពេញលេញ។",
+          "សាកសមសម្រាប់ទីក្រុង សន្សំសំចៃ និងសុវត្ថិភាពខ្ពស់។",
         descEn:
-          "Refined design, smooth efficiency, and smart safety features tailored for everyday driving in Cambodia.",
+          "Refined design, smooth efficiency, and everyday safety.",
         ctaKm: "មើលប្រភេទ Sedan",
         ctaEn: "Browse Sedans",
         image: "/angles/sedan_front.jpg",
@@ -161,9 +161,9 @@ export const Hero: React.FC<HeroProps> = ({
         highlightKm: "សន្សំសំចៃ & មិនប៉ះពាល់បរិស្ថាន",
         highlightEn: "Smart & Eco-Friendly",
         descKm:
-          "ជម្រើសរថយន្ត EV និង Hybrid ស៊េរីថ្មី ចំណាយតិច ជិះស្ងាត់ស្រួល និងមានការធានាពីសាខាផ្លូវការ។",
+          "EV & Hybrid ស៊េរីថ្មី ចំណាយតិច និងមានការធានាផ្លូវការ។",
         descEn:
-          "Discover next-generation electric and hybrid vehicles with lower running costs and full showroom warranty.",
+          "Next-gen EV & Hybrid models with official showroom warranty.",
         ctaKm: "មើលរថយន្ត EV & Hybrid",
         ctaEn: "Explore EV & Hybrid",
         image: "/angles/suv_front.jpg",
@@ -272,11 +272,11 @@ export const Hero: React.FC<HeroProps> = ({
   };
 
   return (
-    <section className="relative bg-gradient-to-b from-[#F8FAFC] via-[#FFFFFF] to-[#FFFFFF] pt-5 sm:pt-7 pb-8 sm:pb-10 select-none overflow-hidden border-b border-slate-100">
-      <div className="relative z-10 w-full px-4 sm:px-8 lg:px-12 xl:px-16">
-        {/* Auto-Playing Clean White Banner Carousel */}
+    <section className="relative bg-white select-none overflow-hidden border-b border-slate-100">
+      <div className="relative z-10 w-full">
+        {/* Full-Bleed Borderless Hero Banner Carousel */}
         <div
-          className="relative rounded-3xl overflow-hidden bg-white border border-slate-200 shadow-[0_14px_40px_-18px_rgba(15,23,42,0.12)]"
+          className="relative w-full overflow-hidden bg-white"
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
           aria-roledescription="carousel"
@@ -290,18 +290,18 @@ export const Hero: React.FC<HeroProps> = ({
             {slides.map((slide, idx) => (
               <div
                 key={slide.id}
-                className="w-full shrink-0 grid grid-cols-1 lg:grid-cols-12 items-center bg-gradient-to-br from-white via-white to-slate-50/90"
+                className="w-full shrink-0 grid grid-cols-1 lg:grid-cols-12 items-center bg-white"
               >
                 {/* Left Content Column */}
-                <div className="lg:col-span-5 p-6 sm:p-10 lg:pl-20 lg:pr-10 lg:py-14 space-y-4 text-center lg:text-left order-2 lg:order-1">
-                  <h1 className="text-2xl sm:text-4xl lg:text-[42px] font-black text-slate-900 tracking-tight leading-[1.15]">
+                <div className="lg:col-span-5 px-6 py-8 sm:px-12 lg:pl-16 xl:pl-24 lg:pr-10 lg:py-16 space-y-4 text-center lg:text-left order-2 lg:order-1">
+                  <h1 className="text-2xl sm:text-4xl lg:text-[44px] font-black text-slate-900 tracking-tight leading-[1.15]">
                     {t(slide.titleKm, slide.titleEn)}{" "}
-                    <span className="text-[#0071E3] block mt-1">
+                    <span className="text-blue-gradient block mt-1 pb-1">
                       {t(slide.highlightKm, slide.highlightEn)}
                     </span>
                   </h1>
 
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-md mx-auto lg:mx-0">
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-sm mx-auto lg:mx-0 line-clamp-2">
                     {t(slide.descKm, slide.descEn)}
                   </p>
 
@@ -309,7 +309,7 @@ export const Hero: React.FC<HeroProps> = ({
                     <button
                       type="button"
                       onClick={() => triggerFilter(slide.filterPatch, true)}
-                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#0071E3] hover:bg-[#0058B0] text-white text-xs sm:text-sm font-extrabold tracking-wide shadow-sm shadow-[#0071E3]/25 transition-all cursor-pointer"
+                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full btn-blue-gradient text-xs sm:text-sm font-extrabold tracking-wide cursor-pointer"
                     >
                       <span>{t(slide.ctaKm, slide.ctaEn)}</span>
                       <ArrowRight className="w-4 h-4" />
@@ -344,7 +344,7 @@ export const Hero: React.FC<HeroProps> = ({
                 </div>
 
                 {/* Right Vehicle Image Column */}
-                <div className="lg:col-span-7 relative h-[240px] sm:h-[340px] lg:h-[460px] xl:h-[520px] bg-gradient-to-br from-slate-50 to-slate-100/80 overflow-hidden order-1 lg:order-2">
+                <div className="lg:col-span-7 relative h-[260px] sm:h-[380px] lg:h-[500px] xl:h-[560px] bg-slate-50 overflow-hidden order-1 lg:order-2">
                   <img
                     src={slide.image}
                     alt={slide.imageAlt}
@@ -352,9 +352,9 @@ export const Hero: React.FC<HeroProps> = ({
                     className={`w-full h-full object-cover ${slide.objectPosition || "object-center"
                       } select-none`}
                   />
-                  {/* Subtle soft fade along left edge on desktop for seamless blend */}
+                  {/* Smooth wide fade along left edge for seamless edge-to-edge blend */}
                   <div
-                    className="hidden lg:block pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-white via-white/40 to-transparent"
+                    className="hidden lg:block pointer-events-none absolute inset-y-0 left-0 w-28 bg-gradient-to-r from-white via-white/55 to-transparent"
                     aria-hidden="true"
                   />
                 </div>

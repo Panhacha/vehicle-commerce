@@ -1,13 +1,14 @@
 "use client";
 
 import React, { useState } from "react";
-import { Image as ImageIcon, Grid, Sparkles } from "lucide-react";
+import { Image as ImageIcon, Grid, Sparkles, Video } from "lucide-react";
 import { useLanguage } from "./LanguageContext";
 import { AdminBannersManager } from "./AdminBannersManager";
 import { AdminFeaturedCardsManager } from "./AdminFeaturedCardsManager";
 import { AdminTestimonialsManager } from "./AdminTestimonialsManager";
+import { AdminAboutMediaManager } from "./AdminAboutMediaManager";
 
-type HubTab = "banners" | "popular" | "reviews";
+type HubTab = "banners" | "popular" | "reviews" | "about";
 
 interface AdminHomeContentHubProps {
   token: string;
@@ -39,6 +40,7 @@ export const AdminHomeContentHub: React.FC<AdminHomeContentHubProps> = ({
   const tabs: Array<{ id: HubTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
     { id: "banners", label: t("Banner ស្លាយ (Hero)", "Hero Banners"), icon: ImageIcon },
     { id: "popular", label: t("រថយន្តពេញនិយម (4 កាត)", "Popular Vehicles"), icon: Grid },
+    { id: "about", label: t("Banner អំពីយើង (រូប/វីដេអូ)", "About Banner"), icon: Video },
     { id: "reviews", label: t("មតិយោបល់អតិថិជន", "Customer Reviews"), icon: Sparkles },
   ];
 
@@ -77,6 +79,12 @@ export const AdminHomeContentHub: React.FC<AdminHomeContentHubProps> = ({
       {visited.has("popular") && (
         <div className={tab === "popular" ? "" : "hidden"}>
           <AdminFeaturedCardsManager token={token} onSuccess={onSuccess} onError={onError} />
+        </div>
+      )}
+
+      {visited.has("about") && (
+        <div className={tab === "about" ? "" : "hidden"}>
+          <AdminAboutMediaManager token={token} onSuccess={onSuccess} onError={onError} />
         </div>
       )}
 

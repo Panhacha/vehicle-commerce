@@ -376,91 +376,41 @@ export default function Home() {
         <section className="py-10 sm:py-12 bg-white">
           <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16">
             {/* 3 Clean White Feature Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 max-w-4xl mx-auto">
               {/* Card 1 */}
-              <div className="bg-slate-50/80 border border-slate-200 rounded-2xl p-6 text-center flex flex-col items-center justify-between gap-4 hover:bg-white hover:shadow-md hover:border-orange-200 transition-all">
-                <div className="space-y-2.5 flex flex-col items-center">
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 text-slate-900 flex items-center justify-center shadow-2xs">
-                      <Car className="w-5 h-5" />
-                    </span>
-                    <h3 className="text-base font-black text-slate-900 text-left leading-tight">
-                      {t("ម៉ូដែលរថយន្តសម្បូរបែប", "Wide Range of Vehicles")}
-                    </h3>
-                  </div>
-                  <p className="text-xs text-slate-600 leading-relaxed max-w-xs">
-                    {t(
-                      `ជ្រើសរើសរថយន្ត SUV, Sedan, Truck និង EV ជាង ${liveProducts.length}+ ម៉ូដែលគ្រប់សាខា។`,
-                      `Choose from ${liveProducts.length}+ certified SUVs, Sedans, Trucks, and Electric vehicles across 3 showrooms.`
-                    )}
-                  </p>
+              <div className="bg-white border border-[#E5E5EA] hover:border-[#0071E3]/40 rounded-2xl p-6 text-center flex flex-col items-center justify-between gap-4 hover:shadow-[0_8px_24px_-12px_rgba(0,113,227,0.18)] transition-all">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-10 h-10 rounded-xl btn-blue-gradient flex items-center justify-center shrink-0">
+                    <Car className="w-5 h-5 text-white" />
+                  </span>
+                  <h3 className="text-base font-bold text-[#1D1D1F] text-left leading-tight">
+                    {t("ម៉ូដែលរថយន្តសម្បូរបែប", "Wide Range of Vehicles")}
+                  </h3>
                 </div>
                 <Link
                   href="/shop"
-                  className="px-5 py-2 rounded-full bg-[#0071E3] hover:bg-[#0058B0] text-white text-xs font-extrabold tracking-wide transition-colors shadow-xs"
+                  className="px-5 py-2.5 rounded-full btn-blue-gradient text-xs font-bold tracking-wide inline-flex items-center gap-1.5"
                 >
-                  {t("មើលរថយន្តទាំងអស់", "View Vehicles")}
+                  <span>{t("មើលរថយន្តទាំងអស់", "View Vehicles")}</span>
                 </Link>
               </div>
 
               {/* Card 2 */}
-              <div className="bg-slate-50/80 border border-slate-200 rounded-2xl p-6 text-center flex flex-col items-center justify-between gap-4 hover:bg-white hover:shadow-md hover:border-orange-200 transition-all">
-                <div className="space-y-2.5 flex flex-col items-center">
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 text-slate-900 flex items-center justify-center shadow-2xs">
-                      <Calculator className="w-5 h-5" />
-                    </span>
-                    <h3 className="text-base font-black text-slate-900 text-left leading-tight">
-                      {t("គម្រោងបង់រំលស់បត់បែន", "Flexible Financing Plans")}
-                    </h3>
-                  </div>
-                  <p className="text-xs text-slate-600 leading-relaxed max-w-xs">
-                    {t(
-                      "គណនាប្រាក់បង់ប្រចាំខែភ្លាមៗ ជាមួយអត្រាការប្រាក់ទាប និងអនុម័តរហ័ស។",
-                      "Calculate monthly payments instantly with competitive rates and fast branch approval."
-                    )}
-                  </p>
+              <div className="bg-white border border-[#E5E5EA] hover:border-[#0071E3]/40 rounded-2xl p-6 text-center flex flex-col items-center justify-between gap-4 hover:shadow-[0_8px_24px_-12px_rgba(0,113,227,0.18)] transition-all">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-10 h-10 rounded-xl btn-blue-gradient flex items-center justify-center shrink-0">
+                    <Calculator className="w-5 h-5 text-white" />
+                  </span>
+                  <h3 className="text-base font-bold text-[#1D1D1F] text-left leading-tight">
+                    {t("គម្រោងបង់រំលស់បត់បែន", "Flexible Financing Plans")}
+                  </h3>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLoanProduct(null);
-                    setIsLoanModalOpen(true);
-                  }}
-                  className="px-5 py-2 rounded-full bg-[#0071E3] hover:bg-[#0058B0] text-white text-xs font-extrabold tracking-wide transition-colors shadow-xs cursor-pointer"
+                <Link
+                  href="/financing"
+                  className="px-5 py-2.5 rounded-full btn-blue-gradient text-xs font-bold tracking-wide inline-flex items-center gap-1.5"
                 >
-                  {t("គណនាប្រាក់កម្ចី", "Calculate Loan")}
-                </button>
-              </div>
-
-              {/* Card 3 */}
-              <div className="bg-slate-50/80 border border-slate-200 rounded-2xl p-6 text-center flex flex-col items-center justify-between gap-4 hover:bg-white hover:shadow-md hover:border-orange-200 transition-all">
-                <div className="space-y-2.5 flex flex-col items-center">
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 text-slate-900 flex items-center justify-center shadow-2xs">
-                      <Repeat className="w-5 h-5" />
-                    </span>
-                    <h3 className="text-base font-black text-slate-900 text-left leading-tight">
-                      {t("ដោះដូររថយន្ត & ជំនួយ ២៤/៧", "Trade-In & 24/7 Support")}
-                    </h3>
-                  </div>
-                  <p className="text-xs text-slate-600 leading-relaxed max-w-xs">
-                    {t(
-                      "វាយតម្លៃដោះដូររថយន្តចាស់យកថ្មីក្នុង ២០ នាទី ជាមួយការប្រឹក្សារហ័សទាន់ចិត្ត។",
-                      "Transparent 20-minute trade-in appraisals and dedicated branch customer support."
-                    )}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTradeInTargetProduct(null);
-                    setIsTradeInModalOpen(true);
-                  }}
-                  className="px-5 py-2 rounded-full bg-[#0071E3] hover:bg-[#0058B0] text-white text-xs font-extrabold tracking-wide transition-colors shadow-xs cursor-pointer"
-                >
-                  {t("វាយតម្លៃដោះដូរ", "Estimate Trade-In")}
-                </button>
+                  <span>{t("គណនាប្រាក់កម្ចី", "Calculate Loan")}</span>
+                </Link>
               </div>
             </div>
           </div>
@@ -481,12 +431,6 @@ export default function Home() {
                   {t("រថយន្តពេញនិយម", "Popular")} <span className="text-[#0071E3]">{t("និងលេចធ្លោ", "Vehicles")}</span>
                 </h2>
               </div>
-              <p className="text-xs sm:text-sm text-slate-600">
-                {t(
-                  "ស្វែងរកម៉ូដែលដែលកំពុងលក់ដាច់ និងពេញនិយមបំផុតតាមសាខា",
-                  "Explore our most-requested models ready for immediate showroom pickup or KHQR booking."
-                )}
-              </p>
 
               {/* Filter Tabs + Clear Button */}
               <div className="flex items-center justify-center gap-2 pt-2 flex-wrap">
@@ -535,7 +479,6 @@ export default function Home() {
                 { label: t("Truck & Pickup", "Truck"), slug: "truck" },
                 { label: t("EV & Hybrid", "EV & Hybrid"), slug: "ev" },
                 { label: t("Minivan", "Minivan"), slug: "minivan" },
-                { label: t("គ្រឿងបន្លាស់", "Parts"), slug: "parts" },
               ].map((cat) => (
                 <Link
                   key={cat.slug}
@@ -668,7 +611,7 @@ export default function Home() {
                       ? `/shop?category=${encodeURIComponent(heroFilters.bodyType)}`
                       : "/shop"
                 }
-                className="px-7 py-3 rounded-full bg-[#1D1D1F] hover:bg-black text-white font-semibold text-xs tracking-wide transition-all inline-flex items-center gap-2 shadow-sm"
+                className="px-7 py-3 rounded-full btn-blue-gradient font-semibold text-xs tracking-wide inline-flex items-center gap-2"
               >
                 <span>{t("បង្ហាញរថយន្តទាំងអស់", "View All Vehicles")}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -873,68 +816,163 @@ export default function Home() {
         id="footer-contact"
         className="bg-slate-50 text-slate-600 border-t border-slate-200 py-8 select-none"
       >
-        <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 space-y-6">
-          {/* Top Row: Search Bar + Quick Horizontal Links */}
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <form
-              onSubmit={handleFooterSearch}
-              className="w-full md:w-72 relative"
-            >
-              <input
-                type="text"
-                value={footerQuery}
-                onChange={(e) => setFooterQuery(e.target.value)}
-                placeholder={t("ស្វែងរកតាមម៉ាក ឬម៉ូដែល...", "Enter Make or Model")}
-                className="w-full h-9 pl-3.5 pr-9 rounded-lg bg-white text-slate-800 placeholder:text-slate-400 text-xs border border-slate-200 focus:outline-none focus:border-[#0071E3]"
-              />
-              <button
-                type="submit"
-                aria-label="Search cars"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-900 hover:text-[#0071E3] cursor-pointer"
+        <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 py-6 space-y-10">
+          {/* 4-Column Structured Footer */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10">
+            {/* Col 1: Brand, Tagline & Search */}
+            <div className="lg:col-span-4 space-y-4">
+              <Link href="/" className="inline-block" aria-label="AUTOCAR Home">
+                <svg
+                  viewBox="0 0 264 32"
+                  width="155"
+                  height="19"
+                  fill="#1D1D1F"
+                  className="block"
+                  style={{ width: 155, height: 19 }}
+                  role="img"
+                  aria-label="AUTOCAR"
+                >
+                  <polygon points="0,30 11,2 21,2 32,30 23,30 16,11 9,30" />
+                  <polygon points="10.5,20 21.5,20 23.5,25.5 8.5,25.5" />
+                  <polygon points="37,2 45,2 45,22 59,22 59,2 67,2 67,24 61,30 43,30 37,24" />
+                  <polygon points="72,2 104,2 99,9 72,9" />
+                  <polygon points="84,12 92,12 92,30 84,30" />
+                  <path d="M116,2 H136 L142,8 V24 L136,30 H116 L110,24 V8 Z M118,9 V23 H134 V9 Z" fillRule="evenodd" />
+                  <polygon points="148,8 154,2 177,2 171,9 156,9 156,23 171,23 177,30 154,30 148,24" />
+                  <polygon points="182,30 193,2 203,2 214,30 205,30 198,11 191,30" />
+                  <polygon points="192.5,20 203.5,20 205.5,25.5 190.5,25.5" />
+                  <path d="M219,2 H247 L254,9 V15 L248,19 H227 V30 H219 Z M227,9 V13 H245 V9 Z" fillRule="evenodd" />
+                  <polygon points="237,19 246,19 258,30 247,30" />
+                </svg>
+              </Link>
+              <p className="text-[13px] text-[#6E6E73] leading-relaxed max-w-xs">
+                {t(
+                  "ប្រព័ន្ធតាំងបង្ហាញ និងលក់រថយន្តពហុសាខាឈានមុខនៅកម្ពុជា — តម្លៃតម្លាភាព ការបង់រំលស់ងាយស្រួល និង Bakong KHQR ផ្លូវការ។",
+                  "Cambodia’s modern multi-branch vehicle showroom — transparent pricing, easy financing, and verified Bakong KHQR checkout."
+                )}
+              </p>
+              <form
+                onSubmit={handleFooterSearch}
+                className="w-full max-w-xs relative pt-1"
               >
-                <Search className="w-3.5 h-3.5" />
-              </button>
-            </form>
+                <input
+                  type="text"
+                  value={footerQuery}
+                  onChange={(e) => setFooterQuery(e.target.value)}
+                  placeholder={t("ស្វែងរកតាមម៉ាក ឬម៉ូដែល...", "Search make or model...")}
+                  className="w-full h-10 pl-4 pr-10 rounded-full bg-white text-[#1D1D1F] placeholder:text-[#86868B] text-[13px] border border-[#E5E5EA] focus:outline-none focus:border-[#0071E3] transition-colors"
+                />
+                <button
+                  type="submit"
+                  aria-label="Search cars"
+                  className="absolute right-3 top-[calc(50%+2px)] -translate-y-1/2 text-[#6E6E73] hover:text-[#0071E3] cursor-pointer transition-colors"
+                >
+                  <Search className="w-4 h-4" />
+                </button>
+              </form>
+            </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-5 text-xs font-semibold text-slate-600">
-              <Link href="/shop" className="hover:text-[#0071E3] transition-colors">
-                {t("រថយន្តទាំងអស់", "All Vehicles")}
-              </Link>
-              <button
-                type="button"
-                onClick={() => {
-                  setLoanProduct(null);
-                  setIsLoanModalOpen(true);
-                }}
-                className="hover:text-[#0071E3] transition-colors cursor-pointer"
-              >
-                {t("បង់រំលស់", "Installment Loan")}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setTradeInTargetProduct(null);
-                  setIsTradeInModalOpen(true);
-                }}
-                className="hover:text-[#0071E3] transition-colors cursor-pointer"
-              >
-                {t("វាយតម្លៃដោះដូរ", "Trade-In")}
-              </button>
-              <Link href="/sitemap" className="hover:text-[#0071E3] transition-colors">
-                {t("ផែនទីគេហទំព័រ", "Sitemap")}
-              </Link>
+            {/* Col 2: Vehicles & Navigation */}
+            <div className="lg:col-span-2 space-y-3.5">
+              <h4 className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#1D1D1F]">
+                {t("រថយន្ត & ទំព័រ", "Vehicles")}
+              </h4>
+              <ul className="space-y-2.5 text-[13px] text-[#6E6E73]">
+                <li>
+                  <Link href="/shop" className="hover:text-[#0071E3] transition-colors">
+                    {t("រថយន្តទាំងអស់", "All Vehicles")}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/shop?category=suv" className="hover:text-[#0071E3] transition-colors">
+                    SUV &amp; Crossover
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/shop?category=sedan" className="hover:text-[#0071E3] transition-colors">
+                    Sedan &amp; Sport
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/shop?category=truck" className="hover:text-[#0071E3] transition-colors">
+                    Truck &amp; Pickup
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/shop?category=ev" className="hover:text-[#0071E3] transition-colors">
+                    Electric &amp; Hybrid
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Col 3: Services & Company */}
+            <div className="lg:col-span-3 space-y-3.5">
+              <h4 className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#1D1D1F]">
+                {t("សេវាកម្ម & ក្រុមហ៊ុន", "Services & Company")}
+              </h4>
+              <ul className="space-y-2.5 text-[13px] text-[#6E6E73]">
+                <li>
+                  <Link href="/financing" className="hover:text-[#0071E3] transition-colors">
+                    {t("គណនាការបង់រំលស់", "Installment Loan")}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/tracking" className="hover:text-[#0071E3] transition-colors">
+                    {t("តាមដានការកុម្ម៉ង់", "Order Tracking")}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/about" className="hover:text-[#0071E3] transition-colors">
+                    {t("អំពីយើង", "About Us")}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/contact" className="hover:text-[#0071E3] transition-colors">
+                    {t("ទំនាក់ទំនង", "Contact Us")}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/sitemap" className="hover:text-[#0071E3] transition-colors">
+                    {t("ផែនទីគេហទំព័រ", "Sitemap")}
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Col 4: Contact & Showrooms */}
+            <div className="lg:col-span-3 space-y-3.5">
+              <h4 className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#1D1D1F]">
+                {t("ទំនាក់ទំនង & សាខា", "Contact & Showrooms")}
+              </h4>
+              <ul className="space-y-2.5 text-[13px] text-[#6E6E73]">
+                <li>
+                  <a href="tel:+85523888999" className="hover:text-[#0071E3] transition-colors font-medium text-[#1D1D1F]">
+                    +855 23 888 999
+                  </a>
+                </li>
+                <li>
+                  <a href="mailto:support@autocardrivex.com" className="hover:text-[#0071E3] transition-colors">
+                    support@autocardrivex.com
+                  </a>
+                </li>
+                <li>
+                  {t("ច័ន្ទ – អាទិត្យ • 8:00 AM – 6:30 PM", "Mon – Sun • 8:00 AM – 6:30 PM")}
+                </li>
+                <li className="pt-1 text-[12.5px] leading-relaxed">
+                  {t("ភ្នំពេញ (HQ) • សៀមរាប • បាត់ដំបង", "Phnom Penh (HQ) • Siem Reap • Battambang")}
+                </li>
+              </ul>
             </div>
           </div>
 
           {/* Bottom Copyright */}
-          <div className="pt-5 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500">
+          <div className="pt-6 border-t border-[#E5E5EA] flex flex-col sm:flex-row items-center justify-between gap-3 text-[12px] text-[#6E6E73]">
             <div>
-              © 2026 <span className="text-slate-900 font-bold">AUTOCAR DriveX</span> • Phnom Penh, Siem Reap &amp; Battambang
+              © 2026 <span className="text-[#1D1D1F] font-bold">AUTOCAR</span> • {t("រក្សាសិទ្ធិគ្រប់យ៉ាង", "All rights reserved.")}
             </div>
             <div className="flex items-center gap-3">
-              <span>+855 23 888 999</span>
-              <span>•</span>
-              <span className="text-[#0071E3] font-bold">Bakong KHQR Verified</span>
+              <span className="text-blue-gradient font-bold">Bakong KHQR Verified</span>
             </div>
           </div>
         </div>

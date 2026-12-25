@@ -687,7 +687,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
   };
 
-  const handleApproveLoan = async (loanId: string, status: "APPROVED" | "REJECTED") => {
+  const handleApproveLoan = async (loanId: string, status: "APPROVED" | "REJECTED" | "PENDING") => {
     setApiError("");
     try {
       await adminApi(`/admin/installments/${loanId}/status`, token, {
@@ -1011,7 +1011,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     [schedulesList]
   );
   const pendingLoansCount = useMemo(
-    () => (installmentsList ?? []).filter((l) => l.status === "PENDING").length,
+    () => (installmentsList ?? []).filter((l) => l.status === "PENDING" || l.status === "SUBMITTED").length,
     [installmentsList]
   );
 
@@ -1228,12 +1228,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     label: t("បញ្ជរទូទាត់ POS", "POS Payment Desk"),
                     icon: CreditCard,
                     keywords: "pos payments cash desk ទូទាត់",
-                  },
-                  {
-                    id: "tradein",
-                    label: t("វាយតម្លៃដោះដូររថយន្ត", "Trade-In Valuations"),
-                    icon: Repeat,
-                    keywords: "trade in swap exchange ដោះដូរ",
                   },
                   ...(isManager
                     ? [
@@ -2653,22 +2647,51 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             {l.status}
                           </span>
                         </td>
-                        <td className="py-4 px-6 text-right space-x-2">
-                          {l.status === "PENDING" && (
+                        <td className="py-4 px-6 text-right whitespace-nowrap space-x-2">
+                          {(l.status === "PENDING" || l.status === "SUBMITTED") && (
                             <>
                               <button
+                                type="button"
                                 onClick={() => handleApproveLoan(l.id, "APPROVED")}
-                                className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs"
+                                className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer transition-colors"
                               >
                                 Approve
                               </button>
                               <button
+                                type="button"
                                 onClick={() => handleApproveLoan(l.id, "REJECTED")}
-                                className="px-3.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 font-bold text-xs"
+                                className="px-3.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 font-bold text-xs cursor-pointer transition-colors"
                               >
                                 Reject
                               </button>
                             </>
+                          )}
+                          {l.status === "APPROVED" && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => setActiveTab("schedules")}
+                                className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs cursor-pointer transition-colors"
+                              >
+                                Schedules
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleApproveLoan(l.id, "PENDING")}
+                                className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 font-bold text-xs cursor-pointer transition-colors"
+                              >
+                                Reset
+                              </button>
+                            </>
+                          )}
+                          {l.status === "REJECTED" && (
+                            <button
+                              type="button"
+                              onClick={() => handleApproveLoan(l.id, "APPROVED")}
+                              className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer transition-colors"
+                            >
+                              Approve
+                            </button>
                           )}
                         </td>
                       </tr>

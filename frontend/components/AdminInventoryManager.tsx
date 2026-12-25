@@ -140,7 +140,63 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
     description: "",
     image_url: "",
     is_active: true,
+    // Full Vehicle Specs Control
+    top_label: "",
+    body_type: "",
+    powertrain: "",
+    mpg_range: "",
+    seating: "",
+    transmission: "",
+    drivetrain: "",
+    horsepower: "",
+    warranty: "",
   });
+
+  // Dynamic Color Variants & Custom Specs
+  const [formColors, setFormColors] = useState<
+    Array<{ id: string; name: string; hex: string; imageUrl: string }>
+  >([]);
+  const [formCustomSpecs, setFormCustomSpecs] = useState<
+    Array<{ id: string; label: string; value: string }>
+  >([]);
+  const [uploadingColorId, setUploadingColorId] = useState<string | null>(null);
+
+  const parseRawSpecs = (raw: unknown): Record<string, any> => {
+    if (!raw) return {};
+    if (typeof raw === "object" && !Array.isArray(raw)) return { ...(raw as Record<string, any>) };
+    if (typeof raw === "string") {
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
+      } catch {}
+    }
+    return {};
+  };
+
+  const handleColorImageFile = async (colorId: string, file: File | undefined) => {
+    if (!file) return;
+    setUploadingColorId(colorId);
+    try {
+      let dataUrl: string;
+      if (autoRemoveBg) {
+        dataUrl = await removeImageBackground(file, () => {});
+      } else {
+        dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.onerror = () => reject(new Error("Failed to read image"));
+          reader.readAsDataURL(file);
+        });
+      }
+      setFormColors((prev) =>
+        prev.map((c) => (c.id === colorId ? { ...c, imageUrl: dataUrl } : c))
+      );
+    } catch {
+      onError(t("មិនអាចបញ្ចូលរូបភាពពណ៌នេះបានទេ", "Failed to load color image."));
+    } finally {
+      setUploadingColorId(null);
+    }
+  };
 
   // AI Background Removal state
   const [autoRemoveBg, setAutoRemoveBg] = useState(true);
@@ -400,7 +456,18 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
       description: "",
       image_url: "",
       is_active: true,
+      top_label: "Official Model",
+      body_type: "SUV",
+      powertrain: "",
+      mpg_range: "",
+      seating: "5",
+      transmission: "",
+      drivetrain: "",
+      horsepower: "",
+      warranty: "",
     });
+    setFormColors([]);
+    setFormCustomSpecs([]);
     setUpsertOpen(true);
   };
 
@@ -412,6 +479,48 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
         ? selectedBranchId
         : availableBranches[0]?.id || ""
     );
+    const specs = parseRawSpecs(p.specs);
+    const rawColors = Array.isArray(specs.colors) ? specs.colors : [];
+    const hydratedColors = rawColors
+      .filter((c: any) => c && (c.name || c.imageUrl))
+      .map((c: any, idx: number) => ({
+        id: String(c.id || `col-${Date.now()}-${idx}`),
+        name: String(c.name || `Color ${idx + 1}`),
+        hex: String(c.hex || "#111827"),
+        imageUrl: String(c.imageUrl || ""),
+      }));
+
+    const knownKeys = new Set([
+      "colors",
+      "top_label",
+      "toplabel",
+      "body_type",
+      "bodytype",
+      "powertrain",
+      "mpg",
+      "mpg_range",
+      "seating",
+      "seats",
+      "transmission",
+      "drivetrain",
+      "horsepower",
+      "warranty",
+    ]);
+    const hydratedExtras = Object.entries(specs)
+      .filter(
+        ([k, v]) =>
+          !knownKeys.has(k.toLowerCase()) &&
+          v !== undefined &&
+          v !== null &&
+          typeof v !== "object" &&
+          String(v).trim() !== ""
+      )
+      .map(([k, v], idx) => ({
+        id: `spec-${Date.now()}-${idx}`,
+        label: k,
+        value: String(v),
+      }));
+
     setFormState({
       category_id: p.category_id || categories[0]?.id || "",
       sku: p.sku || "",
@@ -424,7 +533,18 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
       description: p.description || "",
       image_url: p.imageUrl || "",
       is_active: p.is_active,
+      top_label: String(specs.top_label || specs.topLabel || ""),
+      body_type: String(specs.body_type || specs.bodyType || ""),
+      powertrain: String(specs.Powertrain || specs.powertrain || ""),
+      mpg_range: String(specs.MPG || specs.mpg || specs.mpg_range || ""),
+      seating: String(specs.Seating || specs.seating || specs.seats || ""),
+      transmission: String(specs.Transmission || specs.transmission || ""),
+      drivetrain: String(specs.Drivetrain || specs.drivetrain || ""),
+      horsepower: String(specs.Horsepower || specs.horsepower || ""),
+      warranty: String(specs.Warranty || specs.warranty || ""),
     });
+    setFormColors(hydratedColors);
+    setFormCustomSpecs(hydratedExtras);
     setUpsertOpen(true);
   };
 
@@ -441,6 +561,43 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
     }
     setSavingProduct(true);
     try {
+      const cleanedColors = formColors
+        .map((c, idx) => ({
+          id: c.id || `col-${idx + 1}`,
+          name: c.name.trim() || `Color ${idx + 1}`,
+          hex: c.hex || "#111827",
+          imageUrl: c.imageUrl.trim(),
+        }))
+        .filter((c) => Boolean(c.imageUrl) || Boolean(c.name));
+
+      const specsPayload: Record<string, any> = {};
+      if (formState.top_label.trim()) specsPayload.top_label = formState.top_label.trim();
+      if (formState.body_type.trim()) specsPayload.body_type = formState.body_type.trim();
+      if (formState.powertrain.trim()) specsPayload.Powertrain = formState.powertrain.trim();
+      if (formState.mpg_range.trim()) specsPayload.MPG = formState.mpg_range.trim();
+      if (formState.seating.trim()) specsPayload.Seating = formState.seating.trim();
+      if (formState.transmission.trim()) specsPayload.Transmission = formState.transmission.trim();
+      if (formState.drivetrain.trim()) specsPayload.Drivetrain = formState.drivetrain.trim();
+      if (formState.horsepower.trim()) specsPayload.Horsepower = formState.horsepower.trim();
+      if (formState.warranty.trim()) specsPayload.Warranty = formState.warranty.trim();
+      for (const extra of formCustomSpecs) {
+        const k = extra.label.trim();
+        const v = extra.value.trim();
+        if (k && v) specsPayload[k] = v;
+      }
+      if (cleanedColors.length > 0) {
+        specsPayload.colors = cleanedColors;
+      }
+
+      const imageList: string[] = [];
+      if (formState.image_url.trim()) imageList.push(formState.image_url.trim());
+      for (const c of cleanedColors) {
+        if (c.imageUrl && !imageList.includes(c.imageUrl)) {
+          imageList.push(c.imageUrl);
+        }
+      }
+      if (imageList.length === 0) imageList.push("/angles/suv_34.jpg");
+
       const payload = {
         category_id: formState.category_id,
         sku: formState.sku.trim(),
@@ -451,7 +608,8 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
         base_price: parsedPrice,
         condition: formState.condition,
         description: formState.description.trim(),
-        images: formState.image_url.trim() ? [formState.image_url.trim()] : ["/angles/suv_34.jpg"],
+        images: imageList,
+        specs: specsPayload,
         is_active: formState.is_active,
       };
 
@@ -1856,6 +2014,330 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
                     onChange={(e) => setFormState((s) => ({ ...s, description: e.target.value }))}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900"
                   />
+                </div>
+
+                {/* COLOR VARIANTS MANAGER */}
+                <div className="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h4 className="text-xs sm:text-sm font-black text-slate-900">
+                        {t("ជម្រើសពណ៌រថយន្ត (Color Options)", "Color Options")} ({formColors.length})
+                      </h4>
+                      <p className="text-[11px] text-slate-500">
+                        {t(
+                          "បន្ថែមឈ្មោះពណ៌ និងរូបភាពរថយន្តសម្រាប់ពណ៌នីមួយៗ ដើម្បីឲ្យអតិថិជនជ្រើសរើសបាន",
+                          "Add color names and photos so customers can switch colors on the product page."
+                        )}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFormColors((prev) => [
+                          ...prev,
+                          {
+                            id: `col-${Date.now()}-${prev.length + 1}`,
+                            name: "",
+                            hex: "#111827",
+                            imageUrl: formState.image_url || "",
+                          },
+                        ])
+                      }
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-black text-white text-xs font-bold cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>{t("បន្ថែមពណ៌", "Add Color")}</span>
+                    </button>
+                  </div>
+
+                  {formColors.length === 0 ? (
+                    <div className="text-[11.5px] text-slate-500 italic py-2">
+                      {t(
+                        "មិនទាន់មានជម្រើសពណ៌បន្ថែមទេ — ទំព័រផលិតផលនឹងបង្ហាញរូបភាពដើម (Standard)។",
+                        "No extra colors added yet — storefront will display the main image as Standard."
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {formColors.map((col, idx) => (
+                        <div
+                          key={col.id}
+                          className="rounded-xl bg-white border border-slate-200 p-3 flex flex-col sm:flex-row sm:items-center gap-3"
+                        >
+                          <div className="w-16 h-12 rounded-lg bg-slate-100 border border-slate-200 shrink-0 flex items-center justify-center overflow-hidden">
+                            {col.imageUrl ? (
+                              <img
+                                src={col.imageUrl}
+                                alt={col.name || `Color ${idx + 1}`}
+                                className="max-h-full max-w-full object-contain"
+                              />
+                            ) : (
+                              <Car className="w-5 h-5 text-slate-400" />
+                            )}
+                          </div>
+
+                          <div className="flex-1 grid grid-cols-1 sm:grid-cols-12 gap-2 min-w-0">
+                            <input
+                              type="text"
+                              value={col.name}
+                              onChange={(e) =>
+                                setFormColors((prev) =>
+                                  prev.map((item) =>
+                                    item.id === col.id ? { ...item, name: e.target.value } : item
+                                  )
+                                )
+                              }
+                              placeholder={t("ឈ្មោះពណ៌ (ឧ. Pearl White)", "Color name (e.g. Pearl White)")}
+                              className="sm:col-span-4 px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-900 font-semibold"
+                            />
+                            <div className="sm:col-span-2 flex items-center gap-1.5">
+                              <input
+                                type="color"
+                                value={col.hex || "#111827"}
+                                onChange={(e) =>
+                                  setFormColors((prev) =>
+                                    prev.map((item) =>
+                                      item.id === col.id ? { ...item, hex: e.target.value } : item
+                                    )
+                                  )
+                                }
+                                title="Pick swatch color"
+                                className="w-9 h-8 rounded border border-slate-200 cursor-pointer bg-white p-0.5"
+                              />
+                              <span className="text-[10px] font-mono text-slate-500 uppercase truncate">
+                                {col.hex}
+                              </span>
+                            </div>
+                            <div className="sm:col-span-6 flex items-center gap-1.5 min-w-0">
+                              <input
+                                type="text"
+                                value={col.imageUrl}
+                                onChange={(e) =>
+                                  setFormColors((prev) =>
+                                    prev.map((item) =>
+                                      item.id === col.id ? { ...item, imageUrl: e.target.value } : item
+                                    )
+                                  )
+                                }
+                                placeholder="https://... or upload"
+                                className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-xs font-mono text-slate-900"
+                              />
+                              <label className="shrink-0 px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-black text-white text-[11px] font-bold cursor-pointer inline-flex items-center gap-1">
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  className="hidden"
+                                  onChange={(e) => {
+                                    void handleColorImageFile(col.id, e.target.files?.[0]);
+                                    e.currentTarget.value = "";
+                                  }}
+                                />
+                                {uploadingColorId === col.id ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <Upload className="w-3.5 h-3.5" />
+                                )}
+                              </label>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFormColors((prev) => prev.filter((item) => item.id !== col.id))
+                            }
+                            title={t("លុបពណ៌នេះ", "Remove color")}
+                            className="p-2 rounded-lg text-rose-500 hover:bg-rose-50 cursor-pointer shrink-0 self-end sm:self-center"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* FULL VEHICLE SPECIFICATIONS CONTROL (100%) */}
+                <div className="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                  <div>
+                    <h4 className="text-xs sm:text-sm font-black text-slate-900">
+                      {t("ព័ត៌មានបច្ចេកទេសលម្អិត (100% Specs Control)", "Full Vehicle Specifications")}
+                    </h4>
+                    <p className="text-[11px] text-slate-500">
+                      {t(
+                        "កំណត់ព័ត៌មានទាំងអស់ដែលបង្ហាញលើទំព័ររថយន្ត (ម៉ាស៊ីន, ស៊ីប្រេង, កៅអី, ប្រអប់លេខ, ការធានា...)",
+                        "Configure every detail shown on the customer product page."
+                      )}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        {t("ស្លាក Badge ខាងលើ", "Top Badge Label")}
+                      </label>
+                      <input
+                        type="text"
+                        value={formState.top_label}
+                        onChange={(e) => setFormState((s) => ({ ...s, top_label: e.target.value }))}
+                        placeholder="Official Model"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        {t("ប្រភេទតួរថយន្ត (Body Type)", "Body Type")}
+                      </label>
+                      <input
+                        type="text"
+                        value={formState.body_type}
+                        onChange={(e) => setFormState((s) => ({ ...s, body_type: e.target.value }))}
+                        placeholder="SUV / Sedan / Pickup / EV"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        {t("ប្រព័ន្ធម៉ាស៊ីន (Powertrain)", "Powertrain / Engine")}
+                      </label>
+                      <input
+                        type="text"
+                        value={formState.powertrain}
+                        onChange={(e) => setFormState((s) => ({ ...s, powertrain: e.target.value }))}
+                        placeholder="2.5L Hybrid / Dual-Motor EV"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        {t("ស៊ីប្រេង / ចម្ងាយ (MPG / Range)", "Fuel Economy / Range")}
+                      </label>
+                      <input
+                        type="text"
+                        value={formState.mpg_range}
+                        onChange={(e) => setFormState((s) => ({ ...s, mpg_range: e.target.value }))}
+                        placeholder="24/30 MPG or 480 km"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        {t("ចំនួនកៅអីអង្គុយ (Seats)", "Seating Capacity")}
+                      </label>
+                      <input
+                        type="text"
+                        value={formState.seating}
+                        onChange={(e) => setFormState((s) => ({ ...s, seating: e.target.value }))}
+                        placeholder="5 or 7"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        {t("ប្រអប់លេខ (Transmission)", "Transmission")}
+                      </label>
+                      <input
+                        type="text"
+                        value={formState.transmission}
+                        onChange={(e) => setFormState((s) => ({ ...s, transmission: e.target.value }))}
+                        placeholder="8-Speed Automatic / e-CVT"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        {t("ប្រព័ន្ធបើកបរ (Drivetrain)", "Drivetrain")}
+                      </label>
+                      <input
+                        type="text"
+                        value={formState.drivetrain}
+                        onChange={(e) => setFormState((s) => ({ ...s, drivetrain: e.target.value }))}
+                        placeholder="AWD / FWD / 4WD"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        {t("កម្លាំងសេះ (Horsepower)", "Horsepower")}
+                      </label>
+                      <input
+                        type="text"
+                        value={formState.horsepower}
+                        onChange={(e) => setFormState((s) => ({ ...s, horsepower: e.target.value }))}
+                        placeholder="302 HP"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        {t("ការធានា (Warranty)", "Warranty")}
+                      </label>
+                      <input
+                        type="text"
+                        value={formState.warranty}
+                        onChange={(e) => setFormState((s) => ({ ...s, warranty: e.target.value }))}
+                        placeholder="3 Years / 100,000 km"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs text-slate-900"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Custom Extra Specs */}
+                  <div className="pt-2 border-t border-slate-200/80 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-slate-600">
+                        {t("ព័ត៌មានបន្ថែមផ្ទាល់ខ្លួន (Custom Specs)", "Custom Extra Specs")}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormCustomSpecs((prev) => [
+                            ...prev,
+                            { id: `cs-${Date.now()}-${prev.length + 1}`, label: "", value: "" },
+                          ])
+                        }
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-[11px] font-bold cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>{t("បន្ថែមព័ត៌មាន", "Add Spec")}</span>
+                      </button>
+                    </div>
+                    {formCustomSpecs.map((spec) => (
+                      <div key={spec.id} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={spec.label}
+                          onChange={(e) =>
+                            setFormCustomSpecs((prev) =>
+                              prev.map((s) => (s.id === spec.id ? { ...s, label: e.target.value } : s))
+                            )
+                          }
+                          placeholder={t("ចំណងជើង (ឧ. Wheel Size)", "Label (e.g. Wheel Size)")}
+                          className="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-900"
+                        />
+                        <input
+                          type="text"
+                          value={spec.value}
+                          onChange={(e) =>
+                            setFormCustomSpecs((prev) =>
+                              prev.map((s) => (s.id === spec.id ? { ...s, value: e.target.value } : s))
+                            )
+                          }
+                          placeholder={t("តម្លៃ (ឧ. 20-inch Alloy)", "Value (e.g. 20-inch Alloy)")}
+                          className="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-900"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFormCustomSpecs((prev) => prev.filter((s) => s.id !== spec.id))
+                          }
+                          className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
 

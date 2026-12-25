@@ -18,6 +18,7 @@ import { useLanguage } from "@/components/LanguageContext";
 import { useCustomerAuth } from "@/components/CustomerAuthContext";
 import { API_BASE } from "@/lib/api";
 import { useRealtimeEvents } from "@/lib/realtime";
+import { SiteFooter } from "@/components/SiteFooter";
 
 interface ShowroomItem {
   id: string;
@@ -57,9 +58,9 @@ const DEFAULT_INFO: ContactPageInfo = {
   title_km: "យើងរង់ចាំជួយអ្នក",
   title_en: "We’re here to help.",
   subtitle_km:
-    "មានសំណួរអំពីរថយន្ត ការបង់រំលស់ ការដោះដូរ ឬចង់ណាត់ជួបមើលរថយន្តផ្ទាល់? ផ្ញើសារមកយើងបានគ្រប់ពេល។",
+    "មានសំណួរអំពីរថយន្ត ឬការបង់រំលស់? ផ្ញើសារមកយើងបាន។",
   subtitle_en:
-    "Questions about a vehicle, financing, trade-in, or scheduling a showroom visit? Send us a message anytime.",
+    "Questions about a vehicle or financing? Message us anytime.",
   hotline: MOCK_BRANCHES[0]?.phone || "+855 23 888 999",
   hotline_sub_km: "ឆ្លើយតបរហ័ស 8:00 AM – 6:30 PM",
   hotline_sub_en: "Fast response 8:00 AM – 6:30 PM",
@@ -226,7 +227,7 @@ export default function ContactPage() {
     <main className="min-h-screen bg-[#FFFFFF] text-[#1D1D1F]">
       {/* Hero */}
       <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 pt-14 sm:pt-20 pb-10 text-center">
-        <h1 className="text-4xl sm:text-5xl font-semibold tracking-[-0.03em] leading-[1.08] text-[#1D1D1F]">
+        <h1 className="text-4xl sm:text-5xl font-semibold tracking-[-0.03em] leading-[1.08] text-blue-gradient inline-block pb-1">
           {t(info.title_km, info.title_en)}
         </h1>
         <p className="mt-4 text-[15px] sm:text-[16px] text-[#6E6E73] max-w-xl mx-auto leading-relaxed">
@@ -267,7 +268,7 @@ export default function ContactPage() {
                         message: "",
                       });
                     }}
-                    className="px-6 py-2.5 rounded-full bg-[#1D1D1F] hover:bg-black text-white text-[13px] font-semibold transition-colors cursor-pointer"
+                    className="px-6 py-2.5 rounded-full btn-blue-gradient text-[13px] font-semibold cursor-pointer"
                   >
                     {t("ផ្ញើសារមួយទៀត", "Send Another Message")}
                   </button>
@@ -286,12 +287,6 @@ export default function ContactPage() {
                   <h2 className="text-xl font-semibold tracking-[-0.02em] text-[#1D1D1F]">
                     {t("ផ្ញើសារមកកាន់ក្រុមការងារ", "Send us a message")}
                   </h2>
-                  <p className="text-[13px] text-[#6E6E73] mt-1">
-                    {t(
-                      "បំពេញព័ត៌មានខាងក្រោម ហើយយើងនឹងឆ្លើយតបវិញឱ្យបានលឿនបំផុត។",
-                      "Fill out the form below and our specialist team will reply promptly."
-                    )}
-                  </p>
                 </div>
 
                 {error && (
@@ -407,7 +402,7 @@ export default function ContactPage() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-[#1D1D1F] hover:bg-black text-white text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-60"
+                    className="inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full btn-blue-gradient text-[13px] font-semibold cursor-pointer disabled:opacity-60"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>{submitting ? t("កំពុងផ្ញើ...", "Sending...") : t("ផ្ញើសារឥឡូវនេះ", "Send Message")}</span>
@@ -473,9 +468,6 @@ export default function ContactPage() {
             <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.025em] text-[#1D1D1F]">
               {t("សាខាតាំងបង្ហាញផ្លូវការ", "Visit Our Showrooms")}
             </h2>
-            <p className="text-[13.5px] text-[#6E6E73]">
-              {t("អញ្ជើញមកទស្សនា និងបើកបរសាកល្បងនៅសាខាណាមួយដែលជិតអ្នក", "Stop by any of our official locations across Cambodia")}
-            </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -516,6 +508,7 @@ export default function ContactPage() {
           </div>
         </div>
       </section>
+      <SiteFooter />
     </main>
   );
 }

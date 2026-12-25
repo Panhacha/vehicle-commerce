@@ -172,7 +172,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     <>
       <header
         ref={navRef}
-        className={`sticky top-0 z-50 transition-all duration-300 text-[#1D1D1F] select-none border-b ${
+        className={`sticky top-0 z-50 print:hidden transition-all duration-300 text-[#1D1D1F] select-none border-b ${
           isScrolled
             ? "border-black/[0.09] shadow-[0_1px_16px_rgba(0,0,0,0.04)]"
             : "border-black/[0.06]"
@@ -230,13 +230,19 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={handleNavHome}
-              className={`py-2 px-1 transition-colors cursor-pointer ${
+              className={`relative py-2 px-1 transition-colors cursor-pointer ${
                 isHome
-                  ? "text-[#1D1D1F] font-semibold"
+                  ? "text-[#0071E3] font-semibold"
                   : "text-[#1D1D1F]/80 hover:text-[#1D1D1F]"
               }`}
             >
               {t("ទំព័រដើម", "Home")}
+              {isHome && (
+                <span
+                  className="absolute left-0 right-0 bottom-0 h-[2.5px] rounded-full"
+                  style={{ background: "linear-gradient(90deg, #0071E3 0%, #2563EB 55%, #06B6D4 100%)" }}
+                />
+              )}
             </button>
 
             {/* 2. Vehicles */}
@@ -248,13 +254,19 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={() => handleNavShop("all")}
-                className={`py-2 px-1 transition-colors cursor-pointer ${
+                className={`relative py-2 px-1 transition-colors cursor-pointer ${
                   isShop
-                    ? "text-[#1D1D1F] font-semibold"
+                    ? "text-[#0071E3] font-semibold"
                     : "text-[#1D1D1F]/80 hover:text-[#1D1D1F]"
                 }`}
               >
                 {t("រថយន្តទាំងអស់", "Vehicles")}
+                {isShop && (
+                  <span
+                    className="absolute left-0 right-0 bottom-0 h-[2.5px] rounded-full"
+                    style={{ background: "linear-gradient(90deg, #0071E3 0%, #2563EB 55%, #06B6D4 100%)" }}
+                  />
+                )}
               </button>
 
               {activeDropdown === "vehicles" && (
@@ -284,37 +296,55 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* 4. About */}
             <Link
               href="/about"
-              className={`py-2 px-1 transition-colors ${
+              className={`relative py-2 px-1 transition-colors ${
                 pathname === "/about"
-                  ? "text-[#1D1D1F] font-semibold"
+                  ? "text-[#0071E3] font-semibold"
                   : "text-[#1D1D1F]/80 hover:text-[#1D1D1F]"
               }`}
             >
               {t("អំពីយើង", "About")}
+              {pathname === "/about" && (
+                <span
+                  className="absolute left-0 right-0 bottom-0 h-[2.5px] rounded-full"
+                  style={{ background: "linear-gradient(90deg, #0071E3 0%, #2563EB 55%, #06B6D4 100%)" }}
+                />
+              )}
             </Link>
 
             {/* 5. Track Order */}
             <Link
               href="/tracking"
-              className={`py-2 px-1 transition-colors ${
+              className={`relative py-2 px-1 transition-colors ${
                 pathname === "/tracking"
-                  ? "text-[#1D1D1F] font-semibold"
+                  ? "text-[#0071E3] font-semibold"
                   : "text-[#1D1D1F]/80 hover:text-[#1D1D1F]"
               }`}
             >
               {t("តាមដាន", "Tracking")}
+              {pathname === "/tracking" && (
+                <span
+                  className="absolute left-0 right-0 bottom-0 h-[2.5px] rounded-full"
+                  style={{ background: "linear-gradient(90deg, #0071E3 0%, #2563EB 55%, #06B6D4 100%)" }}
+                />
+              )}
             </Link>
 
             {/* 6. Support / Contact */}
             <Link
               href="/contact"
-              className={`py-2 px-1 transition-colors ${
+              className={`relative py-2 px-1 transition-colors ${
                 pathname === "/contact"
-                  ? "text-[#1D1D1F] font-semibold"
+                  ? "text-[#0071E3] font-semibold"
                   : "text-[#1D1D1F]/80 hover:text-[#1D1D1F]"
               }`}
             >
               {t("ទំនាក់ទំនង", "Contact")}
+              {pathname === "/contact" && (
+                <span
+                  className="absolute left-0 right-0 bottom-0 h-[2.5px] rounded-full"
+                  style={{ background: "linear-gradient(90deg, #0071E3 0%, #2563EB 55%, #06B6D4 100%)" }}
+                />
+              )}
             </Link>
           </nav>
 
