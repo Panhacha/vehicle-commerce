@@ -35,6 +35,7 @@ type User struct {
 	PasswordHash string    `json:"-"`
 	FullName     string    `json:"full_name"`
 	Phone        string    `json:"phone"`
+	AvatarURL    string    `json:"avatar_url,omitempty"`
 	Role         UserRole  `json:"role"`
 	Status       string    `json:"status"`
 	CreatedAt    time.Time `json:"created_at"`
@@ -347,6 +348,7 @@ type CustomerProfileResponse struct {
 	Email             string    `json:"email"`
 	FullName          string    `json:"full_name"`
 	Phone             string    `json:"phone"`
+	AvatarURL         string    `json:"avatar_url,omitempty"`
 	Role              UserRole  `json:"role"`
 	Status            string    `json:"status"`
 	Address           string    `json:"address"`

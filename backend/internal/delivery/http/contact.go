@@ -7,7 +7,35 @@ import (
 	"vehicle-commerce/backend/internal/repository"
 
 	"github.com/gin-gonic/gin"
+	"github.com/golang-jwt/jwt/v5"
 )
+
+func (h *Handler) resolveOptionalAccount(c *gin.Context) (id, name, email string) {
+	authHeader := c.GetHeader("Authorization")
+	if !strings.HasPrefix(authHeader, "Bearer ") || len(authHeader) <= len("Bearer ") {
+		return "", "", ""
+	}
+	tokenStr := strings.TrimPrefix(authHeader, "Bearer ")
+	claims := jwt.MapClaims{}
+	token, err := jwt.ParseWithClaims(tokenStr, claims, func(token *jwt.Token) (interface{}, error) {
+		if token.Method != jwt.SigningMethodHS256 {
+			return nil, jwt.ErrSignatureInvalid
+		}
+		return []byte(h.cfg.JWTSecret), nil
+	}, jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}))
+	if err != nil || token == nil || !token.Valid {
+		return "", "", ""
+	}
+	userID, ok := claims["sub"].(string)
+	if !ok || strings.TrimSpace(userID) == "" {
+		return "", "", ""
+	}
+	user, err := h.svc.GetUserByID(userID)
+	if err != nil || user == nil {
+		return userID, "", ""
+	}
+	return user.ID, strings.TrimSpace(user.FullName), strings.TrimSpace(user.Email)
+}
 
 func (h *Handler) GetPublicContactInfo(c *gin.Context) {
 	info, err := h.svc.GetContactPageInfo()
@@ -24,12 +52,39 @@ func (h *Handler) SubmitContactMessage(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid contact message payload"})
 		return
 	}
+	// Authoritatively resolve logged-in account from Bearer token when present
+	if accID, accName, accEmail := h.resolveOptionalAccount(c); accID != "" {
+		msg.AccountID = accID
+		if accName != "" {
+			msg.AccountName = accName
+			// Always use the authenticated user's account name instead of free-text input
+			msg.Name = accName
+		}
+		if accEmail != "" {
+			msg.AccountEmail = accEmail
+		}
+	} else {
+		// Prevent unauthenticated clients from spoofing account_id
+		msg.AccountID = ""
+		msg.AccountName = ""
+		msg.AccountEmail = ""
+	}
 	saved, err := h.svc.AddContactMessage(msg)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 	h.broker.Broadcast("contact_messages")
+	h.svc.NotifyContactMessage(
+		saved.ID,
+		saved.AccountName,
+		saved.AccountEmail,
+		saved.Name,
+		saved.Phone,
+		saved.BranchName,
+		saved.Topic,
+		saved.Message,
+	)
 	c.JSON(http.StatusCreated, gin.H{"data": saved, "message": "Message sent successfully"})
 }
 

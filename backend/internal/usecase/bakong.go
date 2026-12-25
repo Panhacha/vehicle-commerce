@@ -280,6 +280,7 @@ func (s *Service) CheckBakongPayment(orderID, md5Hash string) (*CheckBakongPayme
 				return nil, fmt.Errorf("payment verified on Bakong but failed to record order payment: %w", err)
 			}
 			_ = s.repo.UpdateOrderStatus(orderID, "CONFIRMED", "", "")
+			s.NotifyConfirmedOrder(orderID)
 		}
 
 		return &CheckBakongPaymentResponse{

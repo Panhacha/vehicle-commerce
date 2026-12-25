@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { MOCK_BRANCHES } from "@/components/mockData";
 import { useLanguage } from "@/components/LanguageContext";
+import { useCustomerAuth } from "@/components/CustomerAuthContext";
 import { API_BASE } from "@/lib/api";
 import { useRealtimeEvents } from "@/lib/realtime";
 
@@ -84,6 +85,7 @@ const DEFAULT_INFO: ContactPageInfo = {
 
 export default function ContactPage() {
   const { t } = useLanguage();
+  const { customer, token } = useCustomerAuth();
   const [info, setInfo] = useState<ContactPageInfo>(DEFAULT_INFO);
   const [form, setForm] = useState({
     name: "",
@@ -93,6 +95,16 @@ export default function ContactPage() {
     topic: "inquiry",
     message: "",
   });
+
+  useEffect(() => {
+    if (!customer) return;
+    setForm((prev) => ({
+      ...prev,
+      name: customer.full_name || prev.name,
+      phone: prev.phone || customer.phone || "",
+      email: prev.email || customer.email || "",
+    }));
+  }, [customer]);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -128,7 +140,8 @@ export default function ContactPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.name.trim() || !form.phone.trim() || !form.message.trim()) {
+    const effectiveName = (customer?.full_name || form.name).trim();
+    if (!effectiveName || !form.phone.trim() || !form.message.trim()) {
       setError(
         t(
           "សូមបំពេញឈ្មោះ លេខទូរស័ព្ទ និងសាររបស់អ្នក។",
@@ -141,11 +154,15 @@ export default function ContactPage() {
     setSubmitting(true);
 
     try {
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+      }
       const res = await fetch(`${API_BASE}/contact-messages`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
-          name: form.name.trim(),
+          name: effectiveName,
           phone: form.phone.trim(),
           email: form.email.trim(),
           branch_name: selectedBranch?.name || "",
@@ -242,9 +259,9 @@ export default function ContactPage() {
                     onClick={() => {
                       setSubmitted(false);
                       setForm({
-                        name: "",
-                        phone: "",
-                        email: "",
+                        name: customer?.full_name || "",
+                        phone: customer?.phone || "",
+                        email: customer?.email || "",
                         branchId: showrooms[0]?.id || "",
                         topic: "inquiry",
                         message: "",
@@ -286,14 +303,24 @@ export default function ContactPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <label className="space-y-1.5 block">
                     <span className="text-[12px] font-semibold text-[#1D1D1F]">
-                      {t("ឈ្មោះពេញ *", "Full Name *")}
+                      {customer
+                        ? t("ឈ្មោះគណនី", "Account Name")
+                        : t("ឈ្មោះពេញ *", "Full Name *")}
                     </span>
                     <input
                       type="text"
-                      value={form.name}
-                      onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+                      value={customer?.full_name || form.name}
+                      readOnly={Boolean(customer)}
+                      onChange={(e) => {
+                        if (customer) return;
+                        setForm((p) => ({ ...p, name: e.target.value }));
+                      }}
                       placeholder={t("ឧ. សុខ វិបុល", "e.g. Sok Vibol")}
-                      className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#E5E5EA] text-[13.5px] text-[#1D1D1F] placeholder-[#86868B] outline-none focus:border-[#1D1D1F] transition-colors"
+                      className={`w-full px-4 py-2.5 rounded-xl border text-[13.5px] placeholder-[#86868B] outline-none transition-colors ${
+                        customer
+                          ? "bg-[#E8E8ED]/70 border-[#D2D2D7] text-[#1D1D1F] cursor-not-allowed font-medium"
+                          : "bg-white border-[#E5E5EA] text-[#1D1D1F] focus:border-[#1D1D1F]"
+                      }`}
                     />
                   </label>
 

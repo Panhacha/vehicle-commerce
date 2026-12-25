@@ -71,8 +71,8 @@ import { MarqueeAdminModal } from "./MarqueeAdminModal";
 import { AdminCustomerMonitor } from "./AdminCustomerMonitor";
 import { AdminInventoryManager } from "./AdminInventoryManager";
 import { AdminBakongSettings } from "./AdminBakongSettings";
-import { AdminTestimonialsManager } from "./AdminTestimonialsManager";
 import { AdminContactManager } from "./AdminContactManager";
+import { AdminHomeContentHub } from "./AdminHomeContentHub";
 import { readStorage, writeStorage } from "./persistedState";
 import { LanguageToggle, useLanguage } from "./LanguageContext";
 
@@ -114,6 +114,8 @@ type TabType =
   | "telegram"
   | "bakong"
   | "testimonials"
+  | "banners"
+  | "featured_cards"
   | "contact"
   | "users"
   | "categories";
@@ -252,7 +254,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       searchQuery?: string;
       viewMode?: "grid" | "list";
     }>("drivex_admin_ui_state_v1", {});
-    if (saved.activeTab) setActiveTab(saved.activeTab);
+    if (
+      saved.activeTab &&
+      saved.activeTab !== "categories"
+    ) {
+      if (["testimonials", "featured_cards"].includes(saved.activeTab)) {
+        setActiveTab("banners");
+      } else {
+        setActiveTab(saved.activeTab);
+      }
+    }
     if (saved.selectedBranchId && (!assignedBranchID || currentRole === "SUPER_ADMIN")) {
       setSelectedBranchId(saved.selectedBranchId);
     }
@@ -294,7 +305,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setExpandedGroups((prev) => ({ ...prev, sales: true }));
     } else if (["loans", "schedules"].includes(activeTab)) {
       setExpandedGroups((prev) => ({ ...prev, finance: true }));
-    } else if (["telegram", "bakong", "testimonials", "contact", "categories", "users"].includes(activeTab)) {
+    } else if (["telegram", "bakong", "testimonials", "banners", "featured_cards", "contact", "categories", "users"].includes(activeTab)) {
       setExpandedGroups((prev) => ({ ...prev, system: true }));
     }
   }, [activeTab]);
@@ -1272,23 +1283,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     icon: Bot,
                     keywords: "telegram bot alerts notification",
                   },
-                  {
-                    id: "categories",
-                    label: t("ប្រភេទ និងស្លាករំកិល", "Categories & Marquee"),
-                    icon: SlidersHorizontal,
-                    badge: t("ល្បឿន", "Speed"),
-                    badgeTone: "amber",
-                    keywords: "categories marquee speed brand ប្រភេទ",
-                  },
                   ...(isManager
                     ? [
                       {
-                        id: "testimonials" as TabType,
-                        label: t("មតិយោបល់អតិថិជន", "Customer Reviews"),
-                        icon: Sparkles,
-                        badge: "Home",
+                        id: "banners" as TabType,
+                        label: t("Banner & ទំព័រដើម", "Banners & Home"),
+                        icon: ImageIcon,
+                        badge: "All",
                         badgeTone: "blue" as const,
-                        keywords: "testimonials reviews home មតិយោបល់",
+                        keywords: "banner hero slide home cards popular vehicles testimonials reviews កាត រូបភាព មតិយោបល់",
                       },
                       {
                         id: "contact" as TabType,
@@ -1501,7 +1504,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 {activeTab === "schedules" && t("តារាងកាលវិភាគបង់ប្រាក់ប្រចាំខែ", "Customer Monthly Payment Schedules")}
                 {activeTab === "telegram" && t("ការតាមដានប្រព័ន្ធ Telegram", "Telegram Dispatch Monitor")}
                 {activeTab === "bakong" && t("ការតភ្ជាប់ Bakong Open API & KHQR", "Bakong Open API & KHQR Settings")}
-                {activeTab === "testimonials" && t("គ្រប់គ្រងមតិយោបល់អតិថិជន", "Customer Testimonials Manager")}
+                {activeTab === "banners" && t("គ្រប់គ្រង Banner & ទំព័រដើមទាំងអស់", "Banners & Home Content Hub")}
                 {activeTab === "contact" && t("គ្រប់គ្រងទំព័រទំនាក់ទំនង & សារអតិថិជន", "Contact Page & Customer Inbox")}
                 {activeTab === "users" && t("គណនីបុគ្គលិក និងសិទ្ធិប្រើប្រាស់", "Staff Accounts & Role Permissions")}
                 {activeTab === "categories" && t("ប្រភេទ ម៉ាក និងល្បឿន Marquee", "Categories, Brands & Marquee Speed Controls")}
@@ -3142,13 +3145,33 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           {/* ======================================================== */}
           {/* VIEW: CUSTOMER TESTIMONIALS MANAGER */}
           {/* ======================================================== */}
-          {visitedTabs.has("testimonials") &&
+          {/* ======================================================== */}
+          {/* VIEW: UNIFIED BANNERS & HOME CONTENT HUB                 */}
+          {/* ======================================================== */}
+          {(visitedTabs.has("banners") ||
+            visitedTabs.has("featured_cards") ||
+            visitedTabs.has("testimonials")) &&
             (currentRole === "SUPER_ADMIN" || currentRole === "BRANCH_ADMIN") && (
-              <div className={activeTab === "testimonials" ? "" : "hidden"}>
-                <AdminTestimonialsManager
+              <div
+                className={
+                  activeTab === "banners" ||
+                  activeTab === "featured_cards" ||
+                  activeTab === "testimonials"
+                    ? ""
+                    : "hidden"
+                }
+              >
+                <AdminHomeContentHub
                   token={token}
                   onSuccess={notifySuccess}
                   onError={setApiError}
+                  initialTab={
+                    activeTab === "featured_cards"
+                      ? "popular"
+                      : activeTab === "testimonials"
+                      ? "reviews"
+                      : "banners"
+                  }
                 />
               </div>
             )}

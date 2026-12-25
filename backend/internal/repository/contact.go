@@ -45,15 +45,18 @@ type ContactPageInfo struct {
 }
 
 type ContactMessage struct {
-	ID         string `json:"id"`
-	Name       string `json:"name"`
-	Phone      string `json:"phone"`
-	Email      string `json:"email"`
-	BranchName string `json:"branch_name"`
-	Topic      string `json:"topic"`
-	Message    string `json:"message"`
-	Status     string `json:"status"` // NEW, READ, RESOLVED
-	CreatedAt  string `json:"created_at"`
+	ID           string `json:"id"`
+	AccountID    string `json:"account_id,omitempty"`
+	AccountName  string `json:"account_name,omitempty"`
+	AccountEmail string `json:"account_email,omitempty"`
+	Name         string `json:"name"`
+	Phone        string `json:"phone"`
+	Email        string `json:"email"`
+	BranchName   string `json:"branch_name"`
+	Topic        string `json:"topic"`
+	Message      string `json:"message"`
+	Status       string `json:"status"` // NEW, READ, RESOLVED
+	CreatedAt    string `json:"created_at"`
 }
 
 func DefaultContactPageInfo() ContactPageInfo {

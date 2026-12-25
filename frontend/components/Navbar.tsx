@@ -338,76 +338,25 @@ export const Navbar: React.FC<NavbarProps> = ({
               )}
             </Link>
 
-            {/* Subtle Monochrome User Button */}
+            {/* Direct Profile Link (no dropdown) */}
             {isLoggedIn ? (
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                  className="w-7 h-7 rounded-full bg-[#1D1D1F] hover:bg-black text-white flex items-center justify-center font-semibold text-[11px] transition-all cursor-pointer"
-                  title={customer?.full_name || "Account"}
-                >
-                  {customer?.full_name?.charAt(0)?.toUpperCase() || <User className="w-3.5 h-3.5" />}
-                </button>
-
-                {isUserMenuOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-60 bg-white/95 backdrop-blur-xl border border-black/[0.08] rounded-2xl shadow-[0_12px_32px_rgba(0,0,0,0.08)] py-1.5 z-50 text-[12px]">
-                    <div className="px-3.5 py-2.5 border-b border-[#E5E5EA]">
-                      <div className="font-semibold text-[#1D1D1F] truncate">{customer?.full_name}</div>
-                      <div className="text-[11px] text-[#6E6E73] font-mono truncate">
-                        {customer?.phone}
-                      </div>
-                    </div>
-
-                    <div className="py-1 border-b border-[#E5E5EA]">
-                      <Link
-                        href="/profile"
-                        onClick={() => setIsUserMenuOpen(false)}
-                        className="w-full px-3.5 py-2 hover:bg-[#F5F5F7] text-[#1D1D1F]/80 hover:text-[#1D1D1F] flex items-center gap-2.5 transition-colors"
-                      >
-                        <User className="w-3.5 h-3.5" />
-                        <span>{t("គណនីរបស់ខ្ញុំ", "My Profile")}</span>
-                      </Link>
-                      <Link
-                        href="/profile?tab=orders"
-                        onClick={() => setIsUserMenuOpen(false)}
-                        className="w-full px-3.5 py-2 hover:bg-[#F5F5F7] text-[#1D1D1F]/80 hover:text-[#1D1D1F] flex items-center gap-2.5 transition-colors"
-                      >
-                        <ShoppingBag className="w-3.5 h-3.5" />
-                        <span>{t("ប្រវត្តិកុម្ម៉ង់ & តាមដាន", "My Orders & Tracking")}</span>
-                      </Link>
-                      <Link
-                        href="/profile?tab=saved"
-                        onClick={() => setIsUserMenuOpen(false)}
-                        className="w-full px-3.5 py-2 hover:bg-[#F5F5F7] text-[#1D1D1F]/80 hover:text-[#1D1D1F] flex items-center gap-2.5 transition-colors"
-                      >
-                        <Heart className="w-3.5 h-3.5" />
-                        <span>{t("រថយន្តដែលចូលចិត្ត", "Saved Vehicles")}</span>
-                      </Link>
-                      <Link
-                        href="/profile?tab=security"
-                        onClick={() => setIsUserMenuOpen(false)}
-                        className="w-full px-3.5 py-2 hover:bg-[#F5F5F7] text-[#1D1D1F]/80 hover:text-[#1D1D1F] flex items-center gap-2.5 transition-colors"
-                      >
-                        <Shield className="w-3.5 h-3.5" />
-                        <span>{t("សុវត្ថិភាពគណនី", "Account Security")}</span>
-                      </Link>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsUserMenuOpen(false);
-                        logout();
-                      }}
-                      className="w-full text-left px-3.5 py-2 mt-0.5 hover:bg-red-50 text-red-600 flex items-center gap-2.5 cursor-pointer"
-                    >
-                      <LogOut className="w-3.5 h-3.5" />
-                      <span>{t("ចាកចេញ", "Sign Out")}</span>
-                    </button>
-                  </div>
+              <Link
+                href="/profile"
+                className="w-8 h-8 rounded-full bg-[#1D1D1F] hover:opacity-90 text-white flex items-center justify-center font-semibold text-[11px] transition-all overflow-hidden border border-black/10"
+                title={customer?.full_name || t("គណនីរបស់ខ្ញុំ", "My Profile")}
+                aria-label="My Profile"
+              >
+                {customer?.avatar_url ? (
+                  <img
+                    src={customer.avatar_url}
+                    alt={customer.full_name || "Profile"}
+                    className="w-full h-full object-cover"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  customer?.full_name?.charAt(0)?.toUpperCase() || <User className="w-3.5 h-3.5" />
                 )}
-              </div>
+              </Link>
             ) : (
               <button
                 type="button"

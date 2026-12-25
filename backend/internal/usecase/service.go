@@ -170,17 +170,7 @@ func (s *Service) PlaceOrder(req *domain.CreateOrderRequest) (*domain.Order, err
 		return nil, err
 	}
 
-	// Trigger Telegram notification
-	var branchName string = "Branch"
-	branches, _ := s.repo.GetBranches()
-	for _, b := range branches {
-		if b.ID == req.BranchID {
-			branchName = b.Name
-			break
-		}
-	}
-	s.logNotification("NEW_ORDER", order.OrderNo, s.bot.NotifyNewOrder(order, branchName))
-
+	// Only notify Telegram once payment succeeds / order is confirmed (not while PENDING).
 	return order, nil
 }
 

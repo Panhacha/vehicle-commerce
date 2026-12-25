@@ -130,6 +130,9 @@ export default function Home() {
   const [testimonialIdx, setTestimonialIdx] = useState(0);
   const [liveTestimonials, setLiveTestimonials] =
     useState<TestimonialItem[]>(DEFAULT_TESTIMONIALS);
+  const [customFeaturedCards, setCustomFeaturedCards] = useState<
+    Array<{ id: string; brand: string; title: string; subtitle: string; image: string; link_url: string }>
+  >([]);
 
   const testimonials = useMemo(
     () =>
@@ -182,9 +185,21 @@ export default function Home() {
       .catch(() => { });
   }, []);
 
-  useRealtimeEvents(["products", "testimonials"], (topic) => {
+  const fetchFeaturedCards = useCallback(() => {
+    fetch(`${API_BASE}/featured-cards`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (Array.isArray(json?.items)) {
+          setCustomFeaturedCards(json.items);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  useRealtimeEvents(["products", "testimonials", "featured_cards"], (topic) => {
     if (topic === "products") fetchLiveProducts();
     if (topic === "testimonials") fetchLiveTestimonials();
+    if (topic === "featured_cards") fetchFeaturedCards();
   });
 
   useEffect(() => {
@@ -204,7 +219,8 @@ export default function Home() {
 
     fetchLiveProducts();
     fetchLiveTestimonials();
-  }, [fetchLiveProducts, fetchLiveTestimonials]);
+    fetchFeaturedCards();
+  }, [fetchLiveProducts, fetchLiveTestimonials, fetchFeaturedCards]);
 
   // Listen for global navbar modal events
   useEffect(() => {
@@ -531,8 +547,51 @@ export default function Home() {
               ))}
             </div>
 
-            {/* 4-Column Modern White Studio Vehicle Cards */}
-            {displayedCars.length === 0 ? (
+            {/* 4-Column Staggered Dark Portrait Showcase Cards */}
+            {!hasActiveHeroFilter && customFeaturedCards.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 items-start">
+                {customFeaturedCards.map((card, idx) => {
+                  const num = String(idx + 1).padStart(2, "0");
+                  const isOffset = idx % 2 === 1;
+                  return (
+                    <Link
+                      key={card.id}
+                      href={card.link_url || "/shop"}
+                      className={`group relative block rounded-[26px] overflow-hidden bg-[#F5F5F7] h-[360px] sm:h-[400px] border border-[#E5E5EA] shadow-[0_12px_32px_rgba(0,0,0,0.06)] hover:shadow-[0_22px_50px_rgba(0,0,0,0.14)] transition-all duration-500 hover:-translate-y-1.5 ${
+                        isOffset ? "lg:mt-10" : ""
+                      }`}
+                    >
+                      <img
+                        src={card.image || "/angles/suv_34.jpg"}
+                        alt={card.title}
+                        className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
+                        onError={(e: any) => {
+                          e.target.src = "/angles/suv_34.jpg";
+                        }}
+                      />
+                      <div
+                        className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/5"
+                        aria-hidden="true"
+                      />
+                      <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-white text-[10px] font-semibold tracking-[0.06em] uppercase">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#0071E3]" />
+                        <span>
+                          {num} / {card.brand}
+                        </span>
+                      </div>
+                      <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6 text-left">
+                        <h3 className="text-lg sm:text-xl font-semibold tracking-[-0.02em] text-white leading-tight line-clamp-1">
+                          {card.title}
+                        </h3>
+                        <p className="mt-1.5 text-[12.5px] text-white/80 leading-snug line-clamp-2">
+                          {card.subtitle}
+                        </p>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : displayedCars.length === 0 ? (
               <div className="py-16 text-center bg-white rounded-3xl border border-slate-200 shadow-2xs">
                 <p className="text-sm font-bold text-slate-600">
                   {t("មិនមានរថយន្តត្រូវនឹងលក្ខខណ្ឌស្វែងរកទេ។", "No vehicles match your selected filters.")}

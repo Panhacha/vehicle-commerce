@@ -45,6 +45,7 @@ func (h *Handler) ResetCustomerPasswordWithOTP(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	h.svc.NotifyPasswordReset(body.Email, c.ClientIP())
 	c.JSON(http.StatusOK, gin.H{
 		"message": "Password reset successfully! You can now sign in with your new password.",
 	})

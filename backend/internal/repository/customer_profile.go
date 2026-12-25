@@ -11,19 +11,20 @@ import (
 )
 
 func (db *DB) GetCustomerProfile(userID string) (*domain.CustomerProfileResponse, error) {
+	db.ensureUserAvatarColumn()
 	var profile domain.CustomerProfileResponse
 	var branchID, address, nationalID, telegramID sql.NullString
 
 	err := db.QueryRow(`
 		SELECT u.id, u.username, COALESCE(u.email, ''), u.full_name, COALESCE(u.phone, ''),
-		       u.role, u.status, u.branch_id::text, COALESCE(c.address, ''),
+		       COALESCE(u.avatar_url, ''), u.role, u.status, u.branch_id::text, COALESCE(c.address, ''),
 		       COALESCE(c.national_id, ''), COALESCE(c.telegram_id, ''), u.created_at
 		FROM users u
 		LEFT JOIN customers c ON c.user_id = u.id
 		WHERE u.id::text = $1
 		LIMIT 1`, userID).Scan(
 		&profile.ID, &profile.Username, &profile.Email, &profile.FullName, &profile.Phone,
-		&profile.Role, &profile.Status, &branchID, &address,
+		&profile.AvatarURL, &profile.Role, &profile.Status, &branchID, &address,
 		&nationalID, &telegramID, &profile.CreatedAt,
 	)
 	if err != nil {
@@ -44,6 +45,28 @@ func (db *DB) GetCustomerProfile(userID string) (*domain.CustomerProfileResponse
 	}
 
 	return &profile, nil
+}
+
+func (db *DB) UpdateCustomerAvatar(userID, avatarURL string) error {
+	if db == nil || db.DB == nil {
+		return fmt.Errorf("database unavailable")
+	}
+	db.ensureUserAvatarColumn()
+	clean := strings.TrimSpace(avatarURL)
+	if len(clean) > 350000 {
+		return fmt.Errorf("image is too large; please pick a smaller photo")
+	}
+	res, err := db.Exec(`
+		UPDATE users
+		SET avatar_url = $2, updated_at = NOW()
+		WHERE id::text = $1`, userID, clean)
+	if err != nil {
+		return err
+	}
+	if affected, _ := res.RowsAffected(); affected == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
 }
 
 func (db *DB) UpdateCustomerProfile(userID string, req *domain.UpdateCustomerProfileRequest) (*domain.CustomerProfileResponse, error) {
@@ -164,9 +187,12 @@ func (db *DB) GetCustomerOrders(userID string) ([]domain.Order, error) {
 		JOIN branches b ON o.branch_id = b.id
 		JOIN customers c ON o.customer_id = c.id
 		WHERE c.user_id::text = $1
-		   OR REPLACE(COALESCE(c.phone, ''), ' ', '') = (
-		        SELECT REPLACE(COALESCE(u.phone, ''), ' ', '')
-		        FROM users u WHERE u.id::text = $1
+		   OR (
+		        REPLACE(COALESCE(c.phone, ''), ' ', '') <> ''
+		        AND REPLACE(COALESCE(c.phone, ''), ' ', '') = (
+		          SELECT REPLACE(COALESCE(u.phone, ''), ' ', '')
+		          FROM users u WHERE u.id::text = $1
+		        )
 		      )
 		ORDER BY o.created_at DESC
 		LIMIT 50`, userID)
@@ -216,9 +242,12 @@ func (db *DB) GetCustomerInstallments(userID string) ([]domain.InstallmentApplic
 		JOIN branches b ON ia.branch_id = b.id
 		LEFT JOIN orders o ON ia.order_id = o.id
 		WHERE c.user_id::text = $1
-		   OR REPLACE(COALESCE(c.phone, ''), ' ', '') = (
-		        SELECT REPLACE(COALESCE(u.phone, ''), ' ', '')
-		        FROM users u WHERE u.id::text = $1
+		   OR (
+		        REPLACE(COALESCE(c.phone, ''), ' ', '') <> ''
+		        AND REPLACE(COALESCE(c.phone, ''), ' ', '') = (
+		          SELECT REPLACE(COALESCE(u.phone, ''), ' ', '')
+		          FROM users u WHERE u.id::text = $1
+		        )
 		      )
 		ORDER BY ia.created_at DESC
 		LIMIT 30`, userID)
@@ -255,9 +284,12 @@ func (db *DB) GetCustomerTradeIns(userID string) ([]domain.TradeInRequest, error
 		LEFT JOIN products p ON t.target_vehicle_product_id = p.id
 		LEFT JOIN branches b ON t.target_branch_id = b.id
 		WHERE c.user_id::text = $1
-		   OR REPLACE(COALESCE(c.phone, ''), ' ', '') = (
-		        SELECT REPLACE(COALESCE(u.phone, ''), ' ', '')
-		        FROM users u WHERE u.id::text = $1
+		   OR (
+		        REPLACE(COALESCE(c.phone, ''), ' ', '') <> ''
+		        AND REPLACE(COALESCE(c.phone, ''), ' ', '') = (
+		          SELECT REPLACE(COALESCE(u.phone, ''), ' ', '')
+		          FROM users u WHERE u.id::text = $1
+		        )
 		      )
 		ORDER BY t.created_at DESC
 		LIMIT 30`, userID)

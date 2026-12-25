@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { Branch, Product } from "./types";
 import { useLanguage } from "./LanguageContext";
+import { API_BASE } from "@/lib/api";
+import { useRealtimeEvents } from "@/lib/realtime";
 
 export interface HeroSearchFilters {
   conditionTab: "all" | "new" | "ev";
@@ -91,7 +93,7 @@ export const Hero: React.FC<HeroProps> = ({
 
   const totalCount = products.length > 0 ? products.length : 45;
 
-  const slides: BannerSlide[] = useMemo(
+  const defaultSlides: BannerSlide[] = useMemo(
     () => [
       {
         id: "lineup",
@@ -172,6 +174,57 @@ export const Hero: React.FC<HeroProps> = ({
     ],
     [totalCount]
   );
+
+  const [remoteSlides, setRemoteSlides] = useState<BannerSlide[] | null>(null);
+
+  const fetchBanners = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_BASE}/banners`, { cache: "no-store" });
+      if (!res.ok) return;
+      const json = await res.json();
+      if (!Array.isArray(json?.items) || json.items.length === 0) return;
+      const mapped: BannerSlide[] = json.items.map((b: any) => {
+        const target = String(b.filter_target || "all").toLowerCase();
+        const filterPatch: Partial<HeroSearchFilters> =
+          target === "ev"
+            ? { conditionTab: "ev", bodyType: "all" }
+            : target === "new"
+            ? { conditionTab: "new", bodyType: "all" }
+            : target === "all"
+            ? { conditionTab: "all", bodyType: "all" }
+            : { conditionTab: "all", bodyType: target };
+        return {
+          id: b.id || String(Math.random()),
+          badgeKm: "",
+          badgeEn: "",
+          titleKm: b.title_km || "",
+          titleEn: b.title_en || "",
+          highlightKm: b.highlight_km || "",
+          highlightEn: b.highlight_en || "",
+          descKm: b.desc_km || "",
+          descEn: b.desc_en || "",
+          ctaKm: b.cta_km || "មើលរថយន្តទាំងអស់",
+          ctaEn: b.cta_en || "Explore Vehicles",
+          image: b.image || "/hero-lineup-banner.jpg",
+          imageAlt: b.title_en || "Banner",
+          objectPosition: "object-center",
+          filterPatch,
+        };
+      });
+      setRemoteSlides(mapped);
+      setCurrentSlide((prev) => (prev >= mapped.length ? 0 : prev));
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    fetchBanners();
+  }, [fetchBanners]);
+
+  useRealtimeEvents(["banners"], () => {
+    fetchBanners();
+  });
+
+  const slides: BannerSlide[] = remoteSlides && remoteSlides.length > 0 ? remoteSlides : defaultSlides;
 
   const nextSlide = useCallback(() => {
     setCurrentSlide((prev) => (prev + 1) % slides.length);

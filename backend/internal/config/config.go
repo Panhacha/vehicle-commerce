@@ -34,6 +34,7 @@ type Config struct {
 	SMTPFrom           string
 	BrevoAPIKey        string
 	BrevoSenderEmail   string
+	GoogleClientID     string
 }
 
 func LoadConfig() *Config {
@@ -79,5 +80,6 @@ func LoadConfig() *Config {
 		SMTPFrom:           getEnv("SMTP_FROM", getEnv("SMTP_USER", "")),
 		BrevoAPIKey:        getEnv("BREVO_API_KEY", ""),
 		BrevoSenderEmail:   getEnv("BREVO_SENDER_EMAIL", getEnv("SMTP_FROM", getEnv("SMTP_USER", ""))),
+		GoogleClientID:     getEnv("GOOGLE_CLIENT_ID", ""),
 	}
 }

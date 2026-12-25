@@ -132,15 +132,19 @@ func (b *BotService) SendTestMessage(text string) error {
 }
 
 func (b *BotService) NotifyNewOrder(order *domain.Order, branchName string) error {
+	loc, err := time.LoadLocation("Asia/Phnom_Penh")
+	if err != nil {
+		loc = time.FixedZone("ICT", 7*3600)
+	}
 	msg := fmt.Sprintf(
-		"🚗 *NEW ORDER RECEIVED!*\n"+
+		"🚗 *ORDER CONFIRMED (PAID)!*\n"+
 			"━━━━━━━━━━━━━━━━━━━━\n"+
 			"🔖 *Order No:* `%s`\n"+
 			"🏢 *Branch:* %s\n"+
 			"👤 *Customer:* %s (%s)\n"+
-			"💰 *Total Amount:* **$%.2f**\n"+
-			"💳 *Payment:* %s\n"+
-			"📌 *Status:* %s\n"+
+			"💰 *Total Amount:* *$%.2f*\n"+
+			"💳 *Payment:* `%s`\n"+
+			"📌 *Status:* `%s`\n"+
 			"⏰ *Time:* %s\n"+
 			"━━━━━━━━━━━━━━━━━━━━",
 		order.OrderNo,
@@ -150,7 +154,7 @@ func (b *BotService) NotifyNewOrder(order *domain.Order, branchName string) erro
 		order.TotalAmount,
 		order.PaymentMethod,
 		order.Status,
-		time.Now().Format("02-Jan-2006 15:04"),
+		time.Now().In(loc).Format("02-Jan-2006 15:04"),
 	)
 	return b.SendMessage(b.alertChatID, msg)
 }

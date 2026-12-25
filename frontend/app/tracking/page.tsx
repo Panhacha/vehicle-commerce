@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useCallback, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -11,45 +11,97 @@ import {
   ShoppingBag,
   Calendar,
   MapPin,
+  LogIn,
 } from "lucide-react";
 import { OrderTrackingTimeline } from "@/components/OrderTrackingTimeline";
-import { readStorage } from "@/components/persistedState";
 import { useLanguage } from "@/components/LanguageContext";
+import { useCustomerAuth } from "@/components/CustomerAuthContext";
 import { API_BASE } from "@/lib/api";
 
 function TrackingContent() {
   const { t } = useLanguage();
+  const { isLoggedIn, isLoading: authLoading, token, openAuthModal } = useCustomerAuth();
   const searchParams = useSearchParams();
   const urlOrderNo = searchParams.get("order");
 
   const [orders, setOrders] = useState<any[]>([]);
+  const [loadingOrders, setLoadingOrders] = useState<boolean>(false);
   const [selectedOrderNo, setSelectedOrderNo] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [searching, setSearching] = useState<boolean>(false);
   const [searchError, setSearchError] = useState<string>("");
 
-  // Restore user's paid bookings/orders from localStorage & sync latest status from backend
-  useEffect(() => {
-    const stored = readStorage<any[]>("drivex_user_bookings", []);
-    setOrders(stored);
-
-    if (urlOrderNo) {
-      setSelectedOrderNo(urlOrderNo);
-    } else if (stored.length > 0) {
-      const savedSelected = readStorage<string>("drivex_tracking_selected_order", "");
-      const found = stored.find((o) => o.order_no === savedSelected);
-      setSelectedOrderNo(found ? found.order_no : stored[0].order_no);
+  // Strictly load only the logged-in customer's orders from the backend.
+  // Never read shared localStorage("drivex_user_bookings") so accounts stay isolated.
+  const loadMyOrders = useCallback(async () => {
+    if (!token) {
+      setOrders([]);
+      setSelectedOrderNo("");
+      return;
     }
-  }, [urlOrderNo]);
+    setLoadingOrders(true);
+    try {
+      const res = await fetch(`${API_BASE}/customer/orders`, {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      if (!res.ok) {
+        setOrders([]);
+        setSelectedOrderNo("");
+        return;
+      }
+      const json = await res.json().catch(() => ({}));
+      const list = Array.isArray(json?.data) ? json.data : [];
+      setOrders(list);
+      if (urlOrderNo && list.some((o: any) => o.order_no === urlOrderNo)) {
+        setSelectedOrderNo(urlOrderNo);
+      } else if (list.length > 0) {
+        setSelectedOrderNo((prev) =>
+          prev && list.some((o: any) => o.order_no === prev) ? prev : list[0].order_no
+        );
+      } else {
+        setSelectedOrderNo("");
+      }
+    } catch {
+      setOrders([]);
+      setSelectedOrderNo("");
+    } finally {
+      setLoadingOrders(false);
+    }
+  }, [token, urlOrderNo]);
 
-  // Remember selected order across refreshes on /tracking
   useEffect(() => {
-    if (selectedOrderNo && typeof window !== "undefined") {
+    if (authLoading) return;
+    if (isLoggedIn && token) {
+      loadMyOrders();
+    } else {
+      setOrders([]);
+      setSelectedOrderNo("");
+    }
+  }, [authLoading, isLoggedIn, token, loadMyOrders]);
+
+  // If a specific ?order=VH-... link is opened directly, fetch that single order
+  useEffect(() => {
+    const ref = urlOrderNo?.trim();
+    if (!ref || authLoading) return;
+    if (orders.some((o) => o.order_no === ref)) {
+      setSelectedOrderNo(ref);
+      return;
+    }
+    // Avoid double-fetching when logged-in orders are still loading
+    if (loadingOrders) return;
+    (async () => {
       try {
-        localStorage.setItem("drivex_tracking_selected_order", JSON.stringify(selectedOrderNo));
+        const res = await fetch(`${API_BASE}/orders/track?reference=${encodeURIComponent(ref)}`);
+        if (!res.ok) return;
+        const json = await res.json().catch(() => ({}));
+        if (json?.data) {
+          setOrders((prev) => [json.data, ...prev.filter((o) => o.order_no !== json.data.order_no)]);
+          setSelectedOrderNo(json.data.order_no);
+        }
       } catch {}
-    }
-  }, [selectedOrderNo]);
+    })();
+  }, [urlOrderNo, authLoading, loadingOrders, orders.length]);
 
   const handleLookupOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,7 +111,7 @@ function TrackingContent() {
     setSearching(true);
     setSearchError("");
 
-    // First check local orders
+    // First check already-loaded user orders
     const localMatch = orders.find(
       (o) =>
         o.order_no?.toLowerCase() === q.toLowerCase() ||
@@ -71,20 +123,14 @@ function TrackingContent() {
       return;
     }
 
-    // Fallback: query backend by order number
+    // Query backend by exact reference without leaking into shared localStorage
     try {
-      const res = await fetch(`${API_BASE}/orders/track/${encodeURIComponent(q)}`);
+      const res = await fetch(`${API_BASE}/orders/track?reference=${encodeURIComponent(q)}`);
       if (!res.ok) throw new Error("Not found");
       const json = await res.json();
       if (json?.data) {
         const fetched = json.data;
-        setOrders((prev) => {
-          const next = [fetched, ...prev.filter((o) => o.order_no !== fetched.order_no)];
-          try {
-            localStorage.setItem("drivex_user_bookings", JSON.stringify(next.slice(0, 20)));
-          } catch {}
-          return next;
-        });
+        setOrders((prev) => [fetched, ...prev.filter((o) => o.order_no !== fetched.order_no)]);
         setSelectedOrderNo(fetched.order_no);
       } else {
         setSearchError("រកមិនឃើញលេខវិក្កយបត្រនេះទេ");
@@ -147,26 +193,49 @@ function TrackingContent() {
       </div>
 
       <main className="w-full px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
-        {orders.length === 0 ? (
+        {authLoading || loadingOrders ? (
+          <div className="max-w-lg mx-auto bg-white dark:bg-slate-900 rounded-2xl p-12 border border-slate-200 dark:border-slate-800 text-center my-8">
+            <div className="animate-spin rounded-full h-9 w-9 border-b-2 border-amber-400 mx-auto" />
+          </div>
+        ) : orders.length === 0 ? (
           <div className="max-w-lg mx-auto bg-white dark:bg-slate-900 rounded-2xl p-10 border border-slate-200 dark:border-slate-800 text-center space-y-4 my-8">
             <div className="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto text-slate-400">
               <ShoppingBag className="w-8 h-8" />
             </div>
             <h2 className="text-lg font-black text-slate-900 dark:text-white">
-              {t("មិនទាន់មានផលិតផលកំពុងតាមដានទេ", "No Orders Being Tracked Yet")}
+              {!isLoggedIn
+                ? t("សូមចូលគណនីដើម្បីមើលការកុម្ម៉ង់របស់អ្នក", "Sign In to View Your Orders")
+                : t("មិនទាន់មានផលិតផលកំពុងតាមដានទេ", "No Orders Being Tracked Yet")}
             </h2>
             <p className="text-xs sm:text-sm text-slate-500">
-              {t(
-                "ក្រោយពេលអ្នកកក់ ឬបង់ប្រាក់ទំនិញរួចរាល់ ផលិតផលនឹងបង្ហាញនៅទីនេះដើម្បីតាមដានស្ថានភាព។",
-                "Once you place a booking or complete a purchase, your order will appear here for live tracking."
-              )}
+              {!isLoggedIn
+                ? t(
+                    "ដើម្បីរក្សាភាពឯកជននៃទិន្នន័យ សូមចូលគណនីដើម្បីមើលប្រវត្តិ និងស្ថានភាពកុម្ម៉ង់ផ្ទាល់ខ្លួនរបស់អ្នក ឬស្វែងរកតាមលេខវិក្កយបត្រ VH-... ខាងលើ។",
+                    "For your privacy, please sign in to see your own order history and live status, or search by your VH-... order number above."
+                  )
+                : t(
+                    "ក្រោយពេលអ្នកកក់ ឬបង់ប្រាក់ទំនិញរួចរាល់ ផលិតផលនឹងបង្ហាញនៅទីនេះដើម្បីតាមដានស្ថានភាព។",
+                    "Once you place a booking or complete a purchase, your order will appear here for live tracking."
+                  )}
             </p>
-            <Link
-              href="/shop"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs sm:text-sm"
-            >
-              <span>ទៅទិញទំនិញ (Shop)</span>
-            </Link>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              {!isLoggedIn && (
+                <button
+                  type="button"
+                  onClick={() => openAuthModal()}
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-slate-900 hover:bg-black text-white font-black text-xs sm:text-sm cursor-pointer transition-colors"
+                >
+                  <LogIn className="w-4 h-4" />
+                  <span>{t("ចូលគណនី", "Sign In")}</span>
+                </button>
+              )}
+              <Link
+                href="/shop"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs sm:text-sm"
+              >
+                <span>ទៅទិញទំនិញ (Shop)</span>
+              </Link>
+            </div>
           </div>
         ) : (
           <div className="flex flex-col lg:flex-row items-start gap-6">

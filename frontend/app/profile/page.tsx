@@ -24,6 +24,7 @@ import {
   Calendar,
   LogOut,
   ExternalLink,
+  Camera,
 } from "lucide-react";
 import { useCustomerAuth } from "@/components/CustomerAuthContext";
 import { useCart } from "@/components/CartContext";
@@ -104,9 +105,51 @@ function ProfileContent() {
     isLoading: authLoading,
     openAuthModal,
     updateProfile,
+    updateAvatar,
     changePassword,
     logout,
   } = useCustomerAuth();
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+
+  const handleAvatarFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      alert(t("សូមជ្រើសរើសឯកសាររូបភាព (JPG, PNG, WebP)", "Please select an image file."));
+      return;
+    }
+    setUploadingAvatar(true);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = async () => {
+        const size = 320;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          setUploadingAvatar(false);
+          return;
+        }
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+        const res = await updateAvatar(dataUrl);
+        if (!res.success) {
+          alert(res.error || "Failed to update profile photo.");
+        }
+        setUploadingAvatar(false);
+      };
+      img.onerror = () => setUploadingAvatar(false);
+      img.src = String(reader.result || "");
+    };
+    reader.onerror = () => setUploadingAvatar(false);
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
   const { addItem } = useCart();
   const { savedItems, removeSaved } = useSavedVehicles();
 
@@ -173,7 +216,6 @@ function ProfileContent() {
 
     async function loadCustomerActivity() {
       setLoadingActivity(true);
-      const localOrders = readStorage<OrderRecord[]>("drivex_user_bookings", []);
       try {
         const headers = { Authorization: `Bearer ${token}` };
         const [ordersRes, loanRes, tradeRes] = await Promise.all([
@@ -184,22 +226,14 @@ function ProfileContent() {
 
         if (!mounted) return;
 
+        // Show strictly orders belonging to the currently signed-in account (never mix browser localStorage orders from other users)
         const apiOrders: OrderRecord[] = Array.isArray(ordersRes?.data) ? ordersRes.data : [];
-        const mergedMap = new Map<string, OrderRecord>();
-        apiOrders.forEach((o) => {
-          if (o.order_no) mergedMap.set(o.order_no, o);
-        });
-        localOrders.forEach((lo) => {
-          if (lo.order_no && !mergedMap.has(lo.order_no)) {
-            mergedMap.set(lo.order_no, lo);
-          }
-        });
-        setOrders(Array.from(mergedMap.values()));
+        setOrders(apiOrders);
 
         if (Array.isArray(loanRes?.data)) setInstallments(loanRes.data);
         if (Array.isArray(tradeRes?.data)) setTradeIns(tradeRes.data);
       } catch {
-        if (mounted) setOrders(localOrders);
+        if (mounted) setOrders([]);
       } finally {
         if (mounted) setLoadingActivity(false);
       }
@@ -350,9 +384,35 @@ function ProfileContent() {
       <div className="bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-900 dark:bg-amber-400 text-white dark:text-slate-950 font-black text-xl sm:text-2xl flex items-center justify-center shrink-0">
-              {customer.full_name?.charAt(0)?.toUpperCase() || "U"}
-            </div>
+            <label
+              className="relative group w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-2xl bg-slate-900 dark:bg-amber-400 text-white dark:text-slate-950 font-black text-xl sm:text-2xl flex items-center justify-center shrink-0 overflow-hidden border border-black/10 cursor-pointer"
+              title={t("ផ្លាស់ប្តូររូប Profile", "Change profile photo")}
+            >
+              {customer.avatar_url ? (
+                <img
+                  src={customer.avatar_url}
+                  alt={customer.full_name || "Profile"}
+                  className="w-full h-full object-cover"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                customer.full_name?.charAt(0)?.toUpperCase() || "U"
+              )}
+              <span className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                {uploadingAvatar ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  <Camera className="w-5 h-5" />
+                )}
+              </span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleAvatarFileChange}
+                disabled={uploadingAvatar}
+                className="hidden"
+              />
+            </label>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white">

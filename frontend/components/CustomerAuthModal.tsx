@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
   X,
   Lock,
@@ -21,18 +21,44 @@ import {
 import { useCustomerAuth } from "./CustomerAuthContext";
 import { useLanguage } from "./LanguageContext";
 import { API_BASE } from "@/lib/api";
+import { MOCK_BRANCHES } from "./mockData";
+import { MapPin, Building2 } from "lucide-react";
+import { CAMBODIA_LOCATIONS } from "@/lib/cambodiaLocations";
 
 export const CustomerAuthModal: React.FC = () => {
   const { t } = useLanguage();
   const {
+    customer,
     isAuthModalOpen,
     closeAuthModal,
     authModalPrompt,
     login,
+    loginWithGoogle,
     register,
+    updateProfile,
+    executePendingAction,
   } = useCustomerAuth();
 
-  const [activeTab, setActiveTab] = useState<"LOGIN" | "REGISTER" | "FORGOT">("LOGIN");
+  const googleBtnRef = useRef<HTMLDivElement>(null);
+  const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
+
+  const [activeTab, setActiveTab] = useState<"LOGIN" | "REGISTER" | "FORGOT" | "COMPLETE">("LOGIN");
+
+  // Complete profile state (after Google Sign-In when phone is missing)
+  const [compPhone, setCompPhone] = useState("");
+  const [compProvince, setCompProvince] = useState("");
+  const [compDistrict, setCompDistrict] = useState("");
+  const [compCommune, setCompCommune] = useState("");
+  const [compBranchId, setCompBranchId] = useState(MOCK_BRANCHES[0]?.id || "");
+
+  const selectedProvinceObj = useMemo(
+    () => CAMBODIA_LOCATIONS.find((p) => p.name === compProvince),
+    [compProvince]
+  );
+  const selectedDistrictObj = useMemo(
+    () => selectedProvinceObj?.districts.find((d) => d.name === compDistrict),
+    [selectedProvinceObj, compDistrict]
+  );
 
   // Login form state
   const [loginIdentifier, setLoginIdentifier] = useState("");
@@ -68,6 +94,77 @@ export const CustomerAuthModal: React.FC = () => {
     }
   }, [isAuthModalOpen]);
 
+  // Load Google Identity Services & render official "Continue with Google" button reliably
+  useEffect(() => {
+    if (!isAuthModalOpen || activeTab === "FORGOT" || activeTab === "COMPLETE" || !googleClientId) return;
+
+    let cancelled = false;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let tries = 0;
+
+    const initGoogle = () => {
+      if (cancelled) return;
+      const g = (window as any).google;
+      if (!g?.accounts?.id || !googleBtnRef.current) {
+        if (tries < 15) {
+          tries += 1;
+          retryTimer = setTimeout(initGoogle, 200);
+        }
+        return;
+      }
+      try {
+        if ((window as any).__drivexGoogleInitId !== googleClientId) {
+          g.accounts.id.initialize({
+            client_id: googleClientId,
+            callback: async (resp: { credential?: string }) => {
+              if (!resp?.credential) return;
+              setIsSubmitting(true);
+              setErrorMsg("");
+              const result = await loginWithGoogle(resp.credential);
+              if (!result.success) {
+                setErrorMsg(result.error || t("មិនអាចចូលជាមួយ Google បានទេ", "Google sign-in failed"));
+              } else if (result.needsPhone) {
+                setCompPhone("");
+                setCompProvince("");
+                setCompDistrict("");
+                setCompCommune("");
+                setActiveTab("COMPLETE");
+                setSuccessMsg("");
+              }
+              setIsSubmitting(false);
+            },
+          });
+          (window as any).__drivexGoogleInitId = googleClientId;
+        }
+        googleBtnRef.current.innerHTML = "";
+        g.accounts.id.renderButton(googleBtnRef.current, {
+          theme: "outline",
+          size: "large",
+          shape: "pill",
+          text: "continue_with",
+          width: 340,
+        });
+      } catch {}
+    };
+
+    const existing = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
+    if (!existing) {
+      const script = document.createElement("script");
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.defer = true;
+      script.onload = initGoogle;
+      document.head.appendChild(script);
+    } else {
+      initGoogle();
+    }
+
+    return () => {
+      cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
+    };
+  }, [isAuthModalOpen, activeTab, googleClientId, loginWithGoogle, t]);
+
   const handleSendResetOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     const email = forgotEmail.trim();
@@ -101,6 +198,41 @@ export const CustomerAuthModal: React.FC = () => {
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleCompleteProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const digits = compPhone.replace(/[\s-]/g, "");
+    if (digits.length < 8 || !/^[+0-9]+$/.test(digits)) {
+      setErrorMsg(
+        t("សូមបញ្ចូលលេខទូរស័ព្ទឲ្យបានត្រឹមត្រូវ (យ៉ាងតិច ៨ ខ្ទង់)។", "Please enter a valid phone number (at least 8 digits).")
+      );
+      return;
+    }
+    if (!customer) return;
+
+    const formattedAddress = [compCommune, compDistrict, compProvince]
+      .filter(Boolean)
+      .join(", ");
+
+    setIsSubmitting(true);
+    setErrorMsg("");
+    const result = await updateProfile({
+      full_name: customer.full_name,
+      phone: compPhone.trim(),
+      email: customer.email,
+      address: formattedAddress,
+      preferred_branch_id: compBranchId,
+    });
+    setIsSubmitting(false);
+
+    if (!result.success) {
+      setErrorMsg(result.error || t("មិនអាចរក្សាទុកព័ត៌មានបានទេ។", "Failed to save profile."));
+      return;
+    }
+    setActiveTab("LOGIN");
+    closeAuthModal();
+    executePendingAction();
   };
 
   const handleConfirmResetOtp = async (e: React.FormEvent) => {
@@ -328,6 +460,8 @@ export const CustomerAuthModal: React.FC = () => {
               ? t("ចូលប្រើប្រាស់គណនី", "Sign in to AutoCar")
               : activeTab === "FORGOT"
               ? t("កំណត់លេខសម្ងាត់ឡើងវិញ", "Reset your password")
+              : activeTab === "COMPLETE"
+              ? t("បំពេញព័ត៌មានបន្ថែម", "Complete your profile")
               : t("បង្កើតគណនីថ្មី", "Create your account")}
           </h3>
           <p className="mt-1 text-[13.5px] text-[#6E6E73] leading-relaxed max-w-[320px] mx-auto">
@@ -335,13 +469,15 @@ export const CustomerAuthModal: React.FC = () => {
               ? t("គ្រប់គ្រងការកក់ និងតាមដានរថយន្តរបស់អ្នក", "Manage bookings and track your orders")
               : activeTab === "FORGOT"
               ? t("ផ្ទៀងផ្ទាត់តាមលេខកូដ OTP ក្នុងអ៊ីមែល", "Verify using a 6-digit email OTP code")
+              : activeTab === "COMPLETE"
+              ? t("បន្ថែមលេខទូរស័ព្ទ ដើម្បីងាយស្រួលទាក់ទងពេលកក់រថយន្ត", "Add your phone number so our team can reach you")
               : t("ចំណាយពេលត្រឹមតែ ៣០ វិនាទីប៉ុណ្ណោះ", "Quick setup in under 30 seconds")}
           </p>
         </div>
 
         {/* Apple Segmented Control */}
         <div className="px-7 space-y-3">
-          {activeTab !== "FORGOT" && (
+          {activeTab !== "FORGOT" && activeTab !== "COMPLETE" && (
             <div className="grid grid-cols-2 p-1 rounded-full bg-[#F5F5F7] border border-[#E5E5EA]">
               <button
                 type="button"
@@ -824,17 +960,183 @@ export const CustomerAuthModal: React.FC = () => {
             </form>
           )}
 
+          {/* TAB 4: COMPLETE PROFILE (AFTER GOOGLE SIGN-IN) */}
+          {activeTab === "COMPLETE" && customer && (
+            <form onSubmit={handleCompleteProfile} className="space-y-4">
+              {/* Show imported Google photo + name + email */}
+              <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#F5F5F7] border border-[#E5E5EA]">
+                <div className="w-12 h-12 rounded-full bg-[#1D1D1F] text-white font-semibold text-base flex items-center justify-center overflow-hidden shrink-0">
+                  {customer.avatar_url ? (
+                    <img
+                      src={customer.avatar_url}
+                      alt={customer.full_name}
+                      className="w-full h-full object-cover"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    customer.full_name?.charAt(0)?.toUpperCase() || "U"
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[14px] font-semibold text-[#1D1D1F] truncate">
+                    {customer.full_name}
+                  </div>
+                  <div className="text-[12.5px] text-[#6E6E73] truncate">
+                    {customer.email}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[13.5px] font-medium text-[#1D1D1F] mb-1.5">
+                  {t("លេខទូរស័ព្ទ *", "Phone Number *")}
+                </label>
+                <div className="relative">
+                  <Phone className="w-4 h-4 text-[#6E6E73] absolute left-4 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="tel"
+                    required
+                    placeholder={t("ឧ. 012 888 999", "e.g. 012 888 999")}
+                    value={compPhone}
+                    onChange={(e) => setCompPhone(e.target.value)}
+                    className={`${inputClass} font-mono`}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-[13.5px] font-medium text-[#1D1D1F] flex items-center gap-1.5">
+                    <MapPin className="w-4 h-4 text-[#6E6E73]" />
+                    <span>{t("អាសយដ្ឋាន", "Address")}</span>
+                  </label>
+                  <span className="text-[12px] text-[#86868B]">{t("ស្រេចចិត្ត", "Optional")}</span>
+                </div>
+
+                {/* 1. Province / Capital */}
+                <select
+                  value={compProvince}
+                  onChange={(e) => {
+                    setCompProvince(e.target.value);
+                    setCompDistrict("");
+                    setCompCommune("");
+                  }}
+                  className="w-full px-4 py-3 rounded-2xl border border-[#E5E5EA] bg-[#F5F5F7] text-[13.5px] font-medium text-[#1D1D1F] focus:bg-white focus:border-[#1D1D1F] focus:outline-none cursor-pointer transition-all"
+                >
+                  <option value="">{t("— ជ្រើសរើស រាជធានី / ខេត្ត —", "— Select Province / Capital —")}</option>
+                  {CAMBODIA_LOCATIONS.map((prov) => (
+                    <option key={prov.name} value={prov.name}>
+                      {prov.name}
+                    </option>
+                  ))}
+                </select>
+
+                {/* 2. District / Khan */}
+                <select
+                  value={compDistrict}
+                  disabled={!selectedProvinceObj}
+                  onChange={(e) => {
+                    setCompDistrict(e.target.value);
+                    setCompCommune("");
+                  }}
+                  className="w-full px-4 py-3 rounded-2xl border border-[#E5E5EA] bg-[#F5F5F7] text-[13.5px] font-medium text-[#1D1D1F] focus:bg-white focus:border-[#1D1D1F] focus:outline-none cursor-pointer transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <option value="">{t("— ជ្រើសរើស ស្រុក / ខណ្ឌ / ក្រុង —", "— Select District / Khan —")}</option>
+                  {(selectedProvinceObj?.districts || []).map((dist) => (
+                    <option key={dist.name} value={dist.name}>
+                      {dist.name}
+                    </option>
+                  ))}
+                </select>
+
+                {/* 3. Sangkat / Commune */}
+                <select
+                  value={compCommune}
+                  disabled={!selectedDistrictObj}
+                  onChange={(e) => setCompCommune(e.target.value)}
+                  className="w-full px-4 py-3 rounded-2xl border border-[#E5E5EA] bg-[#F5F5F7] text-[13.5px] font-medium text-[#1D1D1F] focus:bg-white focus:border-[#1D1D1F] focus:outline-none cursor-pointer transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <option value="">{t("— ជ្រើសរើស សង្កាត់ / ឃុំ —", "— Select Sangkat / Commune —")}</option>
+                  {(selectedDistrictObj?.communes || []).map((com) => (
+                    <option key={com} value={com}>
+                      {com}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[13.5px] font-medium text-[#1D1D1F] mb-1.5">
+                  {t("សាខាដែលជិតអ្នក", "Preferred Showroom")}
+                </label>
+                <div className="relative">
+                  <Building2 className="w-4 h-4 text-[#6E6E73] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <select
+                    value={compBranchId}
+                    onChange={(e) => setCompBranchId(e.target.value)}
+                    className={`${inputClass} cursor-pointer`}
+                  >
+                    {MOCK_BRANCHES.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full py-3.5 rounded-full bg-[#1D1D1F] hover:bg-black disabled:opacity-60 text-white font-semibold text-[14.5px] transition-colors flex items-center justify-center gap-2 cursor-pointer mt-2"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>{t("កំពុងរក្សាទុក...", "Saving...")}</span>
+                  </>
+                ) : (
+                  <span>{t("រក្សាទុក និងបន្ត", "Save & Continue")}</span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab("LOGIN");
+                  closeAuthModal();
+                  executePendingAction();
+                }}
+                className="w-full text-center text-[13px] font-medium text-[#6E6E73] hover:text-[#1D1D1F] cursor-pointer py-1"
+              >
+                {t("រំលងសិន (បំពេញពេលក្រោយ)", "Skip for now")}
+              </button>
+            </form>
+          )}
+
+          {/* Google Sign-In (auto-imports Gmail profile photo & name) */}
+          {activeTab !== "FORGOT" && activeTab !== "COMPLETE" && googleClientId && (
+            <div className="pt-3 border-t border-[#E5E5EA] space-y-2.5">
+              <div className="text-center text-[12px] text-[#6E6E73]">
+                {t("ឬចូលរហ័សជាមួយ Google", "or continue with Google")}
+              </div>
+              <div ref={googleBtnRef} className="flex justify-center min-h-[44px]" />
+            </div>
+          )}
+
           {/* Quick Demo Account */}
-          <div className="pt-3 border-t border-[#E5E5EA]">
-            <button
-              type="button"
-              onClick={handleDemoAccount}
-              disabled={isSubmitting}
-              className="w-full py-3 px-4 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#1D1D1F] text-[13.5px] font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <span>{t("ចូលគណនីតេស្តសាកល្បង", "Quick Demo Login")}</span>
-            </button>
-          </div>
+          {activeTab !== "COMPLETE" && (
+            <div className={activeTab !== "FORGOT" && googleClientId ? "pt-1" : "pt-3 border-t border-[#E5E5EA]"}>
+              <button
+                type="button"
+                onClick={handleDemoAccount}
+                disabled={isSubmitting}
+                className="w-full py-3 px-4 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#1D1D1F] text-[13.5px] font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <span>{t("ចូលគណនីតេស្តសាកល្បង", "Quick Demo Login")}</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

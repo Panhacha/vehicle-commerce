@@ -45,6 +45,7 @@ func (h *Handler) InitRouter() *gin.Engine {
 		api.POST("/auth/register", h.RegisterCustomer)
 		api.POST("/auth/customer/register", h.RegisterCustomer)
 		api.POST("/auth/customer/login", h.CustomerLogin)
+		api.POST("/auth/customer/google", h.GoogleCustomerAuth)
 		api.POST("/auth/customer/forgot-password", h.ForgotCustomerPassword)
 		api.POST("/auth/customer/reset-password", h.ResetCustomerPasswordWithOTP)
 
@@ -55,6 +56,8 @@ func (h *Handler) InitRouter() *gin.Engine {
 		api.GET("/products/:id", h.GetProductByID)
 		api.GET("/vehicles", h.GetVehicleUnits)
 		api.GET("/testimonials", h.GetPublicTestimonials)
+		api.GET("/banners", h.GetPublicBanners)
+		api.GET("/featured-cards", h.GetPublicFeaturedCards)
 		api.GET("/contact-info", h.GetPublicContactInfo)
 		api.POST("/contact-messages", h.SubmitContactMessage)
 
@@ -74,6 +77,7 @@ func (h *Handler) InitRouter() *gin.Engine {
 		{
 			customer.GET("/profile", h.GetCustomerProfile)
 			customer.PATCH("/profile", h.UpdateCustomerProfile)
+			customer.PATCH("/avatar", h.UpdateCustomerAvatar)
 			customer.POST("/password", h.ChangeCustomerPassword)
 			customer.GET("/orders", h.GetCustomerOrders)
 			customer.GET("/installments", h.GetCustomerInstallments)
@@ -127,6 +131,10 @@ func (h *Handler) InitRouter() *gin.Engine {
 			admin.POST("/bakong/verify-account", h.RequireRoles("SUPER_ADMIN"), h.VerifyAdminBakongAccount)
 			admin.GET("/testimonials", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.GetAdminTestimonials)
 			admin.PUT("/testimonials", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.SaveAdminTestimonials)
+			admin.GET("/banners", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.GetAdminBanners)
+			admin.PUT("/banners", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.SaveAdminBanners)
+			admin.GET("/featured-cards", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.GetAdminFeaturedCards)
+			admin.PUT("/featured-cards", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.SaveAdminFeaturedCards)
 			admin.GET("/contact-info", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.GetAdminContactInfo)
 			admin.PUT("/contact-info", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.SaveAdminContactInfo)
 			admin.GET("/contact-messages", h.RequireRoles("SUPER_ADMIN", "BRANCH_ADMIN"), h.GetAdminContactMessages)
@@ -175,6 +183,8 @@ func (h *Handler) RegisterCustomer(c *gin.Context) {
 		return
 	}
 
+	h.svc.NotifyNewCustomer(resp.User.ID, resp.User.FullName, resp.User.Phone, resp.User.Email, c.ClientIP())
+
 	c.JSON(http.StatusCreated, gin.H{
 		"message": "ចុះឈ្មោះគណនីជោគជ័យ",
 		"token":   resp.Token,
@@ -200,6 +210,7 @@ func (h *Handler) CustomerLogin(c *gin.Context) {
 	}
 
 	h.svc.RecordCustomerLoginAudit(resp.User.ID, "CUSTOMER_LOGIN", c.ClientIP(), c.GetHeader("User-Agent"))
+	h.svc.NotifyCustomerLogin(resp.User.ID, resp.User.FullName, req.Identifier, "Password", c.ClientIP())
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "ចូលប្រើប្រាស់ជោគជ័យ",
@@ -456,6 +467,7 @@ func (h *Handler) ConfirmCustomerPayment(c *gin.Context) {
 	// Record payment and update status to CONFIRMED
 	_ = h.svc.RecordOrderPayment(orderID, body.Amount, body.Method, body.Ref, "Customer confirmed Bakong KHQR transfer", "", "")
 	_ = h.svc.UpdateOrderStatus(orderID, "CONFIRMED", "", "")
+	h.svc.NotifyConfirmedOrder(orderID)
 
 	c.JSON(http.StatusOK, gin.H{"message": "Payment confirmation received and order confirmed"})
 }

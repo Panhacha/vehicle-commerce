@@ -9,6 +9,7 @@ export interface CustomerUser {
   email: string;
   full_name: string;
   phone: string;
+  avatar_url?: string;
   role: string;
   status: string;
   address?: string;
@@ -33,11 +34,13 @@ interface CustomerAuthContextType {
   isLoading: boolean;
   isAuthModalOpen: boolean;
   authModalPrompt: string;
-  login: (identifier: string, pass: string) => Promise<{ success: boolean; error?: string }>;
-  register: (fullName: string, phone: string, email: string, pass: string) => Promise<{ success: boolean; error?: string }>;
+  login: (identifier: string, pass: string) => Promise<{ success: boolean; error?: string; needsPhone?: boolean }>;
+  loginWithGoogle: (credential: string) => Promise<{ success: boolean; error?: string; needsPhone?: boolean }>;
+  register: (fullName: string, phone: string, email: string, pass: string) => Promise<{ success: boolean; error?: string; needsPhone?: boolean }>;
   logout: () => void;
   refreshProfile: () => Promise<void>;
   updateProfile: (payload: UpdateProfilePayload) => Promise<{ success: boolean; error?: string }>;
+  updateAvatar: (avatarUrl: string) => Promise<{ success: boolean; error?: string }>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<{ success: boolean; error?: string; message?: string }>;
   openAuthModal: (callback?: () => void, promptMessage?: string) => void;
   closeAuthModal: () => void;
@@ -179,6 +182,41 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
     }
   };
 
+  const loginWithGoogle = async (credential: string) => {
+    try {
+      const res = await fetch(`${API_BASE}/auth/customer/google`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ credential }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        return { success: false, error: json.error || "មិនអាចចូលជាមួយ Google បានទេ" };
+      }
+
+      const userObj = json.user as CustomerUser;
+      const userToken = json.token as string;
+      setCustomer(userObj);
+      setToken(userToken);
+
+      try {
+        localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(userObj));
+        localStorage.setItem(STORAGE_TOKEN_KEY, userToken);
+      } catch {
+        // storage fallback
+      }
+
+      const needsPhone = !userObj.phone || !userObj.phone.trim();
+      if (!needsPhone) {
+        setIsAuthModalOpen(false);
+        executePendingAction();
+      }
+      return { success: true, needsPhone };
+    } catch (err: any) {
+      return { success: false, error: err.message || "មិនអាចភ្ជាប់ទៅកាន់ប្រព័ន្ធបានទេ" };
+    }
+  };
+
   const logout = useCallback(() => {
     setCustomer(null);
     setToken(null);
@@ -213,7 +251,16 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
       if (!res.ok) return;
       const json = await res.json();
       if (json?.data) {
-        persistUser(json.data as CustomerUser);
+        setCustomer((prev) => {
+          const merged: CustomerUser = {
+            ...(json.data as CustomerUser),
+            avatar_url: (json.data as CustomerUser).avatar_url || prev?.avatar_url || "",
+          };
+          try {
+            localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(merged));
+          } catch {}
+          return merged;
+        });
       }
     } catch {
       // keep existing local state if network temporarily unavailable
@@ -264,6 +311,45 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
     [token, persistUser]
   );
 
+  const updateAvatar = useCallback(
+    async (avatarUrl: string) => {
+      if (!token) return { success: false, error: "សូមចូលគណនីជាមុនសិន" };
+      try {
+        const res = await fetch(`${API_BASE}/customer/avatar`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ avatar_url: avatarUrl }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return {
+            success: false,
+            error:
+              json.error ||
+              (res.status === 404
+                ? "សូម Restart backend (api.exe) ជាមុនសិន"
+                : "មិនអាចរក្សាទុករូបភាពបានទេ"),
+          };
+        }
+        setCustomer((prev) => {
+          if (!prev) return prev;
+          const updated = { ...prev, avatar_url: avatarUrl };
+          try {
+            localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(updated));
+          } catch {}
+          return updated;
+        });
+        return { success: true };
+      } catch (err: any) {
+        return { success: false, error: err.message || "មិនអាចភ្ជាប់ទៅម៉ាស៊ីនបម្រើបានទេ" };
+      }
+    },
+    [token]
+  );
+
   const changePassword = useCallback(
     async (
       currentPassword: string,
@@ -307,10 +393,12 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
         isAuthModalOpen,
         authModalPrompt,
         login,
+        loginWithGoogle,
         register,
         logout,
         refreshProfile,
         updateProfile,
+        updateAvatar,
         changePassword,
         openAuthModal,
         closeAuthModal,
