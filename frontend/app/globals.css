@@ -291,6 +291,25 @@
 
 .admin-obsidian main th {
   color: #52525B !important;
+  font-size: 0.8125rem !important;
+}
+
+.admin-obsidian main td {
+  font-size: 0.9rem !important;
+}
+
+.admin-obsidian main .text-xs {
+  font-size: 0.84rem !important;
+  line-height: 1.35 !important;
+}
+
+.admin-obsidian main .text-\[11px\] {
+  font-size: 0.78rem !important;
+  line-height: 1.35 !important;
+}
+
+.admin-obsidian aside {
+  font-size: 0.9rem;
 }
 
 .admin-obsidian main .border-white\/10,

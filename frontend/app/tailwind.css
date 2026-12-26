@@ -2067,9 +2067,6 @@
   .bg-\[\#EFF6FF\] {
     background-color: #EFF6FF;
   }
-  .bg-\[\#F0F7FF\] {
-    background-color: #F0F7FF;
-  }
   .bg-\[\#F4F4F5\] {
     background-color: #F4F4F5;
   }
@@ -3489,9 +3486,6 @@
   .text-\[\#515154\] {
     color: #515154;
   }
-  .text-\[\#A1A1AA\] {
-    color: #A1A1AA;
-  }
   .text-\[\#C7BBE0\] {
     color: #C7BBE0;
   }
@@ -4834,9 +4828,6 @@
   }
   .disabled\:cursor-not-allowed:disabled {
     cursor: not-allowed;
-  }
-  .disabled\:bg-slate-100:disabled {
-    background-color: var(--color-slate-100);
   }
   .disabled\:opacity-30:disabled {
     opacity: 30%;
@@ -6390,6 +6381,21 @@
 }
 .admin-obsidian main th {
   color: #52525B !important;
+  font-size: 0.8125rem !important;
+}
+.admin-obsidian main td {
+  font-size: 0.9rem !important;
+}
+.admin-obsidian main .text-xs {
+  font-size: 0.84rem !important;
+  line-height: 1.35 !important;
+}
+.admin-obsidian main .text-\[11px\] {
+  font-size: 0.78rem !important;
+  line-height: 1.35 !important;
+}
+.admin-obsidian aside {
+  font-size: 0.9rem;
 }
 .admin-obsidian main .border-white\/10, .admin-obsidian main .border-white\/\[0\.06\], .admin-obsidian main .border-white\/\[0\.08\], .admin-obsidian main .border-white\/\[0\.04\], .admin-obsidian main .border-\[\#27272A\], .admin-obsidian main .border-\[\#27272C\], .admin-obsidian main .border-\[\#2A2A30\] {
   border-color: #E4E4E7 !important;

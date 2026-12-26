@@ -1499,7 +1499,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           active ? "text-white" : "text-[#71717A]"
                         }`}
                       />
-                      <span className="truncate text-[13px]">{section.title}</span>
+                      <span className="truncate text-[14px]">{section.title}</span>
                     </span>
                     {section.badge !== undefined && (
                       <span
@@ -1702,7 +1702,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           ? { backgroundColor: "#09090B", color: "#FFFFFF" }
                           : { backgroundColor: "transparent", color: "#3F3F46" }
                       }
-                      className={`shrink-0 flex items-center gap-1.5 rounded-full text-xs transition-all cursor-pointer ${
+                      className={`shrink-0 flex items-center gap-1.5 rounded-full text-[13px] transition-all cursor-pointer ${
                         active
                           ? "px-4 py-1.5 font-semibold shadow-sm"
                           : "px-3.5 py-1.5 font-medium hover:bg-[#F4F4F5] hover:text-[#09090B]"
