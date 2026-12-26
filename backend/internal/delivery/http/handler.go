@@ -1,9 +1,11 @@
 package http
 
 import (
+	"compress/gzip"
 	"database/sql"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -36,6 +38,8 @@ func (h *Handler) InitRouter() *gin.Engine {
 	corsConfig.AllowHeaders = []string{"Origin", "Content-Length", "Content-Type", "Authorization"}
 	corsConfig.AllowMethods = []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"}
 	r.Use(cors.New(corsConfig))
+	r.Use(gzipMiddleware())
+	r.Use(publicCacheMiddleware())
 
 	api := r.Group("/api/v1")
 	{
@@ -1221,6 +1225,59 @@ func (h *Handler) RequireRoles(roles ...string) gin.HandlerFunc {
 		if _, ok := allowed[c.GetString("role")]; !ok {
 			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "Insufficient permissions"})
 			return
+		}
+		c.Next()
+	}
+}
+
+type gzipResponseWriter struct {
+	gin.ResponseWriter
+	writer io.Writer
+}
+
+func (g *gzipResponseWriter) Write(data []byte) (int, error) {
+	return g.writer.Write(data)
+}
+
+func (g *gzipResponseWriter) WriteString(s string) (int, error) {
+	return g.writer.Write([]byte(s))
+}
+
+func gzipMiddleware() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if strings.Contains(c.Request.URL.Path, "/events") ||
+			!strings.Contains(c.GetHeader("Accept-Encoding"), "gzip") {
+			c.Next()
+			return
+		}
+		gz, err := gzip.NewWriterLevel(c.Writer, gzip.BestSpeed)
+		if err != nil {
+			c.Next()
+			return
+		}
+		defer gz.Close()
+
+		c.Header("Content-Encoding", "gzip")
+		c.Header("Vary", "Accept-Encoding")
+		c.Writer.Header().Del("Content-Length")
+		c.Writer = &gzipResponseWriter{ResponseWriter: c.Writer, writer: gz}
+		c.Next()
+	}
+}
+
+func publicCacheMiddleware() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if c.Request.Method == http.MethodGet {
+			p := c.Request.URL.Path
+			if strings.HasPrefix(p, "/api/v1/vehicles") ||
+				strings.HasPrefix(p, "/api/v1/branches") ||
+				strings.HasPrefix(p, "/api/v1/site-content") ||
+				strings.HasPrefix(p, "/api/v1/banners") ||
+				strings.HasPrefix(p, "/api/v1/categories") ||
+				strings.HasPrefix(p, "/api/v1/featured-cards") ||
+				strings.HasPrefix(p, "/api/v1/testimonials") {
+				c.Header("Cache-Control", "public, max-age=30, stale-while-revalidate=60")
+			}
 		}
 		c.Next()
 	}

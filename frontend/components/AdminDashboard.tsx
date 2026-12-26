@@ -411,7 +411,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
     const interval = setInterval(() => {
       fetchOrdersAndData(true);
-    }, 10000); // 10s auto-refresh for real-time order monitoring
+    }, 60000); // 60s auto-refresh to conserve API bandwidth
 
     return () => {
       window.removeEventListener("storage", handleStorageChange);

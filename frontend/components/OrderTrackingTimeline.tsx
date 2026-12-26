@@ -145,13 +145,13 @@ export const OrderTrackingTimeline: React.FC<OrderTrackingTimelineProps> = ({
     }
   }, [orderNo]);
 
-  // Polling every 15 seconds for live status updates (reduced from 5s to cut Supabase round-trips)
+  // Polling every 60 seconds for live status updates to conserve API bandwidth
   useEffect(() => {
     if (!orderNo) return;
     fetchOrder(true);
     const interval = setInterval(() => {
       fetchOrder(true);
-    }, 15000);
+    }, 60000);
     return () => clearInterval(interval);
   }, [orderNo, fetchOrder]);
 
