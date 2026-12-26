@@ -203,6 +203,7 @@ export interface AdminCustomerSummary {
   email: string;
   full_name: string;
   phone: string;
+  avatar_url?: string;
   status: string;
   address: string;
   national_id: string;

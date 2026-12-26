@@ -327,7 +327,7 @@ func (db *DB) RecordAuthAuditLog(userID, action, ipAddress, userAgent string) {
 
 func (db *DB) GetAdminCustomers() ([]domain.AdminCustomerSummary, error) {
 	rows, err := db.Query(`
-		SELECT u.id, u.username, COALESCE(u.email, ''), u.full_name, COALESCE(u.phone, ''),
+		SELECT u.id, u.username, COALESCE(u.email, ''), u.full_name, COALESCE(u.phone, ''), COALESCE(u.avatar_url, ''),
 		       u.status, COALESCE(c.address, ''), COALESCE(c.national_id, ''),
 		       COALESCE(u.branch_id::text, ''), COALESCE(b.name, ''),
 		       COUNT(DISTINCT o.id)::int AS total_orders,
@@ -347,7 +347,7 @@ func (db *DB) GetAdminCustomers() ([]domain.AdminCustomerSummary, error) {
 		LEFT JOIN branches b ON b.id = u.branch_id
 		LEFT JOIN orders o ON o.customer_id = c.id
 		WHERE u.role = 'CUSTOMER'
-		GROUP BY u.id, u.username, u.email, u.full_name, u.phone, u.status, c.address, c.national_id, u.branch_id, b.name, u.created_at
+		GROUP BY u.id, u.username, u.email, u.full_name, u.phone, u.avatar_url, u.status, c.address, c.national_id, u.branch_id, b.name, u.created_at
 		ORDER BY u.created_at DESC`)
 	if err != nil {
 		return nil, err
@@ -359,7 +359,7 @@ func (db *DB) GetAdminCustomers() ([]domain.AdminCustomerSummary, error) {
 		var cs domain.AdminCustomerSummary
 		var lastOrder, lastLogin sql.NullTime
 		if err := rows.Scan(
-			&cs.ID, &cs.Username, &cs.Email, &cs.FullName, &cs.Phone,
+			&cs.ID, &cs.Username, &cs.Email, &cs.FullName, &cs.Phone, &cs.AvatarURL,
 			&cs.Status, &cs.Address, &cs.NationalID,
 			&cs.PreferredBranchID, &cs.PreferredBranchName,
 			&cs.TotalOrders, &cs.TotalSpent, &cs.InstallmentCount, &cs.TradeInCount,

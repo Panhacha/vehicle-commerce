@@ -378,6 +378,7 @@ type AdminCustomerSummary struct {
 	Email               string     `json:"email"`
 	FullName            string     `json:"full_name"`
 	Phone               string     `json:"phone"`
+	AvatarURL           string     `json:"avatar_url,omitempty"`
 	Status              string     `json:"status"`
 	Address             string     `json:"address"`
 	NationalID          string     `json:"national_id"`

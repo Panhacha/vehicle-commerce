@@ -304,12 +304,25 @@ export const AdminCustomerMonitor: React.FC<AdminCustomerMonitorProps> = ({
                 filteredCustomers.map((c) => (
                   <tr key={c.id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="py-4 px-5">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-slate-900 text-amber-400 font-black text-sm flex items-center justify-center shrink-0">
-                          {c.full_name?.charAt(0)?.toUpperCase() || "C"}
-                        </div>
+                      <button
+                        type="button"
+                        onClick={() => handleInspectCustomer(c)}
+                        className="flex items-center gap-3 text-left group cursor-pointer"
+                        title={t("មើលប្រវត្តិ និងទិន្នន័យអតិថិជន", "View customer profile & history")}
+                      >
+                        {c.avatar_url ? (
+                          <img
+                            src={c.avatar_url}
+                            alt={c.full_name}
+                            className="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0 bg-slate-100"
+                          />
+                        ) : (
+                          <div className="w-10 h-10 rounded-full bg-slate-900 text-amber-400 font-black text-sm flex items-center justify-center shrink-0">
+                            {c.full_name?.charAt(0)?.toUpperCase() || "C"}
+                          </div>
+                        )}
                         <div>
-                          <div className="font-bold text-slate-900">{c.full_name}</div>
+                          <div className="font-bold text-slate-900 group-hover:text-blue-600 transition-colors">{c.full_name}</div>
                           <div className="text-[11px] font-mono text-slate-400">@{c.username}</div>
                           {c.national_id && (
                             <div className="text-[10px] font-mono text-blue-600 mt-0.5">
@@ -317,7 +330,7 @@ export const AdminCustomerMonitor: React.FC<AdminCustomerMonitorProps> = ({
                             </div>
                           )}
                         </div>
-                      </div>
+                      </button>
                     </td>
 
                     <td className="py-4 px-4 space-y-1 text-xs">
@@ -464,16 +477,29 @@ export const AdminCustomerMonitor: React.FC<AdminCustomerMonitorProps> = ({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-5 sm:p-6 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
-              <div>
-                <h3 className="text-lg font-black text-slate-900">
-                  {t("តាមដានសកម្មភាពអតិថិជន ៣៦០°", "Customer 360° Activity Monitor")}
-                </h3>
-                {activityData && (
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {activityData.profile.full_name} • {activityData.profile.phone} • {t("ស្ថានភាព", "Status")}:{" "}
-                    {activityData.profile.status}
-                  </p>
-                )}
+              <div className="flex items-center gap-3">
+                {activityData?.profile.avatar_url ? (
+                  <img
+                    src={activityData.profile.avatar_url}
+                    alt={activityData.profile.full_name}
+                    className="w-11 h-11 rounded-full object-cover border border-slate-200 shrink-0 bg-slate-100"
+                  />
+                ) : activityData ? (
+                  <div className="w-11 h-11 rounded-full bg-slate-900 text-amber-400 font-black text-sm flex items-center justify-center shrink-0">
+                    {activityData.profile.full_name?.charAt(0)?.toUpperCase() || "C"}
+                  </div>
+                ) : null}
+                <div>
+                  <h3 className="text-lg font-black text-slate-900">
+                    {t("តាមដានសកម្មភាពអតិថិជន ៣៦០°", "Customer 360° Activity Monitor")}
+                  </h3>
+                  {activityData && (
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {activityData.profile.full_name} • {activityData.profile.phone} • {t("ស្ថានភាព", "Status")}:{" "}
+                      {activityData.profile.status}
+                    </p>
+                  )}
+                </div>
               </div>
               <button
                 type="button"
@@ -489,19 +515,89 @@ export const AdminCustomerMonitor: React.FC<AdminCustomerMonitorProps> = ({
                 <div className="py-12 flex justify-center">
                   <Loader2 className="w-7 h-7 animate-spin text-blue-600" />
                 </div>
-              ) : (
+              ) : (() => {
+                const activityOrders = activityData.orders || [];
+                const activityInstallments = activityData.installments || [];
+                const activityTradeIns = activityData.trade_ins || [];
+                const activityLogs = activityData.logs || [];
+                return (
                 <>
+                  {/* Full Profile & Account Data Summary */}
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 space-y-4">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                      <div className="bg-white rounded-xl p-3 border border-slate-200/70">
+                        <div className="text-[10px] font-bold uppercase text-slate-400">{t("សរុបការចំណាយ", "Total Spent")}</div>
+                        <div className="mt-1 text-base font-black font-mono text-slate-900">
+                          ${Number(activityData.profile.total_spent || 0).toLocaleString()}
+                        </div>
+                      </div>
+                      <div className="bg-white rounded-xl p-3 border border-slate-200/70">
+                        <div className="text-[10px] font-bold uppercase text-slate-400">{t("ការកុម្ម៉ង់", "Orders")}</div>
+                        <div className="mt-1 text-base font-black font-mono text-slate-900">
+                          {activityOrders.length}
+                        </div>
+                      </div>
+                      <div className="bg-white rounded-xl p-3 border border-slate-200/70">
+                        <div className="text-[10px] font-bold uppercase text-slate-400">{t("បង់រំលស់", "Loans")}</div>
+                        <div className="mt-1 text-base font-black font-mono text-blue-600">
+                          {activityInstallments.length}
+                        </div>
+                      </div>
+                      <div className="bg-white rounded-xl p-3 border border-slate-200/70">
+                        <div className="text-[10px] font-bold uppercase text-slate-400">{t("ប្តូររថយន្ត", "Trade-Ins")}</div>
+                        <div className="mt-1 text-base font-black font-mono text-emerald-600">
+                          {activityTradeIns.length}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs text-slate-700">
+                      <div className="flex items-center gap-2">
+                        <Users className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <span className="text-slate-400">{t("គណនី", "Username")}:</span>
+                        <span className="font-mono font-bold truncate">@{activityData.profile.username}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <span className="text-slate-400">{t("អ៊ីមែល", "Email")}:</span>
+                        <span className="font-medium truncate">{activityData.profile.email || "—"}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <span className="text-slate-400">{t("ទូរស័ព្ទ", "Phone")}:</span>
+                        <span className="font-mono font-bold truncate">{activityData.profile.phone || "—"}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <span className="text-slate-400">{t("អាសយដ្ឋាន", "Address")}:</span>
+                        <span className="truncate">{activityData.profile.address || "—"}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <span className="text-slate-400">{t("សាខា", "Branch")}:</span>
+                        <span className="truncate">{activityData.profile.preferred_branch_name || "—"}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <span className="text-slate-400">{t("ចូលរួម", "Joined")}:</span>
+                        <span className="font-mono">
+                          {new Date(activityData.profile.created_at).toLocaleDateString()}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
                   {/* Orders */}
                   <div className="space-y-2.5">
                     <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                       <ShoppingBag className="w-4 h-4 text-amber-500" />
-                      <span>{t(`ការកុម្ម៉ង់ និងកក់រថយន្ត (${activityData.orders.length})`, `Orders & Bookings (${activityData.orders.length})`)}</span>
+                      <span>{t(`ការកុម្ម៉ង់ និងកក់រថយន្ត (${activityOrders.length})`, `Orders & Bookings (${activityOrders.length})`)}</span>
                     </h4>
-                    {activityData.orders.length === 0 ? (
+                    {activityOrders.length === 0 ? (
                       <p className="text-xs text-slate-400">{t("មិនទាន់មានការបញ្ជាទិញទេ", "No orders placed yet")}</p>
                     ) : (
                       <div className="space-y-2">
-                        {activityData.orders.map((ord) => (
+                        {activityOrders.map((ord) => (
                           <div
                             key={ord.id}
                             className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between text-xs"
@@ -527,12 +623,12 @@ export const AdminCustomerMonitor: React.FC<AdminCustomerMonitorProps> = ({
                     <div className="space-y-2">
                       <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                         <CreditCard className="w-4 h-4 text-blue-500" />
-                        <span>{t(`បង់រំលស់ (${activityData.installments.length})`, `Installments (${activityData.installments.length})`)}</span>
+                        <span>{t(`បង់រំលស់ (${activityInstallments.length})`, `Installments (${activityInstallments.length})`)}</span>
                       </h4>
-                      {activityData.installments.length === 0 ? (
+                      {activityInstallments.length === 0 ? (
                         <p className="text-xs text-slate-400">{t("គ្មានពាក្យស្នើសុំបង់រំលស់", "No installment applications")}</p>
                       ) : (
-                        activityData.installments.map((l) => (
+                        activityInstallments.map((l) => (
                           <div
                             key={l.id}
                             className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 text-xs"
@@ -549,12 +645,12 @@ export const AdminCustomerMonitor: React.FC<AdminCustomerMonitorProps> = ({
                     <div className="space-y-2">
                       <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                         <Repeat className="w-4 h-4 text-emerald-500" />
-                        <span>{t(`ប្តូររថយន្ត (${activityData.trade_ins.length})`, `Trade-Ins (${activityData.trade_ins.length})`)}</span>
+                        <span>{t(`ប្តូររថយន្ត (${activityTradeIns.length})`, `Trade-Ins (${activityTradeIns.length})`)}</span>
                       </h4>
-                      {activityData.trade_ins.length === 0 ? (
+                      {activityTradeIns.length === 0 ? (
                         <p className="text-xs text-slate-400">{t("គ្មានសំណើប្តូររថយន្ត", "No trade-in requests")}</p>
                       ) : (
-                        activityData.trade_ins.map((tr) => (
+                        activityTradeIns.map((tr) => (
                           <div
                             key={tr.id}
                             className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 text-xs"
@@ -575,13 +671,13 @@ export const AdminCustomerMonitor: React.FC<AdminCustomerMonitorProps> = ({
                   <div className="space-y-2.5">
                     <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                       <Activity className="w-4 h-4 text-emerald-500" />
-                      <span>{t(`កំណត់ត្រាការចូលប្រើ និងសកម្មភាពគណនី (${activityData.logs.length})`, `Login & Activity Trail (${activityData.logs.length})`)}</span>
+                      <span>{t(`កំណត់ត្រាការចូលប្រើ និងសកម្មភាពគណនី (${activityLogs.length})`, `Login & Activity Trail (${activityLogs.length})`)}</span>
                     </h4>
-                    {activityData.logs.length === 0 ? (
+                    {activityLogs.length === 0 ? (
                       <p className="text-xs text-slate-400">{t("មិនទាន់មានកំណត់ត្រាសកម្មភាពថ្មីទេ", "No activity logs recorded yet")}</p>
                     ) : (
                       <div className="rounded-xl border border-slate-200 divide-y divide-slate-100 text-xs max-h-56 overflow-y-auto">
-                        {activityData.logs.map((lg) => (
+                        {activityLogs.map((lg) => (
                           <div key={lg.id} className="p-3 flex items-start justify-between gap-3">
                             <div>
                               <span className="font-mono font-bold text-slate-800">{lg.action}</span>
@@ -605,7 +701,8 @@ export const AdminCustomerMonitor: React.FC<AdminCustomerMonitorProps> = ({
                     )}
                   </div>
                 </>
-              )}
+                );
+              })()}
             </div>
           </div>
         </div>
