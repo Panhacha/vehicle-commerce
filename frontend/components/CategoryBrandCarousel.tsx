@@ -223,7 +223,7 @@ const getRealBrandLogoUrl = (brand: string): string | null => {
 /**
  * Real official car brand logos with graceful SVG fallback.
  */
-const CarBrandLogo: React.FC<{ brand: string; className?: string }> = ({
+export const CarBrandLogo: React.FC<{ brand: string; className?: string }> = ({
   brand,
   className = "w-5 h-5",
 }) => {

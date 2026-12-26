@@ -324,12 +324,12 @@ export const AdminContactManager: React.FC<AdminContactManagerProps> = ({
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-3 shrink-0">
                   {msg.status !== "RESOLVED" && (
                     <button
                       type="button"
                       onClick={() => handleUpdateStatus(msg.id, "RESOLVED")}
-                      className="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold flex items-center gap-1 cursor-pointer hover:opacity-90"
+                      className="text-emerald-700 hover:text-emerald-900 text-xs font-bold flex items-center gap-1 cursor-pointer"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>{t("បានដោះស្រាយ", "Resolve")}</span>
@@ -338,10 +338,10 @@ export const AdminContactManager: React.FC<AdminContactManagerProps> = ({
                   <button
                     type="button"
                     onClick={() => handleDeleteMessage(msg.id)}
-                    className="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 cursor-pointer hover:opacity-90"
+                    className="text-rose-500 hover:text-rose-700 cursor-pointer"
                     title={t("លុប", "Delete")}
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
               </div>

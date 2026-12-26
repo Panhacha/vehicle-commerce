@@ -12,6 +12,8 @@ import { ColorStudioModal } from "@/components/ColorStudioModal";
 import { readStorage, writeStorage, usePersistedState } from "@/components/persistedState";
 import { useLanguage } from "@/components/LanguageContext";
 import { CoverflowGallery } from "@/components/CoverflowGallery";
+import { BrandMarquee } from "@/components/BrandMarquee";
+import { AnimatedFooterSearch } from "@/components/AnimatedFooterSearch";
 import { API_BASE } from "@/lib/api";
 import { useRealtimeEvents } from "@/lib/realtime";
 import { DEFAULT_TESTIMONIALS, TestimonialItem } from "@/components/AdminTestimonialsManager";
@@ -585,42 +587,38 @@ export default function Home() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 max-w-6xl mx-auto">
               {[
                 {
-                  num: "01",
                   icon: Car,
                   title: t("កក់អនឡាញងាយស្រួល", "Easy Online Booking"),
                   desc: t(
                     "កក់រថយន្តដែលអ្នកពេញចិត្តត្រឹមតែប៉ុន្មាននាទី ជាមួយការតាមដានផ្ទាល់។",
-                    "Reserve your vehicle in minutes with real-time order tracking."
+                    "Reserve your vehicle in minutes with real-time tracking."
                   ),
                 },
                 {
-                  num: "02",
                   icon: CreditCard,
                   title: t("ទូទាត់ Bakong KHQR ផ្លូវការ", "Official Bakong KHQR"),
                   desc: t(
-                    "គ្មានថ្លៃលាក់កំបាំង — ស្កេនបង់ផ្ទាល់តាមប្រព័ន្ធធនាគារជាតិកម្ពុជា។",
-                    "No hidden fees with instant official NBC Bakong KHQR verification."
+                    "គ្មានថ្លៃលាក់កំបាំង — ស្កេនបង់ផ្ទាល់តាមប្រព័ន្ធធនាគារជាតិ។",
+                    "No hidden fees with instant NBC Bakong KHQR verification."
                   ),
                 },
                 {
-                  num: "03",
                   icon: Building2,
                   title: t("សាខាផ្លូវការ ៣ ខេត្ត-ក្រុង", "3 Official Showrooms"),
                   desc: t(
-                    "មានវត្តមាននៅភ្នំពេញ សៀមរាប និងបាត់ដំបង រួមទាំងសេវាដឹកជញ្ជូន។",
-                    "Visit our branches in Phnom Penh, Siem Reap, and Battambang."
+                    "មានវត្តមាននៅភ្នំពេញ សៀមរាប និងបាត់ដំបង រួមទាំងដឹកជញ្ជូន។",
+                    "Phnom Penh, Siem Reap, and Battambang branches."
                   ),
                 },
                 {
-                  num: "04",
                   icon: ShieldCheck,
                   title: t("ធានាតម្លៃ និងគុណភាព", "Best Price Guarantee"),
                   desc: t(
-                    "រថយន្តនីមួយៗឆ្លងកាត់ការត្រួតពិនិត្យបច្ចេកទេស និងធានា ៣ ឆ្នាំពេញ។",
-                    "Every vehicle passes certified inspection with a full 3-year warranty."
+                    "ឆ្លងកាត់ការត្រួតពិនិត្យបច្ចេកទេស និងធានា ៣ ឆ្នាំពេញ។",
+                    "Certified inspection with a full 3-year warranty."
                   ),
                 },
               ].map((item) => {
@@ -628,20 +626,19 @@ export default function Home() {
                 return (
                   <div
                     key={item.title}
-                    className="relative bg-slate-50/70 hover:bg-white border border-slate-200 hover:border-orange-200 rounded-2xl p-6 text-center flex flex-col items-center space-y-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+                    className="bg-[#F5F5F7]/75 hover:bg-white border border-slate-200/70 hover:border-[#0071E3]/30 rounded-2xl p-4 sm:p-5 text-left flex items-start gap-3.5 transition-all duration-200 hover:shadow-sm"
                   >
-                    <span className="absolute top-3.5 right-4 text-[11px] font-black text-slate-300 font-mono">
-                      {item.num}
-                    </span>
-                    <div className="w-14 h-14 rounded-2xl bg-slate-100 border border-slate-200 text-slate-900 flex items-center justify-center shadow-2xs">
-                      <IconComp className="w-6 h-6 stroke-[1.9]" />
+                    <div className="w-10 h-10 rounded-none bg-white border border-slate-200/80 text-[#1D1D1F] flex items-center justify-center shrink-0">
+                      <IconComp className="w-5 h-5 stroke-[1.8]" />
                     </div>
-                    <h3 className="text-sm sm:text-base font-black text-slate-900">
-                      {item.title}
-                    </h3>
-                    <p className="text-xs text-slate-600 leading-relaxed max-w-[240px]">
-                      {item.desc}
-                    </p>
+                    <div className="min-w-0">
+                      <h3 className="text-[13px] sm:text-sm font-bold text-[#1D1D1F] leading-snug">
+                        {item.title}
+                      </h3>
+                      <p className="mt-1 text-[11.5px] text-slate-500 leading-relaxed line-clamp-2">
+                        {item.desc}
+                      </p>
+                    </div>
                   </div>
                 );
               })}
@@ -722,6 +719,11 @@ export default function Home() {
           </div>
         </section>
 
+        {/* ══════════════════════════════════════════════════
+            4.5 CAR BRANDS INFINITE MARQUEE (ABOVE FOOTER)
+        ══════════════════════════════════════════════════ */}
+        <BrandMarquee />
+
       </main>
 
       {/* ══════════════════════════════════════════════════
@@ -766,25 +768,11 @@ export default function Home() {
                   "Cambodia’s modern multi-branch vehicle showroom — transparent pricing, easy financing, and verified Bakong KHQR checkout."
                 )}
               </p>
-              <form
+              <AnimatedFooterSearch
+                value={footerQuery}
+                onChange={setFooterQuery}
                 onSubmit={handleFooterSearch}
-                className="w-full max-w-xs relative pt-1"
-              >
-                <input
-                  type="text"
-                  value={footerQuery}
-                  onChange={(e) => setFooterQuery(e.target.value)}
-                  placeholder={t("ស្វែងរកតាមម៉ាក ឬម៉ូដែល...", "Search make or model...")}
-                  className="w-full h-10 pl-4 pr-10 rounded-full bg-white text-[#1D1D1F] placeholder:text-[#86868B] text-[13px] border border-[#E5E5EA] focus:outline-none focus:border-[#0071E3] transition-colors"
-                />
-                <button
-                  type="submit"
-                  aria-label="Search cars"
-                  className="absolute right-3 top-[calc(50%+2px)] -translate-y-1/2 text-[#6E6E73] hover:text-[#0071E3] cursor-pointer transition-colors"
-                >
-                  <Search className="w-4 h-4" />
-                </button>
-              </form>
+              />
             </div>
 
             {/* Col 2: Vehicles & Navigation */}

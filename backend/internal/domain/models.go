@@ -131,17 +131,21 @@ type StockMovement struct {
 }
 
 type InstallmentPaymentSchedule struct {
-	ID           string     `json:"id"`
-	CustomerID   string     `json:"customer_id"`
-	CustomerName string     `json:"customer_name"`
-	OrderNo      string     `json:"order_no"`
-	BranchID     string     `json:"branch_id"`
-	BranchName   string     `json:"branch_name"`
-	DueDate      time.Time  `json:"due_date"`
-	Amount       float64    `json:"monthly_amount"`
-	Status       string     `json:"payment_status"`
-	OverdueDays  int        `json:"overdue_days"`
-	PaidAt       *time.Time `json:"paid_at,omitempty"`
+	ID            string     `json:"id"`
+	CustomerID    string     `json:"customer_id"`
+	CustomerName  string     `json:"customer_name"`
+	CustomerPhone string     `json:"customer_phone,omitempty"`
+	OrderNo       string     `json:"order_no"`
+	BranchID      string     `json:"branch_id"`
+	BranchName    string     `json:"branch_name"`
+	TermMonths    int        `json:"term_months"`
+	LoanAmount    float64    `json:"loan_amount"`
+	DueDate       time.Time  `json:"due_date"`
+	Amount        float64    `json:"monthly_amount"`
+	Status        string     `json:"payment_status"`
+	PaymentMethod string     `json:"payment_method,omitempty"`
+	OverdueDays   int        `json:"overdue_days"`
+	PaidAt        *time.Time `json:"paid_at,omitempty"`
 }
 
 type NotificationLog struct {

@@ -14,6 +14,8 @@ import {
   LogIn,
 } from "lucide-react";
 import { OrderTrackingTimeline } from "@/components/OrderTrackingTimeline";
+import { InstallmentReceiptModal } from "@/components/InstallmentReceiptModal";
+import { InstallmentPaymentSchedule } from "@/components/types";
 import { useLanguage } from "@/components/LanguageContext";
 import { useCustomerAuth } from "@/components/CustomerAuthContext";
 import { API_BASE } from "@/lib/api";
@@ -26,6 +28,8 @@ function TrackingContent() {
 
   const [orders, setOrders] = useState<any[]>([]);
   const [loans, setLoans] = useState<any[]>([]);
+  const [loanSchedules, setLoanSchedules] = useState<InstallmentPaymentSchedule[]>([]);
+  const [receiptLoanOrderNo, setReceiptLoanOrderNo] = useState<string | null>(null);
   const [sidebarTab, setSidebarTab] = useState<"orders" | "loans">("orders");
   const [loadingOrders, setLoadingOrders] = useState<boolean>(false);
   const [selectedOrderNo, setSelectedOrderNo] = useState<string>("");
@@ -43,7 +47,7 @@ function TrackingContent() {
     }
     setLoadingOrders(true);
     try {
-      const [ordersRes, loansRes] = await Promise.all([
+      const [ordersRes, loansRes, schedRes] = await Promise.all([
         fetch(`${API_BASE}/customer/orders`, {
           headers: { Authorization: `Bearer ${token}` },
           cache: "no-store",
@@ -52,13 +56,20 @@ function TrackingContent() {
           headers: { Authorization: `Bearer ${token}` },
           cache: "no-store",
         }),
+        fetch(`${API_BASE}/customer/installment-schedules`, {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store",
+        }),
       ]);
       const ordersJson = ordersRes.ok ? await ordersRes.json().catch(() => ({})) : {};
       const loansJson = loansRes.ok ? await loansRes.json().catch(() => ({})) : {};
+      const schedJson = schedRes.ok ? await schedRes.json().catch(() => ({})) : {};
       const list = Array.isArray(ordersJson?.data) ? ordersJson.data : [];
       const loanList = Array.isArray(loansJson?.data) ? loansJson.data : [];
+      const schedList = Array.isArray(schedJson?.data) ? schedJson.data : [];
       setOrders(list);
       setLoans(loanList);
+      setLoanSchedules(schedList);
       if (urlOrderNo && list.some((o: any) => o.order_no === urlOrderNo)) {
         setSelectedOrderNo(urlOrderNo);
       } else if (list.length > 0) {
@@ -416,38 +427,77 @@ function TrackingContent() {
                           ? t("បានបដិសេធ (Rejected)", "Rejected")
                           : t("កំពុងពិនិត្យ (Under Review)", "Under Review");
                     return (
-                      <div className="rounded-3xl bg-[#F0F7FF] border border-[#BFDBFE] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E5E5EA]">
                         <div className="space-y-1">
-                          <div className="flex items-center gap-2 flex-wrap">
+                          <div className="flex items-center gap-2.5 flex-wrap">
                             <span className="text-xs font-bold text-[#0071E3] uppercase tracking-wider">
                               {t("ស្ថានភាពប្រាក់កម្ចីបង់រំលស់", "Financing Application Status")}
                             </span>
-                            <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${lBadge}`}>
+                            <span
+                              className={`text-xs font-bold ${
+                                lst === "APPROVED"
+                                  ? "text-emerald-700"
+                                  : lst === "REJECTED"
+                                    ? "text-rose-600"
+                                    : "text-[#0071E3]"
+                              }`}
+                            >
                               {lLabel}
                             </span>
                           </div>
                         </div>
-                        <div className="grid grid-cols-3 gap-4 text-right shrink-0">
-                          <div>
-                            <div className="text-[10px] font-semibold text-[#6E6E73] uppercase">{t("ប្រាក់កម្ចី", "Loan")}</div>
-                            <div className="text-sm font-mono font-bold text-[#1D1D1F]">
-                              ${Number(matchedLoan.loan_amount || 0).toLocaleString()}
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-4 shrink-0">
+                          <div className="grid grid-cols-3 gap-4 text-right">
+                            <div>
+                              <div className="text-[10px] font-semibold text-[#6E6E73] uppercase">{t("ប្រាក់កម្ចី", "Loan")}</div>
+                              <div className="text-sm font-mono font-bold text-[#1D1D1F]">
+                                ${Number(matchedLoan.loan_amount || 0).toLocaleString()}
+                              </div>
+                            </div>
+                            <div>
+                              <div className="text-[10px] font-semibold text-[#6E6E73] uppercase">{t("រយៈពេល", "Term")}</div>
+                              <div className="text-sm font-mono font-bold text-[#1D1D1F]">
+                                {matchedLoan.term_months} {t("ខែ", "mo")}
+                              </div>
+                            </div>
+                            <div>
+                              <div className="text-[10px] font-semibold text-[#6E6E73] uppercase">{t("ប្រចាំខែ", "Monthly")}</div>
+                              <div className="text-sm font-mono font-black text-blue-gradient">
+                                ${Number(matchedLoan.monthly_installment || 0).toLocaleString()}
+                              </div>
                             </div>
                           </div>
-                          <div>
-                            <div className="text-[10px] font-semibold text-[#6E6E73] uppercase">{t("រយៈពេល", "Term")}</div>
-                            <div className="text-sm font-mono font-bold text-[#1D1D1F]">
-                              {matchedLoan.term_months} {t("ខែ", "mo")}
-                            </div>
-                          </div>
-                          <div>
-                            <div className="text-[10px] font-semibold text-[#6E6E73] uppercase">{t("ប្រចាំខែ", "Monthly")}</div>
-                            <div className="text-sm font-mono font-black text-blue-gradient">
-                              ${Number(matchedLoan.monthly_installment || 0).toLocaleString()}
-                            </div>
-                          </div>
+                          {loanSchedules.some((s) => s.order_no === activeOrder.order_no) && (
+                            <button
+                              type="button"
+                              onClick={() => setReceiptLoanOrderNo(activeOrder.order_no)}
+                              className="px-4 py-2.5 rounded-full bg-[#0071E3] hover:bg-[#0058B0] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-sm cursor-pointer shrink-0"
+                            >
+                              <Printer className="w-3.5 h-3.5" />
+                              <span>{t("មើល & ព្រីនបង្កាន់ដៃបង់រំលស់", "View & Print Payment Card")}</span>
+                            </button>
+                          )}
                         </div>
                       </div>
+                    );
+                  })()}
+
+                  {receiptLoanOrderNo && (() => {
+                    const matchedSchedules = loanSchedules.filter((s) => s.order_no === receiptLoanOrderNo);
+                    const matchedLoan = loans.find((ln) => ln.order_no === receiptLoanOrderNo);
+                    if (matchedSchedules.length === 0) return null;
+                    return (
+                      <InstallmentReceiptModal
+                        open={true}
+                        onClose={() => setReceiptLoanOrderNo(null)}
+                        customerName={matchedSchedules[0].customer_name || matchedLoan?.customer_name || ""}
+                        customerPhone={matchedSchedules[0].customer_phone}
+                        orderNo={receiptLoanOrderNo}
+                        branchName={matchedSchedules[0].branch_name || matchedLoan?.branch_name || ""}
+                        termMonths={matchedSchedules[0].term_months || matchedLoan?.term_months || matchedSchedules.length}
+                        loanAmount={matchedSchedules[0].loan_amount || matchedLoan?.loan_amount}
+                        schedules={matchedSchedules}
+                      />
                     );
                   })()}
 
@@ -464,7 +514,7 @@ function TrackingContent() {
                     deliveryAddress={activeOrder.delivery_address}
                   />
 
-                  <div className="bg-[#F5F5F7] rounded-3xl p-5 sm:p-6 border border-[#E5E5EA] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="space-y-1.5 text-xs">
                       <div className="flex items-center gap-2 text-[#6E6E73]">
                         <Calendar className="w-4 h-4 text-[#0071E3]" />

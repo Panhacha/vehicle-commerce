@@ -48,7 +48,12 @@ import {
   Palette,
   Image as ImageIcon,
   Upload,
+  QrCode,
+  Banknote,
+  Printer,
 } from "lucide-react";
+import { InstallmentReceiptModal } from "./InstallmentReceiptModal";
+import { PaymentReceiptModal, PaymentReceiptData } from "./PaymentReceiptModal";
 import {
   AdminUser,
   AdminCustomerSummary,
@@ -145,6 +150,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const { t } = useLanguage();
   // Navigation & Filtering State (persisted across reloads/navigation)
   const [activeTab, setActiveTab] = useState<TabType>("overview");
+  const [lastTabBySection, setLastTabBySection] = useState<Record<string, TabType>>({});
+  const [quickNavOpen, setQuickNavOpen] = useState(false);
+  const [quickNavQuery, setQuickNavQuery] = useState("");
+  const [headerSearchHintIdx, setHeaderSearchHintIdx] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setHeaderSearchHintIdx((prev) => (prev + 1) % 5);
+    }, 2800);
+    return () => clearInterval(timer);
+  }, []);
   const [selectedBranchId, setSelectedBranchId] = useState<string>(assignedBranchID || "ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [sidebarSearch, setSidebarSearch] = useState("");
@@ -318,6 +334,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [transfersList, setTransfersList] = useState(initialTransfers ?? []);
   const [movementsList] = useState(initialMovements ?? []);
   const [schedulesList, setSchedulesList] = useState(initialSchedules ?? []);
+  const [selectedScheduleOrder, setSelectedScheduleOrder] = useState<string | null>(null);
+  const [scheduleSearchQuery, setScheduleSearchQuery] = useState("");
+  const [payModalSchedule, setPayModalSchedule] = useState<InstallmentPaymentSchedule | null>(null);
+  const [payMethodChoice, setPayMethodChoice] = useState<"QR_CODE" | "IN_PERSON">("QR_CODE");
+  const [payDateChoice, setPayDateChoice] = useState<string>(() => new Date().toISOString().slice(0, 10));
+  const [isRecordingPay, setIsRecordingPay] = useState(false);
+  const [receiptModalOpen, setReceiptModalOpen] = useState(false);
+  const [activePaymentReceipt, setActivePaymentReceipt] = useState<PaymentReceiptData | null>(null);
   const [usersList, setUsersList] = useState(initialUsers ?? []);
   const [customersList, setCustomersList] = useState<AdminCustomerSummary[]>(initialCustomers ?? []);
   const [adminProductsList, setAdminProductsList] = useState<AdminProductMetric[]>(initialAdminProducts ?? []);
@@ -703,16 +727,42 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
   };
 
-  const handleRecordSchedulePayment = async (scheduleID: string) => {
+  const handleRecordSchedulePayment = async (
+    scheduleID: string,
+    paymentMethod: "QR_CODE" | "IN_PERSON" = "IN_PERSON",
+    paidAt?: string
+  ) => {
     setApiError("");
+    setIsRecordingPay(true);
     try {
-      await adminApi(`/admin/installment-schedules/${scheduleID}/payment`, token, { method: "PATCH" });
+      const chosenDate = (paidAt || new Date().toISOString().slice(0, 10)).trim();
+      await adminApi(`/admin/installment-schedules/${scheduleID}/payment`, token, {
+        method: "PATCH",
+        body: JSON.stringify({ payment_method: paymentMethod, paid_at: chosenDate }),
+      });
       setSchedulesList((prev) =>
-        prev.map((s) => (s.id === scheduleID ? { ...s, payment_status: "PAID", overdue_days: 0 } : s))
+        prev.map((s) =>
+          s.id === scheduleID
+            ? {
+                ...s,
+                payment_status: "PAID",
+                payment_method: paymentMethod,
+                paid_at: chosenDate,
+                overdue_days: 0,
+              }
+            : s
+        )
       );
-      notifySuccess("Installment payment recorded as PAID.");
+      setPayModalSchedule(null);
+      notifySuccess(
+        paymentMethod === "QR_CODE"
+          ? "Installment payment confirmed via QR Code."
+          : "Installment payment confirmed In-Person."
+      );
     } catch (err) {
       setApiError(err instanceof Error ? err.message : "Schedule payment failed.");
+    } finally {
+      setIsRecordingPay(false);
     }
   };
 
@@ -1078,17 +1128,245 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     } as React.CSSProperties;
   }, [adminBg]);
 
+  type AdminNavItem = {
+    id: TabType;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge?: string | number;
+    badgeTone?: "blue" | "amber" | "rose" | "neutral";
+    keywords: string;
+  };
+  type AdminNavSection = {
+    key: string;
+    title: string;
+    shortTitle: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge?: string | number;
+    badgeTone?: "blue" | "amber" | "rose" | "neutral";
+    items: AdminNavItem[];
+  };
+
+  const isSuperAdmin = currentRole === "SUPER_ADMIN";
+  const isManagerRole = isSuperAdmin || currentRole === "BRANCH_ADMIN";
+
+  const rawSections: AdminNavSection[] = [
+    {
+      key: "main",
+      title: t("ទិដ្ឋភាពទូទៅ", "Overview"),
+      shortTitle: "HOME",
+      icon: LayoutDashboard,
+      items: [
+        {
+          id: "overview",
+          label: t("ទិដ្ឋភាពទូទៅ", "Dashboard Overview"),
+          icon: LayoutDashboard,
+          keywords: "dashboard overview home ទិដ្ឋភាពទូទៅ",
+        },
+      ],
+    },
+    {
+      key: "inventory",
+      title: t("ឃ្លាំង និងស្តុកយានយន្ត", "Inventory & Stock"),
+      shortTitle: "STOCK",
+      icon: Car,
+      badge: inventoryList.length,
+      badgeTone: "blue",
+      items: [
+        {
+          id: "inventory",
+          label: t("យានយន្ត និងឃ្លាំងស្តុក", "Vehicles & Warehouse"),
+          icon: Car,
+          badge: inventoryList.length,
+          badgeTone: "blue",
+          keywords: "inventory vehicles warehouse stock car ឃ្លាំង ឡាន",
+        },
+        {
+          id: "history",
+          label: t("ប្រវត្តិចលនាស្តុក", "Stock Audit Movements"),
+          icon: History,
+          keywords: "history movements audit log ប្រវត្តិ",
+        },
+      ],
+    },
+    {
+      key: "sales",
+      title: t("ការលក់ និងការកុម្ម៉ង់", "Sales & Orders"),
+      shortTitle: "SALES",
+      icon: ShoppingCart,
+      badge: pendingOrdersCount > 0 ? pendingOrdersCount : undefined,
+      badgeTone: "blue",
+      items: [
+        {
+          id: "orders",
+          label: t("ការកុម្ម៉ង់អតិថិជន", "Customer Orders"),
+          icon: ShoppingCart,
+          badge: pendingOrdersCount > 0 ? pendingOrdersCount : undefined,
+          badgeTone: "blue",
+          keywords: "orders sales booking ការកុម្ម៉ង់",
+        },
+        {
+          id: "payment_tracking",
+          label: t("តាមដានការទូទាត់", "Payment Tracking"),
+          icon: CheckCircle,
+          badge: ordersList.filter((o) => o.payment_status === "PAID").length || undefined,
+          badgeTone: "neutral",
+          keywords: "payment tracking paid unpaid bakong khqr ទូទាត់ ប្រាក់",
+        },
+        {
+          id: "payments",
+          label: t("បញ្ជរទូទាត់ POS", "POS Payment Desk"),
+          icon: CreditCard,
+          keywords: "pos payments cash desk ទូទាត់",
+        },
+        ...(isManagerRole
+          ? [
+              {
+                id: "customers" as TabType,
+                label: t("តាមដានអតិថិជន", "Customer Tracking"),
+                icon: Users,
+                badge: customersList.length,
+                badgeTone: "neutral" as const,
+                keywords: "customers tracking crm អតិថិជន",
+              },
+            ]
+          : []),
+      ],
+    },
+    {
+      key: "finance",
+      title: t("ហិរញ្ញវត្ថុ និងប្រាក់កម្ចី", "Finance & Loans"),
+      shortTitle: "LOANS",
+      icon: DollarSign,
+      badge: pendingLoansCount + overdueSchedulesCount > 0 ? pendingLoansCount + overdueSchedulesCount : undefined,
+      badgeTone: overdueSchedulesCount > 0 ? "rose" : "amber",
+      items: [
+        {
+          id: "loans",
+          label: t("សំណើបង់រំលស់", "Financing & Loans"),
+          icon: DollarSign,
+          badge: pendingLoansCount > 0 ? pendingLoansCount : undefined,
+          badgeTone: "amber",
+          keywords: "finance loans installment credit បង់រំលស់",
+        },
+        {
+          id: "schedules",
+          label: t("តារាងបង់ប្រាក់ប្រចាំខែ", "Payment Schedules"),
+          icon: Calendar,
+          badge: overdueSchedulesCount > 0 ? overdueSchedulesCount : undefined,
+          badgeTone: "rose",
+          keywords: "schedules overdue payment monthly តារាងបង់ប្រាក់",
+        },
+      ],
+    },
+    {
+      key: "system",
+      title: t("ប្រព័ន្ធ និងការកំណត់", "System & Settings"),
+      shortTitle: "SYS",
+      icon: SlidersHorizontal,
+      items: [
+        {
+          id: "telegram",
+          label: t("ការជូនដំណឹង Telegram", "Telegram Bot Alerts"),
+          icon: Bot,
+          keywords: "telegram bot alerts notification",
+        },
+        ...(isManagerRole
+          ? [
+              {
+                id: "banners" as TabType,
+                label: t("Banner & ទំព័រដើម", "Banners & Home"),
+                icon: ImageIcon,
+                badge: "All",
+                badgeTone: "blue" as const,
+                keywords: "banner hero slide home cards popular vehicles testimonials reviews កាត រូបភាព មតិយោបល់",
+              },
+              {
+                id: "contact" as TabType,
+                label: t("ទំនាក់ទំនង & សារ", "Contact & Inbox"),
+                icon: Phone,
+                keywords: "contact inbox message support hotline ទំនាក់ទំនង សារ",
+              },
+            ]
+          : []),
+        ...(isSuperAdmin
+          ? [
+              {
+                id: "bakong" as TabType,
+                label: t("តភ្ជាប់ Bakong KHQR", "Bakong KHQR API"),
+                icon: Shield,
+                badge: "NBC",
+                badgeTone: "rose" as const,
+                keywords: "bakong khqr qr nbc bank payment",
+              },
+              {
+                id: "users" as TabType,
+                label: t("បុគ្គលិក និងសិទ្ធិ", "Staff & Roles"),
+                icon: UserCheck,
+                badge: usersList.length,
+                badgeTone: "neutral" as const,
+                keywords: "staff users roles permissions បុគ្គលិក",
+              },
+            ]
+          : []),
+      ],
+    },
+  ];
+
+  const visibleSections = rawSections.filter((section) => section.items.length > 0);
+  const activeSection =
+    visibleSections.find((section) => section.items.some((item) => item.id === activeTab)) ||
+    visibleSections[0];
+  const activeNavItem = activeSection?.items.find((item) => item.id === activeTab);
+
+  // Remember last visited sub-tab per main category & support Ctrl+K Quick Jump
+  useEffect(() => {
+    if (activeSection) {
+      setLastTabBySection((prev) =>
+        prev[activeSection.key] === activeTab ? prev : { ...prev, [activeSection.key]: activeTab }
+      );
+    }
+  }, [activeTab, activeSection?.key]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setQuickNavQuery("");
+        setQuickNavOpen((prev) => !prev);
+      } else if (e.key === "Escape" && quickNavOpen) {
+        setQuickNavOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [quickNavOpen]);
+
+  const handleSelectSection = (section: AdminNavSection) => {
+    if (activeSection?.key === section.key) return;
+    const remembered = lastTabBySection[section.key];
+    const target =
+      remembered && section.items.some((item) => item.id === remembered)
+        ? remembered
+        : section.items[0]?.id;
+    if (target) setActiveTab(target);
+  };
+
+  const navBadgeClass = (tone?: AdminNavItem["badgeTone"], active?: boolean) => {
+    if (active) return "bg-white/20 text-white";
+    if (tone === "blue") return "bg-[#2563EB] text-white";
+    if (tone === "amber") return "bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]";
+    if (tone === "rose") return "bg-rose-100 text-rose-700 border border-rose-200";
+    return "bg-[#E4E4E7] text-[#18181B]";
+  };
+
   return (
-    <div
-      style={adminBgStyle}
-      className="admin-obsidian h-screen w-full bg-[#09090B] text-[#FAFAFA] flex font-sans antialiased overflow-hidden selection:bg-[#0071E3] selection:text-white relative"
-    >
+    <div className="admin-obsidian h-screen w-full bg-[#EFF4FA] text-[#111113] flex font-sans antialiased overflow-hidden selection:bg-[#2563EB] selection:text-white relative">
       {/* ======================================================== */}
-      {/* 1. macOS COLLAPSIBLE SIDEBAR (Aceagency-inspired)        */}
+      {/* 1. LUNERA-STYLE CLEAN LIGHT SIDEBAR                      */}
       {/* ======================================================== */}
       <aside
         className={`${sidebarCollapsed ? "w-[76px]" : "w-[264px]"
-          } h-screen bg-[#1E1E20] border-r border-[#2F2F33] flex flex-col justify-between shrink-0 select-none sticky top-0 z-30 transition-all duration-200 ${sidebarCollapsed ? "overflow-visible" : "overflow-y-auto sidebar-scroll"
+          } h-screen bg-white border-r border-[#E4E4E7] flex flex-col justify-between shrink-0 select-none sticky top-0 z-30 transition-all duration-200 ${sidebarCollapsed ? "overflow-visible" : "overflow-y-auto sidebar-scroll"
           }`}
       >
         <div className="flex flex-col">
@@ -1106,7 +1384,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               type="button"
               onClick={toggleSidebarCollapsed}
               title={sidebarCollapsed ? t("ពង្រីកម៉ឺនុយ", "Expand sidebar") : t("បង្រួមម៉ឺនុយ", "Collapse sidebar")}
-              className="w-7 h-7 rounded-full bg-[#2D2D32] hover:bg-[#3A3A40] text-[#E4E4E7] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              className="w-7 h-7 rounded-full bg-[#F4F4F5] hover:bg-[#E4E4E7] text-[#18181B] flex items-center justify-center transition-colors cursor-pointer shrink-0"
               aria-label="Toggle sidebar"
             >
               <ChevronRight
@@ -1116,354 +1394,153 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </button>
           </div>
 
-          {/* White Circular Brand Emblem */}
+          {/* Blue Circular Brand Emblem + AUTOCAR Wordmark */}
           <div
-            className={`px-4 py-3 border-b border-[#2F2F33] flex items-center ${sidebarCollapsed ? "justify-center" : "gap-3"
+            className={`px-4 py-3 border-b border-[#E4E4E7] flex items-center ${sidebarCollapsed ? "justify-center" : "gap-3"
               }`}
           >
             <div
               onClick={toggleSidebarCollapsed}
-              className="w-9 h-9 rounded-full bg-white text-[#171719] flex items-center justify-center shrink-0 cursor-pointer shadow-sm"
+              className="w-9 h-9 rounded-full bg-[#2563EB] text-white flex items-center justify-center shrink-0 cursor-pointer shadow-sm"
               title="AutoCar Admin"
             >
               <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 4 L19 19 H14.8 L12 13 L9.2 19 H5 Z" fill="#171719" stroke="none" />
+                <path d="M12 4 L19 19 H14.8 L12 13 L9.2 19 H5 Z" fill="#FFFFFF" stroke="none" />
               </svg>
             </div>
             {!sidebarCollapsed && (
               <div className="min-w-0">
-                <span className="font-bold text-[15px] tracking-[-0.02em] text-white block truncate">
-                  AutoCar.Admin
-                </span>
-                <p className="text-[11px] text-[#98989F] truncate">Showroom Control</p>
+                <svg
+                  viewBox="0 0 262 32"
+                  className="h-3.5 w-auto fill-[#111113]"
+                  role="img"
+                  aria-label="AUTOCAR"
+                >
+                  <polygon points="0,30 11,2 21,2 32,30 23,30 16,11 9,30" />
+                  <polygon points="10.5,20 21.5,20 23.5,25.5 8.5,25.5" />
+                  <polygon points="37,2 45,2 45,22 59,22 59,2 67,2 67,24 61,30 43,30 37,24" />
+                  <polygon points="72,2 104,2 99,9 72,9" />
+                  <polygon points="84,12 92,12 92,30 84,30" />
+                  <path d="M116,2 H136 L142,8 V24 L136,30 H116 L110,24 V8 Z M118,9 V23 H134 V9 Z" fillRule="evenodd" />
+                  <polygon points="148,8 154,2 177,2 171,9 156,9 156,23 171,23 177,30 154,30 148,24" />
+                  <polygon points="182,30 193,2 203,2 214,30 205,30 198,11 191,30" />
+                  <polygon points="192.5,20 203.5,20 205.5,25.5 190.5,25.5" />
+                  <path d="M219,2 H247 L254,9 V15 L248,19 H227 V30 H219 Z M227,9 V13 H245 V9 Z" fillRule="evenodd" />
+                  <polygon points="237,19 246,19 258,30 247,30" />
+                </svg>
+                <p className="text-[11px] text-[#71717A] truncate mt-1">Showroom Control</p>
               </div>
             )}
           </div>
 
-          {(() => {
-            type NavItem = {
-              id: TabType;
-              label: string;
-              icon: React.ComponentType<{ className?: string }>;
-              badge?: string | number;
-              badgeTone?: "blue" | "amber" | "rose" | "neutral";
-              keywords: string;
-            };
-            type NavSection = {
-              key: string;
-              title: string;
-              shortTitle: string;
-              items: NavItem[];
-            };
-
-            const isSuper = currentRole === "SUPER_ADMIN";
-            const isManager = isSuper || currentRole === "BRANCH_ADMIN";
-
-            const rawSections: NavSection[] = [
-              {
-                key: "main",
-                title: t("ទូទៅ", "MENU"),
-                shortTitle: "MENU",
-                items: [
-                  {
-                    id: "overview",
-                    label: t("ទិដ្ឋភាពទូទៅ", "Dashboard Overview"),
-                    icon: LayoutDashboard,
-                    keywords: "dashboard overview home ទិដ្ឋភាពទូទៅ",
-                  },
-                ],
-              },
-              {
-                key: "inventory",
-                title: t("ឃ្លាំង និងស្តុកយានយន្ត", "Inventory & Logistics"),
-                shortTitle: "STOCK",
-                items: [
-                  {
-                    id: "inventory",
-                    label: t("យានយន្ត និងឃ្លាំងស្តុក", "Vehicles & Warehouse"),
-                    icon: Car,
-                    badge: inventoryList.length,
-                    badgeTone: "blue",
-                    keywords: "inventory vehicles warehouse stock car ឃ្លាំង ឡាន",
-                  },
-                  {
-                    id: "transfers",
-                    label: t("ផ្ទេរស្តុករវាងសាខា", "Inter-Branch Transfers"),
-                    icon: ArrowRightLeft,
-                    badge: pendingTransfersCount > 0 ? pendingTransfersCount : undefined,
-                    badgeTone: "amber",
-                    keywords: "transfers branch move ផ្ទេរ",
-                  },
-                  {
-                    id: "history",
-                    label: t("ប្រវត្តិចលនាស្តុក", "Stock Audit Movements"),
-                    icon: History,
-                    keywords: "history movements audit log ប្រវត្តិ",
-                  },
-                ],
-              },
-              {
-                key: "sales",
-                title: t("ការលក់ និងការកុម្ម៉ង់", "Sales & Orders"),
-                shortTitle: "SALES",
-                items: [
-                  {
-                    id: "orders",
-                    label: t("ការកុម្ម៉ង់អតិថិជន", "Customer Orders"),
-                    icon: ShoppingCart,
-                    badge: pendingOrdersCount > 0 ? pendingOrdersCount : undefined,
-                    badgeTone: "blue",
-                    keywords: "orders sales booking ការកុម្ម៉ង់",
-                  },
-                  {
-                    id: "payment_tracking",
-                    label: t("តាមដានការទូទាត់", "Payment Tracking"),
-                    icon: CheckCircle,
-                    badge: ordersList.filter((o) => o.payment_status === "PAID").length || undefined,
-                    badgeTone: "neutral",
-                    keywords: "payment tracking paid unpaid bakong khqr ទូទាត់ ប្រាក់",
-                  },
-                  {
-                    id: "payments",
-                    label: t("បញ្ជរទូទាត់ POS", "POS Payment Desk"),
-                    icon: CreditCard,
-                    keywords: "pos payments cash desk ទូទាត់",
-                  },
-                  ...(isManager
-                    ? [
-                      {
-                        id: "customers" as TabType,
-                        label: t("តាមដានអតិថិជន", "Customer Tracking"),
-                        icon: Users,
-                        badge: customersList.length,
-                        badgeTone: "neutral" as const,
-                        keywords: "customers tracking crm អតិថិជន",
-                      },
-                    ]
-                    : []),
-                ],
-              },
-              {
-                key: "finance",
-                title: t("ហិរញ្ញវត្ថុ និងប្រាក់កម្ចី", "Finance & Loans"),
-                shortTitle: "LOANS",
-                items: [
-                  {
-                    id: "loans",
-                    label: t("សំណើបង់រំលស់", "Financing & Loans"),
-                    icon: DollarSign,
-                    badge: pendingLoansCount > 0 ? pendingLoansCount : undefined,
-                    badgeTone: "amber",
-                    keywords: "finance loans installment credit បង់រំលស់",
-                  },
-                  {
-                    id: "schedules",
-                    label: t("តារាងបង់ប្រាក់ប្រចាំខែ", "Payment Schedules"),
-                    icon: Calendar,
-                    badge: overdueSchedulesCount > 0 ? overdueSchedulesCount : undefined,
-                    badgeTone: "rose",
-                    keywords: "schedules overdue payment monthly តារាងបង់ប្រាក់",
-                  },
-                ],
-              },
-              {
-                key: "system",
-                title: t("ប្រព័ន្ធ និងការកំណត់", "System & Settings"),
-                shortTitle: "SYS",
-                items: [
-                  {
-                    id: "telegram",
-                    label: t("ការជូនដំណឹង Telegram", "Telegram Bot Alerts"),
-                    icon: Bot,
-                    keywords: "telegram bot alerts notification",
-                  },
-                  ...(isManager
-                    ? [
-                      {
-                        id: "banners" as TabType,
-                        label: t("Banner & ទំព័រដើម", "Banners & Home"),
-                        icon: ImageIcon,
-                        badge: "All",
-                        badgeTone: "blue" as const,
-                        keywords: "banner hero slide home cards popular vehicles testimonials reviews កាត រូបភាព មតិយោបល់",
-                      },
-                      {
-                        id: "contact" as TabType,
-                        label: t("ទំនាក់ទំនង & សារ", "Contact & Inbox"),
-                        icon: Phone,
-                        keywords: "contact inbox message support hotline ទំនាក់ទំនង សារ",
-                      },
-                    ]
-                    : []),
-                  ...(isSuper
-                    ? [
-                      {
-                        id: "bakong" as TabType,
-                        label: t("តភ្ជាប់ Bakong KHQR", "Bakong KHQR API"),
-                        icon: Shield,
-                        badge: "NBC",
-                        badgeTone: "rose" as const,
-                        keywords: "bakong khqr qr nbc bank payment",
-                      },
-                      {
-                        id: "users" as TabType,
-                        label: t("បុគ្គលិក និងសិទ្ធិ", "Staff & Roles"),
-                        icon: UserCheck,
-                        badge: usersList.length,
-                        badgeTone: "neutral" as const,
-                        keywords: "staff users roles permissions បុគ្គលិក",
-                      },
-                    ]
-                    : []),
-                ],
-              },
-            ];
-
-            const visibleSections = rawSections.filter((section) => section.items.length > 0);
-
-            const badgeClass = (tone?: NavItem["badgeTone"], active?: boolean) => {
-              if (active) return "bg-[#0071E3] text-white";
-              if (tone === "blue") return "bg-[#0071E3] text-white";
-              if (tone === "amber") return "bg-amber-500/20 text-amber-300 border border-amber-500/30";
-              if (tone === "rose") return "bg-rose-500/20 text-rose-300 border border-rose-500/30";
-              return "bg-[#2D2D32] text-[#D4D4D8] border border-[#3A3A40]";
-            };
-
-            if (sidebarCollapsed) {
-              return (
-                <nav className="py-2 px-2 flex flex-col items-center gap-1">
-                  {visibleSections.map((section, sIdx) => (
-                    <div
-                      key={section.key}
-                      className={`flex flex-col items-center gap-1 w-full ${sIdx > 0 ? "pt-2 mt-1 border-t border-[#2F2F33]" : ""
-                        }`}
+          {sidebarCollapsed ? (
+            <nav className="py-3 px-2 flex flex-col items-center gap-2">
+              {visibleSections.map((section) => {
+                const Icon = section.icon;
+                const active = activeSection?.key === section.key;
+                const showDotCount = typeof section.badge === "number" && section.badge > 0;
+                return (
+                  <div key={section.key} className="relative group">
+                    <button
+                      type="button"
+                      onClick={() => handleSelectSection(section)}
+                      className={`relative w-10 h-10 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                        active
+                          ? "bg-[#09090B] text-white shadow-sm"
+                          : "text-[#52525B] hover:text-[#09090B] hover:bg-[#F4F4F5]"
+                      }`}
+                      aria-label={section.title}
                     >
-                      <span className="text-[8px] font-bold uppercase tracking-wider text-[#71717A] leading-none mb-0.5">
-                        {section.shortTitle}
-                      </span>
-                      {section.items.map((item) => {
-                        const Icon = item.icon;
-                        const active = activeTab === item.id;
-                        const showDotCount =
-                          typeof item.badge === "number" && item.badge > 0;
-                        return (
-                          <div key={item.id} className="relative group">
-                            <button
-                              type="button"
-                              onClick={() => setActiveTab(item.id)}
-                              className={`relative w-8.5 h-8.5 rounded-xl flex items-center justify-center transition-all cursor-pointer ${active
-                                  ? "bg-white text-[#171719] shadow-sm"
-                                  : "text-[#A1A1AA] hover:text-white hover:bg-[#2D2D32]"
-                                }`}
-                              aria-label={item.label}
-                            >
-                              <Icon className="w-4 h-4" />
-                              {showDotCount && (
-                                <span
-                                  className={`absolute -top-1 -right-1 min-w-[15px] h-[15px] px-1 rounded-full text-[9px] font-bold flex items-center justify-center ${item.badgeTone === "rose"
-                                      ? "bg-rose-500 text-white"
-                                      : item.badgeTone === "amber"
-                                        ? "bg-amber-500 text-[#171719]"
-                                        : "bg-[#0071E3] text-white"
-                                    }`}
-                                >
-                                  {item.badge}
-                                </span>
-                              )}
-                            </button>
-                            <span className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 px-3 py-1.5 rounded-full bg-[#7C3AED] text-white text-xs font-semibold whitespace-nowrap shadow-lg shadow-[#7C3AED]/35 opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all z-50">
-                              {item.label}
-                              {item.badge !== undefined ? ` (${item.badge})` : ""}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ))}
-                </nav>
-              );
-            }
-
-            return (
-              /* Always-Visible Categorized Navigation (matches Aceagency style) */
-              <nav className="px-3 py-3 space-y-4 text-xs">
-                {visibleSections.map((section) => (
-                  <div key={section.key} className="space-y-1">
-                    <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.08em] text-[#7E7E87]">
-                      {section.title}
-                    </div>
-                    {section.items.map((item) => {
-                      const Icon = item.icon;
-                      const active = activeTab === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => setActiveTab(item.id)}
-                          className={`w-full flex items-center justify-between px-3 py-2 rounded-xl transition-all cursor-pointer ${active
-                              ? "bg-[#2D2D32] text-white font-semibold"
-                              : "text-[#B4B4BC] hover:text-white hover:bg-[#27272B]"
-                            }`}
+                      <Icon className="w-4.5 h-4.5" />
+                      {showDotCount && (
+                        <span
+                          className={`absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full text-[9px] font-bold flex items-center justify-center ${
+                            section.badgeTone === "rose"
+                              ? "bg-rose-500 text-white"
+                              : section.badgeTone === "amber"
+                                ? "bg-amber-500 text-white"
+                                : "bg-[#2563EB] text-white"
+                          }`}
                         >
-                          <span className="flex items-center gap-2.5 min-w-0">
-                            <Icon
-                              className={`w-4 h-4 shrink-0 ${active ? "text-white" : "text-[#8E8E98]"
-                                }`}
-                            />
-                            <span className="truncate text-[12.5px]">{item.label}</span>
-                          </span>
-                          {item.badge !== undefined && (
-                            <span
-                              className={`shrink-0 ml-2 min-w-[20px] h-[18px] px-1.5 rounded-full text-[10px] font-bold flex items-center justify-center ${badgeClass(
-                                item.badgeTone,
-                                active
-                              )}`}
-                            >
-                              {item.badge}
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
+                          {section.badge}
+                        </span>
+                      )}
+                    </button>
+                    <span className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 px-3 py-1.5 rounded-full bg-[#09090B] text-white text-xs font-semibold whitespace-nowrap shadow-lg opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all z-50">
+                      {section.title}
+                      {section.badge !== undefined ? ` (${section.badge})` : ""}
+                    </span>
                   </div>
-                ))}
-              </nav>
-            );
-          })()}
+                );
+              })}
+            </nav>
+          ) : (
+            <nav className="px-3 py-4 space-y-1.5 text-xs">
+              <div className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[#71717A]">
+                {t("ម៉ឺនុយគោល", "MAIN NAVIGATION")}
+              </div>
+              {visibleSections.map((section) => {
+                const Icon = section.icon;
+                const active = activeSection?.key === section.key;
+                return (
+                  <button
+                    key={section.key}
+                    type="button"
+                    onClick={() => handleSelectSection(section)}
+                    className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl transition-all cursor-pointer ${
+                      active
+                        ? "bg-[#09090B] text-white font-semibold shadow-sm"
+                        : "text-[#3F3F46] hover:text-[#09090B] hover:bg-[#F4F4F5]"
+                    }`}
+                  >
+                    <span className="flex items-center gap-3 min-w-0">
+                      <Icon
+                        className={`w-4 h-4 shrink-0 ${
+                          active ? "text-white" : "text-[#71717A]"
+                        }`}
+                      />
+                      <span className="truncate text-[13px]">{section.title}</span>
+                    </span>
+                    {section.badge !== undefined && (
+                      <span
+                        className={`shrink-0 ml-2 min-w-[20px] h-[18px] px-1.5 rounded-full text-[10px] font-bold flex items-center justify-center ${navBadgeClass(
+                          section.badgeTone,
+                          active
+                        )}`}
+                      >
+                        {section.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          )}
         </div>
 
-        {/* Bottom Action Pill + User Profile */}
-        <div className="p-3 space-y-3 border-t border-[#26201B] bg-[#100E0C]">
-          <button
-            type="button"
-            onClick={() => setSelectedBranchId("ALL")}
-            title={t("មើលគ្រប់សាខា", "All Branches")}
-            className={`w-full ${sidebarCollapsed ? "w-10 h-10 mx-auto px-0 rounded-full" : "py-2.5 px-4 rounded-full"
-              } bg-[#F5F2EE] hover:bg-white text-[#120E0C] text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer`}
-          >
-            <Building2 className="w-3.5 h-3.5 shrink-0" />
-            {!sidebarCollapsed && <span>{t("មើលគ្រប់សាខាទាំងអស់", "All Branches")}</span>}
-          </button>
-
+        {/* Bottom User Profile & Exit */}
+        <div className="p-3 border-t border-[#E4E4E7] bg-[#FAFAFA]">
           {/* User profile & Exit */}
-          <div className={`flex items-center ${sidebarCollapsed ? "justify-center flex-col gap-2" : "justify-between"} pt-2 border-t border-[#26201B] text-xs`}>
+          <div className={`flex items-center ${sidebarCollapsed ? "justify-center flex-col gap-2" : "justify-between"} text-xs`}>
             <div className="flex items-center gap-2.5 overflow-hidden">
-              <div className="w-8 h-8 rounded-full bg-white text-[#171719] font-bold text-[11px] flex items-center justify-center shrink-0">
-                {currentRole === "SUPER_ADMIN" ? "SA" : "BM"}
-              </div>
+              <img
+                src="/admin-avatar.jpg"
+                alt={currentRole}
+                className="w-8 h-8 rounded-full object-cover border border-[#E4E4E7] shrink-0"
+              />
               {!sidebarCollapsed && (
                 <div className="truncate">
-                  <p className="font-semibold text-white text-[12px] truncate">
+                  <p className="font-semibold text-[#111113] text-[12px] truncate">
                     {currentRole === "SUPER_ADMIN" ? t("អ្នកគ្រប់គ្រងជាន់ខ្ពស់", "Super Admin") : t("ប្រធានសាខា", "Branch Admin")}
                   </p>
-                  <p className="text-[10px] text-[#98989F] font-medium uppercase">{currentRole}</p>
+                  <p className="text-[10px] text-[#71717A] font-medium uppercase">{currentRole}</p>
                 </div>
               )}
             </div>
             <button
               onClick={onExitAdmin}
               title="Logout / Exit"
-              className="p-1.5 rounded-lg text-[#98989F] hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg text-[#71717A] hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -1472,19 +1549,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       </aside>
 
       {/* ======================================================== */}
-      {/* 2. MAIN CONTENT AREA (Apple Soft Gray Canvas)            */}
+      {/* 2. MAIN CONTENT AREA (Lunera Light Canvas)               */}
       {/* ======================================================== */}
-      <main className="flex-1 h-screen flex flex-col min-w-0 overflow-y-auto overflow-x-hidden relative z-10 bg-[#09090B]">
-        {/* Top Header Bar */}
-        <header className="h-16 px-6 bg-[#0C0C0E]/90 backdrop-blur-xl border-b border-[#27272A] flex items-center justify-between sticky top-0 z-20">
-          <div className="flex items-center gap-3">
-            <div>
-              <div className="flex items-center gap-1.5 text-[11px] text-[#A1A1AA] font-medium mb-0.5">
-                <span>{t("ប្រតិបត្តិការ", "Operations")}</span>
-                <ChevronRight className="w-3 h-3 text-[#71717A]" />
-                <span className="text-[#FAFAFA] font-semibold capitalize">{activeTab}</span>
-              </div>
-              <h1 className="text-[17px] font-semibold text-[#FAFAFA] tracking-[-0.02em]">
+      <main className="flex-1 h-screen flex flex-col min-w-0 overflow-y-auto overflow-x-hidden relative z-10 bg-transparent">
+        {/* Top Header Bar (comfortable floating card with breathing room) */}
+        <div className="sticky top-0 z-20 px-5 pt-3 pb-1 pointer-events-none">
+          <header className="pointer-events-auto w-full min-h-[68px] px-6 py-3 rounded-2xl bg-white/95 backdrop-blur-xl border border-[#E4E4E7] shadow-sm grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-5">
+          {/* Left: Section Icon + Page Title */}
+          <div className="flex items-center gap-3 min-w-0">
+            {activeSection && (() => {
+              const HeaderIcon = activeSection.icon;
+              return (
+                <span className="w-9 h-9 rounded-full bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
+                  <HeaderIcon className="w-4 h-4" />
+                </span>
+              );
+            })()}
+            <h1 className="text-[17px] font-bold text-[#111113] tracking-[-0.02em] truncate">
                 {activeTab === "overview" && t("ប្រតិបត្តិការឃ្លាំង និងសាខាលក់រថយន្ត", "Warehouse & Showroom Operations")}
                 {activeTab === "inventory" && t("ស្តុកយានយន្ត និងផលិតផល ១០០%", "Vehicles & Warehouse Inventory")}
                 {activeTab === "transfers" && t("ការផ្ទេរស្តុករវាងសាខា", "Inter-Branch Stock Transfers")}
@@ -1503,19 +1584,52 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 {activeTab === "users" && t("គណនីបុគ្គលិក និងសិទ្ធិប្រើប្រាស់", "Staff Accounts & Role Permissions")}
                 {activeTab === "categories" && t("ប្រភេទ ម៉ាក និងល្បឿន Marquee", "Categories, Brands & Marquee Speed Controls")}
               </h1>
-            </div>
           </div>
 
-          {/* Top Controls: Background Theme, Language Switcher, Refresh, Branch Selector, Quick Action */}
-          <div className="flex items-center gap-2.5">
+          {/* Center: Quick Jump Search Pill with Animated Text */}
+          <div className="hidden md:flex justify-center">
             <button
               type="button"
-              onClick={() => setBgModalOpen(true)}
-              title={t("ផ្លាស់ប្តូរ Background", "Change Background")}
-              className="px-3 py-1.5 rounded-full border border-[#27272A] bg-[#09090B]/70 text-[#FAFAFA] hover:bg-[#7C3AED]/30 hover:border-[#A78BFA]/50 transition-all text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+              onClick={() => {
+                setQuickNavQuery("");
+                setQuickNavOpen(true);
+              }}
+              title={t("ស្វែងរកមុខងាររហ័ស (Ctrl+K)", "Quick Jump to Any Feature (Ctrl+K)")}
+              className="w-[340px] lg:w-[400px] px-4 py-2.5 rounded-full border border-[#E4E4E7] bg-[#F4F4F5] hover:bg-[#EAEAEF] text-[#111113] transition-all text-[13px] font-medium flex items-center justify-between gap-2.5 cursor-pointer"
             >
-              <Palette className="w-3.5 h-3.5 text-[#C4B5FD]" />
-              <span className="hidden xl:inline">{t("Background", "Background")}</span>
+              <span className="flex items-center gap-2.5 min-w-0 overflow-hidden">
+                <Search className="w-4 h-4 text-[#2563EB] shrink-0" />
+                <span
+                  key={headerSearchHintIdx}
+                  className="truncate text-[#52525B] animate-[fadeIn_0.35s_ease-out]"
+                >
+                  {[
+                    t("ស្វែងរកមុខងារក្នុងប្រព័ន្ធ...", "Search admin features..."),
+                    t("បើក តារាងបង់ប្រាក់ប្រចាំខែ...", "Jump to Payment Schedules..."),
+                    t("បើក ការកុម្ម៉ង់អតិថិជន...", "Jump to Customer Orders..."),
+                    t("បើក យានយន្ត និងឃ្លាំងស្តុក...", "Jump to Vehicles & Stock..."),
+                    t("បើក បញ្ជរទូទាត់ POS...", "Jump to POS Payment Desk..."),
+                  ][headerSearchHintIdx]}
+                </span>
+              </span>
+              <kbd className="shrink-0 px-2 py-0.5 text-[10.5px] rounded-full bg-white text-[#52525B] border border-[#E4E4E7] font-semibold">
+                Ctrl+K
+              </kbd>
+            </button>
+          </div>
+
+          {/* Right: Mobile Search, Language Switcher, Refresh */}
+          <div className="flex items-center justify-end gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setQuickNavQuery("");
+                setQuickNavOpen(true);
+              }}
+              title={t("ស្វែងរកមុខងាររហ័ស (Ctrl+K)", "Quick Jump (Ctrl+K)")}
+              className="md:hidden w-10 h-10 rounded-full border border-[#E4E4E7] bg-[#F4F4F5] text-[#111113] hover:bg-[#E4E4E7] transition-all flex items-center justify-center cursor-pointer"
+            >
+              <Search className="w-4 h-4 text-[#2563EB]" />
             </button>
 
             <LanguageToggle variant="light" compact />
@@ -1526,40 +1640,230 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 notifySuccess(t("បានធ្វើបច្ចុប្បន្នភាពទិន្នន័យពី Cloud រួចរាល់។", "Data refreshed from Supabase Cloud."));
               }}
               disabled={isRefreshing}
-              className="px-3.5 py-1.5 rounded-full border border-[#27272A] bg-[#09090B] text-[#FAFAFA] hover:bg-[#1F1F23] transition-all text-xs font-medium flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              title={t("ធ្វើបច្ចុប្បន្នភាពទិន្នន័យ", "Refresh data from Cloud")}
+              className="w-10 h-10 rounded-full border border-[#E4E4E7] bg-[#F4F4F5] text-[#111113] hover:bg-[#E4E4E7] transition-all flex items-center justify-center cursor-pointer disabled:opacity-50"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-[#0071E3]" : ""}`} />
-              <span>{isRefreshing ? t("កំពុងទាញ...", "Refreshing...") : t("ធ្វើបច្ចុប្បន្នភាព", "Refresh")}</span>
-            </button>
-
-            {/* Branch Selector Dropdown */}
-            <div className="relative">
-              <select
-                value={selectedBranchId}
-                onChange={(e) => setSelectedBranchId(e.target.value)}
-                disabled={currentRole !== "SUPER_ADMIN"}
-                className="appearance-none bg-[#09090B] border border-[#27272A] text-[#FAFAFA] text-xs font-medium px-3.5 py-1.5 pr-8 rounded-full outline-none cursor-pointer hover:border-[#3F3F46] transition-all"
-              >
-                {currentRole === "SUPER_ADMIN" && <option value="ALL">{t("គ្រប់សាខាទាំងអស់ (Consolidated)", "All Branches (Consolidated)")}</option>}
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-[#A1A1AA] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
-
-            {/* Primary Action Button */}
-            <button
-              onClick={() => setVehicleModalOpen(true)}
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white hover:bg-[#E4E4E7] text-[#09090B] text-xs font-semibold transition-all cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>{t("បន្ថែមរថយន្តថ្មី", "Add Vehicle Unit")}</span>
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin text-[#2563EB]" : ""}`} />
             </button>
           </div>
-        </header>
+          </header>
+        </div>
+
+        {/* Sub-Feature Floating Pill Head Navbar (Lunera-style, visible when active category has 2+ features) */}
+        {activeSection && activeSection.items.length > 1 && (() => {
+          const SectionIcon = activeSection.icon;
+          return (
+            <div
+              className="sticky top-[84px] z-10 px-6 py-2.5 flex justify-center pointer-events-none"
+              style={{
+                background:
+                  "linear-gradient(to bottom, rgba(239, 244, 250, 0.94) 0%, rgba(239, 244, 250, 0.65) 70%, rgba(239, 244, 250, 0) 100%)",
+              }}
+            >
+              <nav
+                aria-label={activeSection.title}
+                style={{
+                  backgroundColor: "#FFFFFF",
+                  color: "#111113",
+                  boxShadow: "0 12px 32px -8px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.2)",
+                }}
+                className="pointer-events-auto inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full max-w-full overflow-x-auto no-scrollbar"
+              >
+                {/* Category Label Badge (left side, like brand mark) */}
+                <div
+                  className="hidden md:flex items-center gap-2 pl-1.5 pr-3.5 py-1 mr-0.5 shrink-0"
+                  style={{ borderRight: "1px solid #E4E4E7" }}
+                >
+                  <span
+                    className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: "#2563EB", color: "#FFFFFF" }}
+                  >
+                    <SectionIcon className="w-3.5 h-3.5" />
+                  </span>
+                  <span
+                    className="text-xs font-bold tracking-tight whitespace-nowrap"
+                    style={{ color: "#111113" }}
+                  >
+                    {activeSection.title}
+                  </span>
+                </div>
+
+                {/* Feature Tabs */}
+                {activeSection.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveTab(item.id)}
+                      style={
+                        active
+                          ? { backgroundColor: "#09090B", color: "#FFFFFF" }
+                          : { backgroundColor: "transparent", color: "#3F3F46" }
+                      }
+                      className={`shrink-0 flex items-center gap-1.5 rounded-full text-xs transition-all cursor-pointer ${
+                        active
+                          ? "px-4 py-1.5 font-semibold shadow-sm"
+                          : "px-3.5 py-1.5 font-medium hover:bg-[#F4F4F5] hover:text-[#09090B]"
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5 shrink-0" />
+                      <span className="whitespace-nowrap">{item.label}</span>
+                      {item.badge !== undefined && (
+                        <span
+                          className="min-w-[18px] h-[18px] px-1.5 rounded-full text-[10px] font-bold flex items-center justify-center"
+                          style={
+                            active
+                              ? { backgroundColor: "rgba(255, 255, 255, 0.22)", color: "#FFFFFF" }
+                              : { backgroundColor: "#E4E4E7", color: "#18181B" }
+                          }
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+          );
+        })()}
+
+        {/* Quick Jump Command Modal (Ctrl+K) */}
+        {quickNavOpen && (() => {
+          const q = quickNavQuery.trim().toLowerCase();
+          const filteredSections = visibleSections
+            .map((section) => ({
+              ...section,
+              matchedItems: section.items.filter(
+                (item) =>
+                  !q ||
+                  item.label.toLowerCase().includes(q) ||
+                  item.keywords.toLowerCase().includes(q) ||
+                  section.title.toLowerCase().includes(q)
+              ),
+            }))
+            .filter((section) => section.matchedItems.length > 0);
+          const firstMatch = filteredSections[0]?.matchedItems[0];
+
+          return (
+            <div
+              className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-start justify-center pt-20 px-4"
+              onClick={() => setQuickNavOpen(false)}
+            >
+              <div
+                style={{ backgroundColor: "#FFFFFF", color: "#111113", borderColor: "#E4E4E7" }}
+                className="w-full max-w-lg rounded-3xl border shadow-2xl overflow-hidden"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div
+                  style={{ borderBottom: "1px solid #E4E4E7" }}
+                  className="flex items-center gap-2.5 px-4 py-3.5"
+                >
+                  <span
+                    className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: "#2563EB", color: "#FFFFFF" }}
+                  >
+                    <Search className="w-3.5 h-3.5" />
+                  </span>
+                  <input
+                    type="text"
+                    autoFocus
+                    value={quickNavQuery}
+                    onChange={(e) => setQuickNavQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && firstMatch) {
+                        e.preventDefault();
+                        setActiveTab(firstMatch.id);
+                        setQuickNavOpen(false);
+                      }
+                    }}
+                    placeholder={t("វាយឈ្មោះមុខងារដើម្បីបើកភ្លាមៗ...", "Search any admin feature to jump...")}
+                    style={{ backgroundColor: "transparent", color: "#111113", border: "none" }}
+                    className="flex-1 text-sm font-medium outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setQuickNavOpen(false)}
+                    style={{ backgroundColor: "#F4F4F5", color: "#3F3F46", border: "1px solid #E4E4E7" }}
+                    className="px-2.5 py-1 rounded-full text-[10px] font-bold hover:opacity-80 cursor-pointer"
+                  >
+                    ESC
+                  </button>
+                </div>
+
+                <div className="max-h-80 overflow-y-auto p-3 space-y-3">
+                  {filteredSections.length === 0 ? (
+                    <div className="py-8 text-center text-xs" style={{ color: "#71717A" }}>
+                      {t("រកមិនឃើញមុខងារដែលត្រូវនឹងការស្វែងរកទេ។", "No matching admin feature found.")}
+                    </div>
+                  ) : (
+                    filteredSections.map((section) => (
+                      <div key={section.key} className="space-y-1">
+                        <div
+                          className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider"
+                          style={{ color: "#71717A" }}
+                        >
+                          {section.title}
+                        </div>
+                        {section.matchedItems.map((item) => {
+                          const ItemIcon = item.icon;
+                          const isCurr = activeTab === item.id;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                setActiveTab(item.id);
+                                setQuickNavOpen(false);
+                              }}
+                              style={
+                                isCurr
+                                  ? { backgroundColor: "#09090B", color: "#FFFFFF" }
+                                  : { backgroundColor: "transparent", color: "#18181B" }
+                              }
+                              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs transition-all cursor-pointer ${
+                                isCurr ? "font-semibold shadow-sm" : "font-medium hover:bg-[#F4F4F5]"
+                              }`}
+                            >
+                              <span className="flex items-center gap-2.5">
+                                <ItemIcon
+                                  className={`w-4 h-4 shrink-0 ${isCurr ? "text-white" : "text-[#52525B]"}`}
+                                />
+                                <span>{item.label}</span>
+                              </span>
+                              {item.badge !== undefined && (
+                                <span
+                                  className="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                  style={
+                                    isCurr
+                                      ? { backgroundColor: "rgba(255, 255, 255, 0.2)", color: "#FFFFFF" }
+                                      : { backgroundColor: "#F4F4F5", color: "#18181B", border: "1px solid #E4E4E7" }
+                                  }
+                                >
+                                  {item.badge}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <div
+                  style={{ borderTop: "1px solid #E4E4E7", backgroundColor: "#FAFAFA", color: "#71717A" }}
+                  className="px-4 py-2 text-[10px] font-medium flex items-center justify-between"
+                >
+                  <span>{t("ចុច Enter ដើម្បីបើកមុខងារដំបូង", "Press Enter to open top match")}</span>
+                  <span>{t("Ctrl+K ដើម្បីបើក/បិទ", "Ctrl+K to toggle")}</span>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Global Feedback Alert */}
         {apiError && (
@@ -1595,12 +1899,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div className="bg-[#0c101b]/90 border border-white/[0.08] p-3.5 sm:p-4 rounded-2xl shadow-xl backdrop-blur-md">
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-7 h-7 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
-                      <Sparkles className="w-4 h-4" />
-                    </div>
                     <div>
                       <h3 className="text-sm font-bold text-white tracking-tight">{t("ទិដ្ឋភាពទូទៅនៃឃ្លាំង និងស្តុករថយន្ត", "Warehouse & Fleet Overview")}</h3>
-                      <p className="text-xs text-slate-400 mt-0.5">{t("ស្ថានភាពស្តុករួម និងចរន្តលក់ផ្ទាល់ពេលនេះ", "Real-time consolidated fleet status & sales pulse")}</p>
                     </div>
                   </div>
                   <span className="text-xs text-slate-500 font-medium font-mono">{t("ធ្វើបច្ចុប្បន្នភាពចុងក្រោយ", "Last updated")}: {t("ថ្ងៃនេះ", "Today")}</span>
@@ -1656,10 +1956,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
               </div>
 
-              {/* Two Column Grid: Recent Orders & Branch Fleet Distribution */}
-              <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-                {/* Left 2 Cols: Recent Customer Orders */}
-                <div className="xl:col-span-2 bg-[#0c101b]/90 border border-white/[0.08] rounded-2xl overflow-hidden shadow-xl backdrop-blur-md flex flex-col justify-between">
+              {/* Recent Customer Orders (Full Width) */}
+              <div className="bg-[#0c101b]/90 border border-white/[0.08] rounded-2xl overflow-hidden shadow-xl backdrop-blur-md flex flex-col justify-between">
                   <div>
                     <div className="p-3.5 border-b border-white/[0.06] flex items-center justify-between">
                       <div>
@@ -1744,54 +2042,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       {t("ទំហំលក់សរុប", "Total Sales Volume")}: <strong className="text-white font-bold font-mono">${totalOrdersAmount.toLocaleString()}</strong>
                     </span>
                   </div>
-                </div>
-
-                {/* Right 1 Col: Showroom Branches Fleet Distribution */}
-                <div className="bg-[#0c101b]/90 border border-white/[0.08] p-4 rounded-2xl shadow-xl backdrop-blur-md flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <div>
-                        <h4 className="text-sm font-bold text-white">{t("ការបែងចែកស្តុកតាមសាខា", "Showroom Fleet Allocation")}</h4>
-                        <p className="text-xs text-slate-400 mt-0.5">{t("បរិមាណស្តុកតាមសាខាលក់នីមួយៗ", "Stock capacity by showroom branch")}</p>
-                      </div>
-                      <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-white/[0.06] text-slate-300 border border-white/10">
-                        {branches.length} {t("សាខា", "Branches")}
-                      </span>
-                    </div>
-
-                    <div className="space-y-2.5 mt-2">
-                      {branchStats.map(({ branch, totalQty, reservedQty, availableQty }) => {
-                        const pct = totalVehiclesInStock > 0 ? Math.min(100, Math.round((totalQty / totalVehiclesInStock) * 100)) : 0;
-                        return (
-                          <div key={branch.id} className="p-2.5 rounded-xl bg-[#0e1322]/80 border border-white/[0.06] hover:border-blue-500/30 transition-colors">
-                            <div className="flex items-center justify-between text-xs font-bold text-white">
-                              <div className="flex items-center gap-1.5 truncate max-w-[150px]">
-                                <Building2 className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                                <span className="truncate" title={branch.name}>{branch.name}</span>
-                              </div>
-                              <span className="font-mono text-blue-400 font-black">{totalQty} {t("គ្រឿង", "units")}</span>
-                            </div>
-                            <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1">
-                              <span>{t("នៅសល់", "Avail")}: <strong className="text-slate-200 font-semibold">{availableQty}</strong> | {t("កក់", "Rsv")}: <strong className="text-amber-400 font-semibold">{reservedQty}</strong></span>
-                              <span className="font-mono font-medium text-slate-500">{pct}%</span>
-                            </div>
-                            <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1.5">
-                              <div className="h-full bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full shadow-[0_0_8px_rgba(59,130,246,0.4)]" style={{ width: `${pct}%` }}></div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={() => setActiveTab("inventory")}
-                    className="w-full mt-3 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.09] border border-white/10 text-slate-200 text-xs font-bold transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
-                  >
-                    <Car className="w-3.5 h-3.5 text-blue-400" />
-                    <span>{t("បើកមើលបញ្ជីស្តុកទាំងអស់", "Open Inventory Catalog")}</span>
-                  </button>
-                </div>
               </div>
 
               {/* Bottom 2 Smart Cards: Low Stock Warning & Recent Movements */}
@@ -1800,7 +2050,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div className="bg-[#0c101b]/90 border border-white/[0.08] p-4 rounded-2xl shadow-xl backdrop-blur-md">
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shadow-[0_0_8px_rgba(251,191,36,0.8)]"></span>
+                      <span className="w-2 h-2 rounded-full bg-[#2563EB] animate-pulse shadow-[0_0_8px_rgba(37,99,235,0.45)]"></span>
                       <h4 className="text-sm font-bold text-white">{t("ការព្រមានស្តុកជិតអស់", "Low Stock & Restock Warnings")}</h4>
                     </div>
                     <span className="text-[11px] font-bold text-amber-400 bg-amber-500/15 px-2 py-0.5 rounded-full border border-amber-500/30">
@@ -1922,7 +2172,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div className="p-6 border-b border-slate-100 flex items-center justify-between">
                 <div>
                   <h3 className="text-lg font-bold text-slate-900">Inter-Branch Stock Transfers</h3>
-                  <p className="text-sm text-slate-500 mt-0.5">Manage stock reallocation between showrooms</p>
                 </div>
                 <button
                   onClick={() => setTransferModalOpen(true)}
@@ -2017,7 +2266,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div className="p-6 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 className="text-lg font-bold text-slate-900">Stock Movements Audit Log</h3>
-                  <p className="text-sm text-slate-500 mt-0.5">Complete chronological ledger of inventory movements</p>
                 </div>
                 <div className="flex items-center gap-3">
                   <input
@@ -2091,7 +2339,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div className="p-6 border-b border-slate-100 flex items-center justify-between">
                 <div>
                   <h3 className="text-lg font-bold text-slate-900">{t("ការលក់ និងការកក់របស់អតិថិជន", "Customer Sales & Reservations")}</h3>
-                  <p className="text-sm text-slate-500 mt-0.5">{t("បញ្ជីការកុម្ម៉ង់ និងស្ថានភាពទូទាត់ប្រាក់", "Order pipeline and payment statuses")}</p>
                 </div>
               </div>
 
@@ -2152,18 +2399,45 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             </span>
                           </td>
                           <td className="py-4 px-6 text-right">
-                            <select
-                              value={o.status}
-                              onChange={(e) => handleUpdateOrderStatus(o.id, e.target.value)}
-                              className="bg-slate-50 border border-slate-200 text-slate-800 text-xs px-3 py-1.5 rounded-xl outline-none font-bold cursor-pointer shadow-2xs"
-                            >
-                              <option value="PENDING">PENDING (រង់ចាំការបញ្ជាក់)</option>
-                              <option value="CONFIRMED">CONFIRMED (បានយល់ព្រមលក់)</option>
-                              <option value="PROCESSING">PROCESSING (កំពុងដឹកជញ្ជូន / In-Transit)</option>
-                              <option value="READY_FOR_PICKUP">READY_FOR_PICKUP (មកដល់ Showroom)</option>
-                              <option value="COMPLETED">COMPLETED (បានប្រគល់ជូនជោគជ័យ)</option>
-                              <option value="CANCELLED">CANCELLED (បានបោះបង់)</option>
-                            </select>
+                            <div className="inline-flex items-center gap-2 justify-end">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setActivePaymentReceipt({
+                                    receiptNo: `REC-${o.order_no}`,
+                                    orderNo: o.order_no,
+                                    customerName: o.customer_name || "Customer",
+                                    customerPhone: o.customer_phone,
+                                    branchName: o.branch_name,
+                                    itemLabel:
+                                      (o as any).vehicle_name ||
+                                      (o as any).items?.map((i: any) => i.item_name || i.product_name).filter(Boolean).join(", ") ||
+                                      "Vehicle Order Payment",
+                                    amount: Number(o.paid_amount || o.total_amount || 0),
+                                    paymentMethod: o.payment_method,
+                                    paymentStatus: o.payment_status || o.status,
+                                    paidAt: o.created_at,
+                                  })
+                                }
+                                className="px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                                title="មើល & ព្រីនវិក្កយបត្រ"
+                              >
+                                <Printer className="w-3.5 h-3.5" />
+                                <span>វិក្កយបត្រ</span>
+                              </button>
+                              <select
+                                value={o.status}
+                                onChange={(e) => handleUpdateOrderStatus(o.id, e.target.value)}
+                                className="bg-slate-50 border border-slate-200 text-slate-800 text-xs px-3 py-1.5 rounded-xl outline-none font-bold cursor-pointer shadow-2xs"
+                              >
+                                <option value="PENDING">PENDING (រង់ចាំការបញ្ជាក់)</option>
+                                <option value="CONFIRMED">CONFIRMED (បានយល់ព្រមលក់)</option>
+                                <option value="PROCESSING">PROCESSING (កំពុងដឹកជញ្ជូន / In-Transit)</option>
+                                <option value="READY_FOR_PICKUP">READY_FOR_PICKUP (មកដល់ Showroom)</option>
+                                <option value="COMPLETED">COMPLETED (បានប្រគល់ជូនជោគជ័យ)</option>
+                                <option value="CANCELLED">CANCELLED (បានបោះបង់)</option>
+                              </select>
+                            </div>
                           </td>
                         </tr>
                       ))
@@ -2343,16 +2617,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <table className="w-full text-left text-xs">
                       <thead>
                         <tr className="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                          <th className="py-3 px-5">Order ID</th>
-                          <th className="py-3 px-3">{t("អតិថិជន", "Customer")}</th>
-                          <th className="py-3 px-3">{t("សាខា", "Branch")}</th>
-                          <th className="py-3 px-3">{t("វិធីបង់ប្រាក់", "Method")}</th>
-                          <th className="py-3 px-3 text-right">{t("តម្លៃសរុប", "Total")}</th>
-                          <th className="py-3 px-3 text-right">{t("បានបង់", "Paid")}</th>
-                          <th className="py-3 px-3 text-right">{t("នៅសល់", "Balance")}</th>
-                          <th className="py-3 px-3 text-center">{t("ស្ថានភាព", "Payment Status")}</th>
-                          <th className="py-3 px-3">{t("កាលបរិច្ឆេទ", "Date")}</th>
-                          <th className="py-3 px-5 text-right">{t("សកម្មភាព", "Action")}</th>
+                          <th className="py-3 px-4">Order ID</th>
+                          <th className="py-3 px-2.5">{t("អតិថិជន", "Customer")}</th>
+                          <th className="py-3 px-2.5">{t("សាខា", "Branch")}</th>
+                          <th className="py-3 px-2.5">{t("វិធីបង់ប្រាក់", "Method")}</th>
+                          <th className="py-3 px-2.5 text-right">{t("តម្លៃសរុប", "Total")}</th>
+                          <th className="py-3 px-2.5 text-right">{t("បានបង់", "Paid")}</th>
+                          <th className="py-3 px-2.5 text-right">{t("នៅសល់", "Balance")}</th>
+                          <th className="py-3 px-2.5 text-center">{t("ស្ថានភាព", "Status")}</th>
+                          <th className="py-3 px-2.5">{t("កាលបរិច្ឆេទ", "Date")}</th>
+                          <th className="py-3 px-4 text-right">{t("សកម្មភាព", "Action")}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -2378,31 +2652,31 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 : Math.max(0, (o.total_amount || 0) - paidAmt);
                             return (
                               <tr key={o.id} className="hover:bg-slate-50 transition-colors">
-                                <td className="py-3.5 px-5 font-mono font-bold text-blue-600 whitespace-nowrap">
+                                <td className="py-3.5 px-4 font-mono font-bold text-blue-600 whitespace-nowrap">
                                   #{o.order_no}
                                 </td>
-                                <td className="py-3.5 px-3">
+                                <td className="py-3.5 px-2.5">
                                   <div className="font-bold text-slate-900">{o.customer_name || "-"}</div>
                                   <div className="text-[11px] font-mono text-slate-500">{o.customer_phone || ""}</div>
                                 </td>
-                                <td className="py-3.5 px-3 text-slate-600 max-w-[160px] truncate">
+                                <td className="py-3.5 px-2.5 text-slate-600 max-w-[130px] truncate">
                                   {o.branch_name || "-"}
                                 </td>
-                                <td className="py-3.5 px-3">
+                                <td className="py-3.5 px-2.5">
                                   <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[10px] uppercase whitespace-nowrap">
                                     {o.payment_method || "KHQR"}
                                   </span>
                                 </td>
-                                <td className="py-3.5 px-3 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
+                                <td className="py-3.5 px-2.5 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
                                   {fmtMoney(o.total_amount)}
                                 </td>
-                                <td className="py-3.5 px-3 text-right font-mono font-bold text-emerald-600 whitespace-nowrap">
+                                <td className="py-3.5 px-2.5 text-right font-mono font-bold text-emerald-600 whitespace-nowrap">
                                   {fmtMoney(paidAmt)}
                                 </td>
-                                <td className="py-3.5 px-3 text-right font-mono font-semibold text-rose-500 whitespace-nowrap">
+                                <td className="py-3.5 px-2.5 text-right font-mono font-semibold text-rose-500 whitespace-nowrap">
                                   {fmtMoney(balanceAmt)}
                                 </td>
-                                <td className="py-3.5 px-3 text-center">
+                                <td className="py-3.5 px-2.5 text-center">
                                   <span
                                     className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
                                       o.payment_status === "PAID"
@@ -2415,20 +2689,49 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                     {o.payment_status || "UNPAID"}
                                   </span>
                                 </td>
-                                <td className="py-3.5 px-3 text-[11px] font-mono text-slate-500 whitespace-nowrap">
-                                  {o.created_at ? new Date(o.created_at).toLocaleString() : "-"}
+                                <td className="py-3.5 px-2.5 text-[11px] font-mono text-slate-500 whitespace-nowrap">
+                                  {o.created_at ? new Date(o.created_at).toLocaleDateString() : "-"}
                                 </td>
-                                <td className="py-3.5 px-5 text-right">
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setPaymentOrderReference(o.order_no);
-                                      setActiveTab("payments");
-                                    }}
-                                    className="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 hover:opacity-90 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
-                                  >
-                                    {t("បើកក្នុង POS", "Open POS")}
-                                  </button>
+                                <td className="py-3.5 px-4 text-right">
+                                  <div className="inline-flex items-center gap-1.5 justify-end">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setActivePaymentReceipt({
+                                          receiptNo: `REC-${o.order_no}`,
+                                          orderNo: o.order_no,
+                                          customerName: o.customer_name || "Customer",
+                                          customerPhone: o.customer_phone,
+                                          branchName: o.branch_name,
+                                          itemLabel:
+                                            (o as any).vehicle_name ||
+                                            (o as any).items?.map((i: any) => i.item_name || i.product_name).filter(Boolean).join(", ") ||
+                                            "Vehicle Order Payment",
+                                          amount: Number(paidAmt || o.total_amount || 0),
+                                          paymentMethod: o.payment_method,
+                                          paymentStatus: o.payment_status || o.status,
+                                          paidAt: o.created_at,
+                                        })
+                                      }
+                                      className="px-2.5 py-1 rounded-lg bg-[#09090B] hover:bg-[#27272A] text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shadow-xs"
+                                      title={t("មើល & ព្រីនវិក្កយបត្រ", "View & Print Receipt")}
+                                    >
+                                      <Printer className="w-3 h-3" />
+                                      <span>{t("វិក្កយបត្រ", "Receipt")}</span>
+                                    </button>
+                                    {balanceAmt > 0 && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setPaymentOrderReference(o.order_no);
+                                          setActiveTab("payments");
+                                        }}
+                                        className="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                                      >
+                                        {t("បង់ POS", "POS")}
+                                      </button>
+                                    )}
+                                  </div>
                                 </td>
                               </tr>
                             );
@@ -2637,30 +2940,30 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </td>
                         <td className="py-4 px-5 text-center">
                           <span
-                            className={`px-3 py-1 rounded-full text-xs font-bold ${l.status === "APPROVED"
-                                ? "bg-emerald-50 text-emerald-700"
+                            className={`text-xs font-bold ${l.status === "APPROVED"
+                                ? "text-emerald-700"
                                 : l.status === "REJECTED"
-                                  ? "bg-rose-50 text-rose-700"
-                                  : "bg-amber-50 text-amber-700"
+                                  ? "text-rose-600"
+                                  : "text-blue-600"
                               }`}
                           >
                             {l.status}
                           </span>
                         </td>
-                        <td className="py-4 px-6 text-right whitespace-nowrap space-x-2">
+                        <td className="py-4 px-6 text-right whitespace-nowrap space-x-3">
                           {(l.status === "PENDING" || l.status === "SUBMITTED") && (
                             <>
                               <button
                                 type="button"
                                 onClick={() => handleApproveLoan(l.id, "APPROVED")}
-                                className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer transition-colors"
+                                className="text-emerald-700 hover:text-emerald-900 font-bold text-xs cursor-pointer transition-colors"
                               >
                                 Approve
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleApproveLoan(l.id, "REJECTED")}
-                                className="px-3.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 font-bold text-xs cursor-pointer transition-colors"
+                                className="text-rose-600 hover:text-rose-800 font-bold text-xs cursor-pointer transition-colors"
                               >
                                 Reject
                               </button>
@@ -2671,14 +2974,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setActiveTab("schedules")}
-                                className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs cursor-pointer transition-colors"
+                                className="text-blue-600 hover:text-blue-800 font-bold text-xs cursor-pointer transition-colors"
                               >
                                 Schedules
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleApproveLoan(l.id, "PENDING")}
-                                className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 font-bold text-xs cursor-pointer transition-colors"
+                                className="text-slate-600 hover:text-slate-900 font-bold text-xs cursor-pointer transition-colors"
                               >
                                 Reset
                               </button>
@@ -2688,7 +2991,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             <button
                               type="button"
                               onClick={() => handleApproveLoan(l.id, "APPROVED")}
-                              className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer transition-colors"
+                              className="text-emerald-700 hover:text-emerald-900 font-bold text-xs cursor-pointer transition-colors"
                             >
                               Approve
                             </button>
@@ -2703,82 +3006,558 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           )}
 
           {/* ======================================================== */}
-          {/* VIEW: PAYMENT SCHEDULES */}
+          {/* VIEW: PAYMENT SCHEDULES (CUSTOMER LIST + OFFICIAL PAY) */}
           {/* ======================================================== */}
-          {activeTab === "schedules" && (
-            <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm">
-              <div className="p-6 border-b border-slate-100">
-                <h3 className="text-lg font-bold text-slate-900">Installment Payment Schedules</h3>
-                <p className="text-sm text-slate-500 mt-0.5">Track upcoming due dates and dispatch automated reminders</p>
-              </div>
+          {activeTab === "schedules" && (() => {
+            // Group schedules by customer installment contract (order_no)
+            const groupedMap = new Map<
+              string,
+              {
+                order_no: string;
+                customer_id: string;
+                customer_name: string;
+                customer_phone?: string;
+                branch_name: string;
+                term_months: number;
+                loan_amount: number;
+                items: InstallmentPaymentSchedule[];
+              }
+            >();
+            filteredSchedules.forEach((s) => {
+              const key = s.order_no || s.id;
+              const existing = groupedMap.get(key);
+              if (existing) {
+                existing.items.push(s);
+              } else {
+                groupedMap.set(key, {
+                  order_no: key,
+                  customer_id: s.customer_id || "",
+                  customer_name: s.customer_name,
+                  customer_phone: s.customer_phone,
+                  branch_name: s.branch_name,
+                  term_months: s.term_months || 0,
+                  loan_amount: s.loan_amount || 0,
+                  items: [s],
+                });
+              }
+            });
+            const allContracts = Array.from(groupedMap.values());
+            const sq = scheduleSearchQuery.trim().toLowerCase();
+            const customerContracts = sq
+              ? allContracts.filter(
+                  (c) =>
+                    c.customer_name.toLowerCase().includes(sq) ||
+                    c.order_no.toLowerCase().includes(sq) ||
+                    (c.customer_phone || "").toLowerCase().includes(sq) ||
+                    c.items.some((i) => (i.customer_id || "").toLowerCase().includes(sq))
+                )
+              : allContracts;
+            const activeContract = selectedScheduleOrder
+              ? groupedMap.get(selectedScheduleOrder) || null
+              : null;
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-slate-50 text-slate-600 font-extrabold uppercase tracking-wider text-xs border-b border-slate-200">
-                    <tr>
-                      <th className="py-4 px-6">Order #</th>
-                      <th className="py-4 px-5">Customer</th>
-                      <th className="py-4 px-5">Branch</th>
-                      <th className="py-4 px-5 font-mono">Due Date</th>
-                      <th className="py-4 px-5 text-right">Monthly Due</th>
-                      <th className="py-4 px-5 text-center">Status</th>
-                      <th className="py-4 px-6 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-slate-800">
-                    {filteredSchedules.map((s) => {
-                      const isOverdue = s.payment_status !== "PAID" && (s.overdue_days || 0) > 0;
-                      return (
-                        <tr key={s.id} className="hover:bg-slate-50/70 transition-colors">
-                          <td className="py-4 px-6 font-mono font-black text-emerald-700">#{s.order_no}</td>
-                          <td className="py-4 px-5 font-bold text-slate-900">{s.customer_name}</td>
-                          <td className="py-4 px-5 text-slate-600 font-medium">{s.branch_name}</td>
-                          <td className="py-4 px-5 font-mono text-slate-700 font-semibold">{s.due_date}</td>
-                          <td className="py-4 px-5 text-right font-mono font-black text-slate-900">
-                            ${s.monthly_amount?.toLocaleString()}
-                          </td>
-                          <td className="py-4 px-5 text-center">
-                            {s.payment_status === "PAID" ? (
-                              <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700">
-                                PAID
-                              </span>
-                            ) : isOverdue ? (
-                              <span className="px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                                Overdue ({s.overdue_days} Days)
-                              </span>
-                            ) : (
-                              <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700">
-                                PENDING
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-4 px-6 text-right space-x-2">
-                            {s.payment_status !== "PAID" && (
-                              <>
-                                <button
-                                  onClick={() => handleRecordSchedulePayment(s.id)}
-                                  className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs"
+            const formatTermLabel = (months: number) => {
+              if (!months) return "—";
+              const yrs = Math.floor(months / 12);
+              const rem = months % 12;
+              if (yrs > 0 && rem === 0) return `${months} ខែ (${yrs} ឆ្នាំ)`;
+              if (yrs > 0) return `${months} ខែ (${yrs} ឆ្នាំ ${rem} ខែ)`;
+              return `${months} ខែ`;
+            };
+
+            const formatPaymentWindow = (dueDateStr: string) => {
+              const clean = String(dueDateStr || "").slice(0, 10);
+              const d = new Date(`${clean}T00:00:00Z`);
+              if (Number.isNaN(d.getTime())) return clean;
+              const end = new Date(d.getTime() + 4 * 24 * 60 * 60 * 1000);
+              return `${clean} → ${end.toISOString().slice(0, 10)} (5 ថ្ងៃ)`;
+            };
+
+            return (
+              <div className="space-y-5">
+                {!activeContract ? (
+                  /* 1. INITIAL VIEW: CLEAN MASTER CUSTOMER TABLE (CLICK ROW TO VIEW FULL DETAILS) */
+                  <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm">
+                    <div className="p-5 sm:p-6 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <h3 className="text-lg font-bold text-slate-900">
+                          បញ្ជីអតិថិជនបង់រំលស់ប្រចាំខែ ({customerContracts.length})
+                        </h3>
+                        <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                          ចុចលើអតិថិជនណាមួយដើម្បីមើលព័ត៌មានលម្អិត និងកាលវិភាគបង់ប្រាក់ពេញលេញ
+                        </p>
+                      </div>
+                      <div className="relative w-full sm:w-72">
+                        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={scheduleSearchQuery}
+                          onChange={(e) => setScheduleSearchQuery(e.target.value)}
+                          placeholder="ស្វែងរកឈ្មោះ ឬ ID អតិថិជន..."
+                          className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 transition-colors"
+                        />
+                        {scheduleSearchQuery && (
+                          <button
+                            type="button"
+                            onClick={() => setScheduleSearchQuery("")}
+                            aria-label="Clear search"
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-sm">
+                        <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
+                          <tr>
+                            <th className="py-3.5 px-6">Name User</th>
+                            <th className="py-3.5 px-4">Loan Amount</th>
+                            <th className="py-3.5 px-4">Monthly</th>
+                            <th className="py-3.5 px-4">Term / Progress</th>
+                            <th className="py-3.5 px-4">Next Due</th>
+                            <th className="py-3.5 px-4 text-center">Status</th>
+                            <th className="py-3.5 px-6 text-right">Control</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 text-slate-800">
+                          {customerContracts.length === 0 ? (
+                            <tr>
+                              <td colSpan={7} className="py-10 text-center text-sm text-slate-500">
+                                មិនមានអតិថិជនត្រូវនឹងការស្វែងរកទេ
+                              </td>
+                            </tr>
+                          ) : (
+                            customerContracts.map((contract, cIdx) => {
+                              const totalMonths = contract.term_months || contract.items.length;
+                              const paidCount = contract.items.filter((i) => i.payment_status === "PAID").length;
+                              const overdueCount = contract.items.filter(
+                                (i) => i.payment_status !== "PAID" && (i.overdue_days || 0) > 4
+                              ).length;
+                              const monthly = contract.items[0]?.monthly_amount || 0;
+                              const nextPending = contract.items.find((i) => i.payment_status !== "PAID");
+                              const matchedCust = (customersList || []).find(
+                                (cu) =>
+                                  (contract.customer_phone && cu.phone === contract.customer_phone) ||
+                                  cu.full_name?.toLowerCase() === contract.customer_name?.toLowerCase()
+                              );
+                              const shortId = contract.customer_id
+                                ? contract.customer_id.slice(0, 8).toUpperCase()
+                                : `CUS-${String(cIdx + 1).padStart(3, "0")}`;
+
+                              const statusBadge =
+                                paidCount >= totalMonths
+                                  ? {
+                                      label: "Paid Off",
+                                      dot: "bg-emerald-500",
+                                      pill: "bg-emerald-500/15 text-emerald-700 border-emerald-500/30",
+                                    }
+                                  : overdueCount > 0
+                                  ? {
+                                      label: `Overdue (${overdueCount})`,
+                                      dot: "bg-rose-500",
+                                      pill: "bg-rose-500/15 text-rose-700 border-rose-500/30",
+                                    }
+                                  : {
+                                      label: "Paying",
+                                      dot: "bg-blue-500",
+                                      pill: "bg-blue-500/15 text-blue-700 border-blue-500/30",
+                                    };
+
+                              return (
+                                <tr
+                                  key={contract.order_no}
+                                  onClick={() => setSelectedScheduleOrder(contract.order_no)}
+                                  className="hover:bg-slate-50 transition-colors cursor-pointer group"
                                 >
-                                  Mark Paid
-                                </button>
-                                <button
-                                  onClick={() => handleSendPaymentReminder(s.id)}
-                                  className="px-3.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-xs inline-flex items-center gap-1.5 shadow-2xs"
-                                >
-                                  <Send className="w-3.5 h-3.5 text-blue-600" />
-                                  <span>Telegram Reminder</span>
-                                </button>
-                              </>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                                  <td className="py-3.5 px-6">
+                                    <div className="flex items-center gap-3">
+                                      <img
+                                        src={matchedCust?.avatar_url || "/default-avatar-v4.jpg"}
+                                        alt={contract.customer_name}
+                                        onError={(e) => {
+                                          if (!e.currentTarget.src.includes("default-avatar-v4.jpg")) {
+                                            e.currentTarget.src = "/default-avatar-v4.jpg";
+                                          }
+                                        }}
+                                        className="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0"
+                                      />
+                                      <div className="min-w-0">
+                                        <div className="font-bold text-slate-900 group-hover:text-blue-600 transition-colors truncate">
+                                          {contract.customer_name}
+                                        </div>
+                                        <div className="text-[11px] font-mono text-slate-400">
+                                          ID: {shortId} · #{contract.order_no}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </td>
+                                  <td className="py-3.5 px-4 font-mono font-bold text-slate-900">
+                                    ${Number(contract.loan_amount || monthly * totalMonths).toLocaleString()}
+                                  </td>
+                                  <td className="py-3.5 px-4 font-mono font-semibold text-slate-700">
+                                    ${Number(monthly).toLocaleString()}
+                                  </td>
+                                  <td className="py-3.5 px-4">
+                                    <div className="text-xs font-bold text-slate-800">
+                                      {formatTermLabel(totalMonths)}
+                                    </div>
+                                    <div className="text-[11px] font-mono text-slate-500">
+                                      {paidCount} / {totalMonths} ខែ
+                                    </div>
+                                  </td>
+                                  <td className="py-3.5 px-4 font-mono text-xs text-slate-600">
+                                    {nextPending ? String(nextPending.due_date).slice(0, 10) : "Completed"}
+                                  </td>
+                                  <td className="py-3.5 px-4 text-center">
+                                    <span
+                                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${statusBadge.pill}`}
+                                    >
+                                      <span className={`w-1.5 h-1.5 rounded-full ${statusBadge.dot}`} />
+                                      <span>{statusBadge.label}</span>
+                                    </span>
+                                  </td>
+                                  <td className="py-3.5 px-6 text-right">
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setSelectedScheduleOrder(contract.order_no);
+                                      }}
+                                      className="p-2 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
+                                      title="មើលព័ត៌មានលម្អិត"
+                                    >
+                                      <Pencil className="w-4 h-4" />
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                ) : (
+                  /* 2. FULL USER DETAIL & MONTHLY SCHEDULE VIEW */
+                  <div className="space-y-4">
+                    <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedScheduleOrder(null)}
+                          className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <span>← ត្រឡប់ទៅបញ្ជីអតិថិជន</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setReceiptModalOpen(true)}
+                          className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs cursor-pointer"
+                        >
+                          <Printer className="w-4 h-4" />
+                          <span>មើល &amp; ព្រីនបង្កាន់ដៃ</span>
+                        </button>
+                      </div>
+
+                      <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className="text-lg sm:text-xl font-black text-slate-900">
+                              {activeContract.customer_name}
+                            </h3>
+                            <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                              ID: {activeContract.customer_id ? activeContract.customer_id.slice(0, 8).toUpperCase() : "—"}
+                            </span>
+                            <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-slate-100 text-slate-700">
+                              #{activeContract.order_no}
+                            </span>
+                          </div>
+                          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                            ទូរស័ព្ទ៖ <strong className="text-slate-800">{activeContract.customer_phone || "—"}</strong>{" "}
+                            · សាខា៖ <strong className="text-slate-800">{activeContract.branch_name}</strong>{" "}
+                            · រយៈពេលបង់ប្រចាំខែ៖ <strong className="text-blue-600">៣ – ៥ ថ្ងៃ</strong>
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-6 text-right">
+                          <div>
+                            <span className="text-[10px] font-bold uppercase text-slate-400 block">រយៈពេលបង់ផ្តាច់</span>
+                            <span className="text-sm font-black text-slate-900">
+                              {formatTermLabel(activeContract.term_months || activeContract.items.length)}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] font-bold uppercase text-slate-400 block">បានបង់រួច</span>
+                            <span className="text-sm font-black font-mono text-emerald-600">
+                              {activeContract.items.filter((i) => i.payment_status === "PAID").length} /{" "}
+                              {activeContract.term_months || activeContract.items.length} ខែ
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm">
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-sm">
+                          <thead className="bg-slate-50 text-slate-600 font-extrabold uppercase tracking-wider text-xs border-b border-slate-200">
+                            <tr>
+                              <th className="py-3.5 px-4">ខែទី</th>
+                              <th className="py-3.5 px-4">ថ្ងៃត្រូវបង់ &amp; ចន្លោះ ៣-៥ ថ្ងៃ</th>
+                              <th className="py-3.5 px-4 text-right">ប្រាក់ប្រចាំខែ</th>
+                              <th className="py-3.5 px-4 text-center">ស្ថានភាព</th>
+                              <th className="py-3.5 px-4 text-center">វិធីបង់ប្រាក់</th>
+                              <th className="py-3.5 px-4 text-center">ថ្ងៃបានបង់</th>
+                              <th className="py-3.5 px-4 text-right">សកម្មភាព</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100 text-slate-800">
+                            {activeContract.items.map((s, mIdx) => {
+                              const isOverdue = s.payment_status !== "PAID" && (s.overdue_days || 0) > 4;
+                              return (
+                                <tr key={s.id} className="hover:bg-slate-50/70 transition-colors">
+                                  <td className="py-3.5 px-4 font-mono font-bold text-slate-700 whitespace-nowrap">
+                                    ខែទី {mIdx + 1} / {activeContract.term_months || activeContract.items.length}
+                                  </td>
+                                  <td className="py-3.5 px-4">
+                                    <div className="font-mono text-xs font-semibold text-slate-800">
+                                      {formatPaymentWindow(s.due_date)}
+                                    </div>
+                                  </td>
+                                  <td className="py-3.5 px-4 text-right font-mono font-black text-slate-900">
+                                    ${s.monthly_amount?.toLocaleString()}
+                                  </td>
+                                  <td className="py-3.5 px-4 text-center">
+                                    {s.payment_status === "PAID" ? (
+                                      <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">
+                                        PAID
+                                      </span>
+                                    ) : isOverdue ? (
+                                      <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                        Overdue ({s.overdue_days}d)
+                                      </span>
+                                    ) : (
+                                      <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700">
+                                        PENDING
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td className="py-3.5 px-4 text-center">
+                                    {s.payment_status === "PAID" ? (
+                                      s.payment_method === "QR_CODE" ? (
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
+                                          <QrCode className="w-3 h-3" />
+                                          <span>QR Code</span>
+                                        </span>
+                                      ) : (
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                                          <Banknote className="w-3 h-3" />
+                                          <span>បង់ផ្ទាល់</span>
+                                        </span>
+                                      )
+                                    ) : (
+                                      <span className="text-xs text-slate-400">—</span>
+                                    )}
+                                  </td>
+                                  <td className="py-3.5 px-4 text-center font-mono text-xs text-slate-700 font-semibold whitespace-nowrap">
+                                    {s.payment_status === "PAID" && s.paid_at
+                                      ? String(s.paid_at).slice(0, 10)
+                                      : "—"}
+                                  </td>
+                                  <td className="py-3.5 px-4 text-right space-x-1.5 whitespace-nowrap">
+                                    {s.payment_status !== "PAID" ? (
+                                      <>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setPayMethodChoice("QR_CODE");
+                                            setPayDateChoice(new Date().toISOString().slice(0, 10));
+                                            setPayModalSchedule(s);
+                                          }}
+                                          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer"
+                                        >
+                                          បញ្ជាក់បង់ប្រាក់
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleSendPaymentReminder(s.id)}
+                                          className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-xs inline-flex items-center gap-1 shadow-2xs cursor-pointer"
+                                          title="Send Telegram Reminder"
+                                        >
+                                          <Send className="w-3.5 h-3.5 text-blue-600" />
+                                        </button>
+                                      </>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setActivePaymentReceipt({
+                                            receiptNo: `REC-${activeContract.order_no}-M${mIdx + 1}`,
+                                            orderNo: activeContract.order_no,
+                                            customerName: activeContract.customer_name,
+                                            customerPhone: activeContract.customer_phone,
+                                            branchName: activeContract.branch_name,
+                                            itemLabel: `ការបង់រំលស់ប្រចាំខែ (ខែទី ${mIdx + 1} / ${activeContract.term_months || activeContract.items.length})`,
+                                            amount: Number(s.monthly_amount || 0),
+                                            paymentMethod: s.payment_method,
+                                            paymentStatus: "PAID",
+                                            paidAt: s.paid_at,
+                                          })
+                                        }
+                                        className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                                      >
+                                        <Printer className="w-3 h-3" />
+                                        <span>វិក្កយបត្រ</span>
+                                      </button>
+                                    )}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* 3. OFFICIAL PAYMENT CONFIRMATION MODAL (QR CODE vs IN-PERSON + PAID DATE) */}
+                {payModalSchedule && (
+                  <div
+                    className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+                    onClick={() => !isRecordingPay && setPayModalSchedule(null)}
+                  >
+                    <div
+                      className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-5"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <h4 className="text-lg font-black text-slate-900">
+                            បញ្ជាក់ការបង់ប្រាក់ប្រចាំខែ
+                          </h4>
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            {payModalSchedule.customer_name} · #{payModalSchedule.order_no} ·{" "}
+                            {formatPaymentWindow(payModalSchedule.due_date)}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => !isRecordingPay && setPayModalSchedule(null)}
+                          className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-500">ទឹកប្រាក់ត្រូវបង់</span>
+                        <span className="text-xl font-black font-mono text-emerald-700">
+                          ${payModalSchedule.monthly_amount?.toLocaleString()}
+                        </span>
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className="text-xs font-extrabold uppercase tracking-wider text-slate-600 block">
+                          កាលបរិច្ឆេទបង់ប្រាក់ជាក់ស្តែង (Paid Date)
+                        </label>
+                        <input
+                          type="date"
+                          value={payDateChoice}
+                          onChange={(e) => setPayDateChoice(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white"
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className="text-xs font-extrabold uppercase tracking-wider text-slate-600 block">
+                          ជ្រើសរើសវិធីសាស្ត្របង់ប្រាក់ផ្លូវការ
+                        </label>
+                        <div className="grid grid-cols-2 gap-3">
+                          <button
+                            type="button"
+                            onClick={() => setPayMethodChoice("QR_CODE")}
+                            className={`p-4 rounded-xl border text-left flex flex-col gap-2 transition-all cursor-pointer ${
+                              payMethodChoice === "QR_CODE"
+                                ? "bg-blue-50 border-blue-600 ring-2 ring-blue-500/20 text-blue-900"
+                                : "bg-white border-slate-200 hover:border-slate-300 text-slate-700"
+                            }`}
+                          >
+                            <QrCode className="w-6 h-6 text-blue-600" />
+                            <span className="text-sm font-black">បង់តាម QR Code</span>
+                            <span className="text-[11px] text-slate-500">Bakong KHQR / Bank Transfer</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setPayMethodChoice("IN_PERSON")}
+                            className={`p-4 rounded-xl border text-left flex flex-col gap-2 transition-all cursor-pointer ${
+                              payMethodChoice === "IN_PERSON"
+                                ? "bg-emerald-50 border-emerald-600 ring-2 ring-emerald-500/20 text-emerald-900"
+                                : "bg-white border-slate-200 hover:border-slate-300 text-slate-700"
+                            }`}
+                          >
+                            <Banknote className="w-6 h-6 text-emerald-600" />
+                            <span className="text-sm font-black">បង់នៅកន្លែងផ្ទាល់</span>
+                            <span className="text-[11px] text-slate-500">Showroom Cash / POS</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2.5 pt-2">
+                        <button
+                          type="button"
+                          disabled={isRecordingPay}
+                          onClick={() => setPayModalSchedule(null)}
+                          className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+                        >
+                          បោះបង់
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isRecordingPay}
+                          onClick={() =>
+                            handleRecordSchedulePayment(
+                              payModalSchedule.id,
+                              payMethodChoice,
+                              payDateChoice
+                            )
+                          }
+                          className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black cursor-pointer disabled:opacity-60"
+                        >
+                          {isRecordingPay ? "កំពុងរក្សាទុក..." : "បញ្ជាក់ការបង់ប្រាក់ជាផ្លូវការ"}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {/* 4. PRINTABLE INSTALLMENT RECEIPT MODAL */}
+                {activeContract && (
+                  <InstallmentReceiptModal
+                    open={receiptModalOpen}
+                    onClose={() => setReceiptModalOpen(false)}
+                    customerId={activeContract.customer_id}
+                    customerName={activeContract.customer_name}
+                    customerPhone={activeContract.customer_phone}
+                    orderNo={activeContract.order_no}
+                    branchName={activeContract.branch_name}
+                    termMonths={activeContract.term_months || activeContract.items.length}
+                    loanAmount={activeContract.loan_amount}
+                    schedules={activeContract.items}
+                  />
+                )}
               </div>
-            </div>
-          )}
+            );
+          })()}
+
+          {/* OFFICIAL PAYMENT RECEIPT MODAL (ADMIN) */}
+          <PaymentReceiptModal
+            receipt={activePaymentReceipt}
+            onClose={() => setActivePaymentReceipt(null)}
+          />
 
           {/* ======================================================== */}
           {/* VIEW: TELEGRAM BOT MONITOR */}
@@ -2822,37 +3601,89 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
               {/* Notification Logs */}
               <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm">
-                <div className="p-6 border-b border-slate-100">
-                  <h3 className="text-lg font-bold text-slate-900">Recent Notification Dispatches</h3>
+                <div className="p-6 border-b border-slate-100 flex items-center justify-between">
+                  <h3 className="text-lg font-bold text-slate-900">
+                    {t("ប្រវត្តិការជូនដំណឹង Telegram ថ្មីៗ", "Recent Notification Dispatches")}
+                  </h3>
+                  <span className="text-xs font-semibold text-slate-500">
+                    {notificationLogsList.slice(0, 15).length} {t("ប្រតិបត្តិការ", "dispatches")}
+                  </span>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <thead className="bg-slate-50 text-slate-600 font-extrabold uppercase tracking-wider text-xs border-b border-slate-200">
                       <tr>
-                        <th className="py-4 px-6">Timestamp</th>
-                        <th className="py-4 px-5">Event Trigger</th>
-                        <th className="py-4 px-5">Message Payload</th>
-                        <th className="py-4 px-6 text-center">Status</th>
+                        <th className="py-4 px-6">{t("កាលបរិច្ឆេទ និងម៉ោង", "Timestamp")}</th>
+                        <th className="py-4 px-5">{t("ប្រភេទព្រឹត្តិការណ៍", "Event Trigger")}</th>
+                        <th className="py-4 px-5">{t("ព័ត៌មានលម្អិត", "Details")}</th>
+                        <th className="py-4 px-6 text-center">{t("ស្ថានភាព", "Status")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-slate-800">
-                      {notificationLogsList.slice(0, 15).map((log) => (
-                        <tr key={log.id} className="hover:bg-slate-50/70 transition-colors">
-                          <td className="py-4 px-6 font-mono text-xs text-slate-400">{log.timestamp?.slice(0, 19).replace("T", " ")}</td>
-                          <td className="py-4 px-5 font-bold text-emerald-700">{log.event_type}</td>
-                          <td className="py-4 px-5 text-slate-600 truncate max-w-md">{log.message_payload}</td>
-                          <td className="py-4 px-6 text-center">
-                            <span
-                              className={`px-3 py-1 rounded-full text-xs font-bold ${log.delivery_status === "DELIVERED" || log.delivery_status === "SUCCESS"
-                                  ? "bg-emerald-50 text-emerald-700"
-                                  : "bg-rose-50 text-rose-700"
+                      {notificationLogsList.slice(0, 15).map((log) => {
+                        const rawPayload = (log.message_payload || "").trim();
+                        const matchedLoan = installmentsList.find((l) => l.id === rawPayload);
+                        const matchedOrder = ordersList.find((o) => o.id === rawPayload || o.order_no === rawPayload);
+                        const matchedCustomer = customersList.find((c) => c.id === rawPayload);
+                        const matchedStaff = usersList.find((u) => u.id === rawPayload);
+
+                        const eventLabelMap: Record<string, string> = {
+                          NEW_INSTALLMENT_APPLICATION: t("សំណើបង់រំលស់ថ្មី", "New Installment Application"),
+                          LOAN_PAYMENT_REMINDER: t("រំលឹកការបង់ប្រាក់ប្រចាំខែ", "Monthly Loan Payment Reminder"),
+                          NEW_ORDER: t("ការកុម្ម៉ង់រថយន្តថ្មី", "New Vehicle Order"),
+                          ORDER_PAID: t("ការទូទាត់ប្រាក់បានជោគជ័យ", "Order Payment Confirmed"),
+                          NEW_CONTACT_MESSAGE: t("សារទំនាក់ទំនងពីអតិថិជន", "New Customer Contact Message"),
+                          USER_LOGIN: t("ការចូលប្រើប្រាស់គណនី", "User Account Login"),
+                          NEW_USER_REGISTER: t("ការចុះឈ្មោះគណនីថ្មី", "New User Registration"),
+                          LOW_STOCK_WARNING: t("ការព្រមានស្តុកជិតអស់", "Low Stock Warning"),
+                        };
+                        const eventLabel =
+                          eventLabelMap[log.event_type] ||
+                          log.event_type.replace(/_/g, " ");
+
+                        let readableDetail = rawPayload;
+                        if (matchedLoan) {
+                          readableDetail = `${matchedLoan.customer_name || t("អតិថិជន", "Customer")} • ${t("កម្ចី", "Loan")} $${Number(matchedLoan.loan_amount || 0).toLocaleString()} (${matchedLoan.term_months} ${t("ខែ", "mos")})`;
+                        } else if (matchedOrder) {
+                          readableDetail = `#${matchedOrder.order_no} • ${matchedOrder.customer_name || t("អតិថិជន", "Customer")} • $${Number(matchedOrder.total_amount || 0).toLocaleString()}`;
+                        } else if (matchedCustomer) {
+                          readableDetail = `${matchedCustomer.full_name || t("អតិថិជន", "Customer")}${matchedCustomer.phone ? ` (${matchedCustomer.phone})` : ""}`;
+                        } else if (matchedStaff) {
+                          readableDetail = `${matchedStaff.full_name} (${matchedStaff.role})`;
+                        } else if (rawPayload.startsWith("MSG-")) {
+                          readableDetail = t(`លេខយោងសារ៖ ${rawPayload}`, `Message Ref: ${rawPayload}`);
+                        } else if (/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(rawPayload)) {
+                          readableDetail = t(`លេខសម្គាល់ប្រព័ន្ធ៖ #${rawPayload.slice(0, 8).toUpperCase()}`, `Record ID: #${rawPayload.slice(0, 8).toUpperCase()}`);
+                        }
+
+                        const isSuccess =
+                          log.delivery_status === "SENT" ||
+                          log.delivery_status === "DELIVERED" ||
+                          log.delivery_status === "SUCCESS";
+
+                        return (
+                          <tr key={log.id} className="hover:bg-slate-50/70 transition-colors">
+                            <td className="py-4 px-6 font-mono text-xs text-slate-500 whitespace-nowrap">
+                              {log.timestamp?.slice(0, 19).replace("T", " ")}
+                            </td>
+                            <td className="py-4 px-5 font-bold text-slate-900 whitespace-nowrap">
+                              {eventLabel}
+                            </td>
+                            <td className="py-4 px-5 text-slate-700 font-medium truncate max-w-md" title={rawPayload}>
+                              {readableDetail || "-"}
+                            </td>
+                            <td className="py-4 px-6 text-center">
+                              <span
+                                className={`text-xs font-bold ${
+                                  isSuccess ? "text-emerald-700" : "text-rose-600"
                                 }`}
-                            >
-                              {log.delivery_status}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
+                              >
+                                {isSuccess ? t("បានផ្ញើ (SENT)", "SENT") : t("បរាជ័យ (FAILED)", log.delivery_status || "FAILED")}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -2884,17 +3715,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2.5 flex-wrap">
-                    <div className="flex items-center gap-2 bg-slate-50 border border-slate-200/80 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600">
+                  <div className="flex items-center gap-4 flex-wrap">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
                       <span>សរុប៖</span>
-                      <span className="font-mono text-emerald-700 bg-emerald-100/60 px-2 py-0.5 rounded-lg">{usersList.length} នាក់</span>
+                      <span className="font-mono text-emerald-700">{usersList.length} នាក់</span>
                     </div>
-                    <div className="flex items-center gap-2 bg-slate-50 border border-slate-200/80 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
                       <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
                       <span>Active:</span>
                       <span className="font-mono text-emerald-700">{activeStaffCount}</span>
                     </div>
-                    <div className="flex items-center gap-2 bg-slate-50 border border-slate-200/80 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
                       <span className="w-2 h-2 rounded-full bg-rose-500"></span>
                       <span>Disabled:</span>
                       <span className="font-mono text-rose-700">{disabledStaffCount}</span>
@@ -2911,7 +3742,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                 {/* Filter & Search Toolbar */}
                 <div className="mt-5 pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-12 gap-3">
-                  <div className="sm:col-span-6 relative">
+                  <div className="sm:col-span-8 relative">
                     <Search className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
                     <input
                       type="text"
@@ -2930,32 +3761,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     )}
                   </div>
 
-                  <div className="sm:col-span-3">
+                  <div className="sm:col-span-4">
                     <select
                       value={staffRoleFilter}
                       onChange={(e) => setStaffRoleFilter(e.target.value)}
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-800 font-bold outline-none cursor-pointer focus:border-emerald-500"
                     >
                       <option value="ALL">គ្រប់ Role ទាំងអស់ (All Roles)</option>
-                      <option value="SUPER_ADMIN">👑 SUPER_ADMIN (Consolidated HQ)</option>
-                      <option value="BRANCH_ADMIN">🏢 BRANCH_ADMIN (Showroom Manager)</option>
-                      <option value="STAFF">👤 STAFF (Sales & Inventory)</option>
-                    </select>
-                  </div>
-
-                  <div className="sm:col-span-3">
-                    <select
-                      value={staffBranchFilter}
-                      onChange={(e) => setStaffBranchFilter(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-800 font-bold outline-none cursor-pointer focus:border-emerald-500"
-                    >
-                      <option value="ALL">គ្រប់សាខា Showroom (All Branches)</option>
-                      <option value="HQ">🏢 All Showrooms (HQ Central)</option>
-                      {branches.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          📍 {b.name}
-                        </option>
-                      ))}
+                      <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                      <option value="BRANCH_ADMIN">MANAGER</option>
+                      <option value="STAFF">STAFF</option>
                     </select>
                   </div>
                 </div>
@@ -2967,50 +3782,42 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <table className="w-full text-left text-sm">
                     <thead className="bg-slate-50 text-slate-600 font-extrabold uppercase tracking-wider text-xs border-b border-slate-200">
                       <tr>
-                        <th className="py-4 px-6">Staff Member (បុគ្គលិក)</th>
-                        <th className="py-4 px-5">Contact Info (ទំនាក់ទំនង)</th>
-                        <th className="py-4 px-5">Assigned Showroom (សាខា)</th>
-                        <th className="py-4 px-5 text-center">System Role (តួនាទី)</th>
-                        <th className="py-4 px-5 text-center">Status (ស្ថានភាព)</th>
-                        <th className="py-4 px-6 text-right">Actions (សកម្មភាព)</th>
+                        <th className="py-3.5 px-6">{t("បុគ្គលិក", "Staff")}</th>
+                        <th className="py-3.5 px-4 text-center">{t("តួនាទី", "Role")}</th>
+                        <th className="py-3.5 px-4 text-center">{t("ស្ថានភាព", "Status")}</th>
+                        <th className="py-3.5 px-6 text-right">{t("គ្រប់គ្រង", "Actions")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-slate-800">
                       {filteredUsers.length === 0 ? (
                         <tr>
-                          <td colSpan={6} className="py-12 text-center text-slate-500">
+                          <td colSpan={4} className="py-12 text-center text-slate-500">
                             <Users className="w-10 h-10 text-slate-300 mx-auto mb-2" />
                             <p className="font-bold text-slate-700">រកមិនឃើញគណនីបុគ្គលិកដែលត្រូវគ្នានឹងការស្វែងរកឡើយ</p>
-                            <p className="text-xs text-slate-400 mt-1">សូមសាកល្បងផ្លាស់ប្តូរពាក្យគន្លឹះ ឬជ្រើសរើស Role ផ្សេង</p>
                           </td>
                         </tr>
                       ) : (
                         filteredUsers.map((u) => {
-                          const branchName =
-                            branches.find((b) => b.id === u.branch_id)?.name || "All Branches (HQ Central)";
                           const isSelf = u.id === currentUserID;
 
                           const roleBadge = () => {
                             switch (u.role) {
                               case "SUPER_ADMIN":
                                 return (
-                                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-purple-50 text-purple-700 border border-purple-200 shadow-2xs">
-                                    <Shield className="w-3.5 h-3.5 text-purple-600" />
-                                    <span>SUPER_ADMIN</span>
+                                  <span className="text-xs font-bold text-purple-700 whitespace-nowrap">
+                                    SUPER_ADMIN
                                   </span>
                                 );
                               case "BRANCH_ADMIN":
                                 return (
-                                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-blue-50 text-blue-700 border border-blue-200 shadow-2xs">
-                                    <Building2 className="w-3.5 h-3.5 text-blue-600" />
-                                    <span>BRANCH_ADMIN</span>
+                                  <span className="text-xs font-bold text-blue-700 whitespace-nowrap">
+                                    BRANCH_ADMIN
                                   </span>
                                 );
                               default:
                                 return (
-                                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs">
-                                    <Users className="w-3.5 h-3.5 text-emerald-600" />
-                                    <span>STAFF</span>
+                                  <span className="text-xs font-bold text-emerald-700 whitespace-nowrap">
+                                    STAFF
                                   </span>
                                 );
                             }
@@ -3018,60 +3825,40 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                           return (
                             <tr key={u.id} className="hover:bg-slate-50/70 transition-colors">
-                              <td className="py-4 px-6">
+                              <td className="py-3.5 px-6">
                                 <div className="flex items-center gap-3">
-                                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-100 to-slate-200 text-slate-800 flex items-center justify-center font-black text-sm border border-slate-200 shadow-2xs shrink-0">
-                                    {u.full_name?.slice(0, 2).toUpperCase() || "ST"}
-                                  </div>
-                                  <div>
+                                  <img
+                                    src="/admin-avatar.jpg"
+                                    alt={u.full_name}
+                                    className="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0"
+                                  />
+                                  <div className="min-w-0">
                                     <div className="flex items-center gap-2">
-                                      <span className="font-bold text-slate-900">{u.full_name}</span>
+                                      <span className="font-bold text-slate-900 truncate">{u.full_name}</span>
                                       {isSelf && (
-                                        <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-2xs font-extrabold uppercase">
-                                          អ្នកផ្ទាល់ (You)
+                                        <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold whitespace-nowrap">
+                                          {t("អ្នកផ្ទាល់", "You")}
                                         </span>
                                       )}
                                     </div>
-                                    <p className="font-mono text-xs text-slate-500 mt-0.5">@{u.username}</p>
+                                    <p className="text-xs text-slate-500 mt-0.5 font-mono truncate">
+                                      {u.phone || u.email}
+                                    </p>
                                   </div>
                                 </div>
                               </td>
 
-                              <td className="py-4 px-5">
-                                <div className="space-y-1">
-                                  <div className="flex items-center gap-1.5 text-xs text-slate-600">
-                                    <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                                    <span className="truncate max-w-[180px]">{u.email}</span>
-                                  </div>
-                                  {u.phone ? (
-                                    <div className="flex items-center gap-1.5 text-xs text-slate-600 font-mono">
-                                      <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                                      <span>{u.phone}</span>
-                                    </div>
-                                  ) : (
-                                    <span className="text-2xs text-slate-400 italic">គ្មានលេខទូរស័ព្ទ</span>
-                                  )}
-                                </div>
-                              </td>
+                              <td className="py-3.5 px-4 text-center">{roleBadge()}</td>
 
-                              <td className="py-4 px-5">
-                                <div className="flex items-center gap-1.5 text-slate-700 font-medium text-xs sm:text-sm">
-                                  <Building2 className="w-4 h-4 text-slate-400 shrink-0" />
-                                  <span>{branchName}</span>
-                                </div>
-                              </td>
-
-                              <td className="py-4 px-5 text-center">{roleBadge()}</td>
-
-                              <td className="py-4 px-5 text-center">
+                              <td className="py-3.5 px-4 text-center">
                                 <span
-                                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${u.status === "ACTIVE"
-                                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                      : "bg-rose-50 text-rose-700 border border-rose-200"
+                                  className={`inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap ${u.status === "ACTIVE"
+                                      ? "text-emerald-700"
+                                      : "text-rose-700"
                                     }`}
                                 >
                                   <span
-                                    className={`w-2 h-2 rounded-full ${u.status === "ACTIVE" ? "bg-emerald-500 animate-pulse" : "bg-rose-400"
+                                    className={`w-1.5 h-1.5 rounded-full ${u.status === "ACTIVE" ? "bg-emerald-500" : "bg-rose-400"
                                       }`}
                                   ></span>
                                   <span>{u.status === "ACTIVE" ? "ACTIVE" : "DISABLED"}</span>
@@ -3079,12 +3866,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               </td>
 
                               <td className="py-4 px-6 text-right">
-                                <div className="flex items-center justify-end gap-1.5">
+                                <div className="flex items-center justify-end gap-3">
                                   {/* Edit Staff Details & Reset Password */}
                                   <button
                                     onClick={() => handleOpenEditUser(u)}
                                     title="កែសម្រួលព័ត៌មាន និងប្តូរពាក្យសម្ងាត់ (Edit / Reset Password)"
-                                    className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer transition-colors"
+                                    className="text-slate-600 hover:text-slate-950 cursor-pointer transition-colors"
                                   >
                                     <Pencil className="w-4 h-4" />
                                   </button>
@@ -3094,9 +3881,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                     <button
                                       onClick={() => handleToggleUserStatus(u)}
                                       title={u.status === "ACTIVE" ? "ផ្អាកគណនី (Disable)" : "បើកគណនី (Enable)"}
-                                      className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${u.status === "ACTIVE"
-                                          ? "bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100"
-                                          : "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
+                                      className={`text-xs font-bold cursor-pointer transition-colors ${u.status === "ACTIVE"
+                                          ? "text-rose-600 hover:text-rose-800"
+                                          : "text-emerald-600 hover:text-emerald-800"
                                         }`}
                                     >
                                       {u.status === "ACTIVE" ? "Disable" : "Enable"}
@@ -3108,7 +3895,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                     <button
                                       onClick={() => handleOpenDeleteUser(u)}
                                       title="លុប ឬផ្អាកដំណើរការជាអចិន្ត្រៃយ៍ (Delete / Archive)"
-                                      className="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 cursor-pointer transition-colors"
+                                      className="text-rose-500 hover:text-rose-700 cursor-pointer transition-colors"
                                     >
                                       <Trash2 className="w-4 h-4" />
                                     </button>
@@ -3713,50 +4500,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="block text-slate-700 mb-1.5 font-bold">
-                    តួនាទី (System Role) <span className="text-rose-500">*</span>
-                  </label>
-                  <select
-                    value={userForm.role}
-                    onChange={(e) => {
-                      const nextRole = e.target.value as AdminUser["role"];
-                      setUserForm({
-                        ...userForm,
-                        role: nextRole,
-                        branch_id: nextRole === "SUPER_ADMIN" ? "" : userForm.branch_id || branches[0]?.id || "",
-                      });
-                    }}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-800 outline-none font-bold cursor-pointer focus:border-emerald-500"
-                  >
-                    <option value="STAFF">👤 STAFF (ផ្នែកលក់ & ស្តុកឡាន)</option>
-                    <option value="BRANCH_ADMIN">🏢 BRANCH_ADMIN (ប្រធាន Showroom សាខា)</option>
-                    <option value="SUPER_ADMIN">👑 SUPER_ADMIN (អភិបាលជាន់ខ្ពស់ HQ)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-slate-700 mb-1.5 font-bold">
-                    សាខា Showroom (Assigned Branch)
-                  </label>
-                  <select
-                    disabled={userForm.role === "SUPER_ADMIN"}
-                    value={userForm.role === "SUPER_ADMIN" ? "" : userForm.branch_id}
-                    onChange={(e) => setUserForm({ ...userForm, branch_id: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-800 outline-none font-bold cursor-pointer focus:border-emerald-500 disabled:opacity-50 disabled:bg-slate-100"
-                  >
-                    {userForm.role === "SUPER_ADMIN" ? (
-                      <option value="">🏢 គ្រប់សាខាទាំងអស់ (All Branches - HQ)</option>
-                    ) : (
-                      branches.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          📍 {b.name}
-                        </option>
-                      ))
-                    )}
-                  </select>
-                </div>
+              <div>
+                <label className="block text-slate-700 mb-1.5 font-bold">
+                  តួនាទី (System Role) <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  value={userForm.role}
+                  onChange={(e) => {
+                    const nextRole = e.target.value as AdminUser["role"];
+                    setUserForm({
+                      ...userForm,
+                      role: nextRole,
+                      branch_id: nextRole === "SUPER_ADMIN" ? "" : userForm.branch_id || branches[0]?.id || "",
+                    });
+                  }}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-800 outline-none font-bold cursor-pointer focus:border-emerald-500"
+                >
+                  <option value="STAFF">STAFF (ផ្នែកលក់ & ស្តុកឡាន)</option>
+                  <option value="BRANCH_ADMIN">BRANCH_ADMIN (អ្នកគ្រប់គ្រង)</option>
+                  <option value="SUPER_ADMIN">SUPER_ADMIN (អភិបាលជាន់ខ្ពស់)</option>
+                </select>
               </div>
 
               <div className="pt-4 border-t border-slate-100 flex justify-end gap-3">
@@ -3836,51 +4599,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="block text-slate-700 mb-1.5 font-bold">
-                    តួនាទី (System Role) <span className="text-rose-500">*</span>
-                  </label>
-                  <select
-                    disabled={selectedUserForEdit.id === currentUserID}
-                    value={editUserForm.role}
-                    onChange={(e) => {
-                      const nextRole = e.target.value as AdminUser["role"];
-                      setEditUserForm({
-                        ...editUserForm,
-                        role: nextRole,
-                        branch_id: nextRole === "SUPER_ADMIN" ? "" : editUserForm.branch_id || branches[0]?.id || "",
-                      });
-                    }}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-800 outline-none font-bold cursor-pointer focus:border-emerald-500 disabled:opacity-50"
-                  >
-                    <option value="STAFF">👤 STAFF (ផ្នែកលក់ & ស្តុកឡាន)</option>
-                    <option value="BRANCH_ADMIN">🏢 BRANCH_ADMIN (ប្រធាន Showroom សាខា)</option>
-                    <option value="SUPER_ADMIN">👑 SUPER_ADMIN (អភិបាលជាន់ខ្ពស់ HQ)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-slate-700 mb-1.5 font-bold">
-                    សាខា Showroom (Assigned Branch)
-                  </label>
-                  <select
-                    disabled={editUserForm.role === "SUPER_ADMIN"}
-                    value={editUserForm.role === "SUPER_ADMIN" ? "" : editUserForm.branch_id}
-                    onChange={(e) => setEditUserForm({ ...editUserForm, branch_id: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-800 outline-none font-bold cursor-pointer focus:border-emerald-500 disabled:opacity-50 disabled:bg-slate-100"
-                  >
-                    {editUserForm.role === "SUPER_ADMIN" ? (
-                      <option value="">🏢 គ្រប់សាខាទាំងអស់ (All Branches - HQ)</option>
-                    ) : (
-                      branches.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          📍 {b.name}
-                        </option>
-                      ))
-                    )}
-                  </select>
-                </div>
+              <div>
+                <label className="block text-slate-700 mb-1.5 font-bold">
+                  តួនាទី (System Role) <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  disabled={selectedUserForEdit.id === currentUserID}
+                  value={editUserForm.role}
+                  onChange={(e) => {
+                    const nextRole = e.target.value as AdminUser["role"];
+                    setEditUserForm({
+                      ...editUserForm,
+                      role: nextRole,
+                      branch_id: nextRole === "SUPER_ADMIN" ? "" : editUserForm.branch_id || branches[0]?.id || "",
+                    });
+                  }}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-800 outline-none font-bold cursor-pointer focus:border-emerald-500 disabled:opacity-50"
+                >
+                  <option value="STAFF">STAFF (ផ្នែកលក់ & ស្តុកឡាន)</option>
+                  <option value="BRANCH_ADMIN">BRANCH_ADMIN (អ្នកគ្រប់គ្រង)</option>
+                  <option value="SUPER_ADMIN">SUPER_ADMIN (អភិបាលជាន់ខ្ពស់)</option>
+                </select>
               </div>
 
               <div>

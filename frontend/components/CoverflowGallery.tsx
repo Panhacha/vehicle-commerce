@@ -72,7 +72,7 @@ export const CoverflowGallery: React.FC<CoverflowGalleryProps> = ({
     if (items.length <= 1 || isPaused) return;
     const timer = setInterval(() => {
       setActiveIndex((i) => (i + 1) % items.length);
-    }, 3500);
+    }, 2000);
     return () => clearInterval(timer);
   }, [items.length, isPaused]);
 
@@ -182,7 +182,7 @@ export const CoverflowGallery: React.FC<CoverflowGalleryProps> = ({
                 zIndex: 50 - abs * 10,
                 opacity,
                 transition:
-                  "transform 520ms cubic-bezier(0.22, 1, 0.36, 1), opacity 420ms ease",
+                  "transform 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease",
                 pointerEvents: isVisible ? "auto" : "none",
               }}
               className={`absolute w-[240px] sm:w-[320px] lg:w-[360px] h-[240px] sm:h-[290px] lg:h-[310px] rounded-[24px] overflow-hidden cursor-pointer border ${

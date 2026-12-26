@@ -82,6 +82,7 @@ func (h *Handler) InitRouter() *gin.Engine {
 			customer.POST("/password", h.ChangeCustomerPassword)
 			customer.GET("/orders", h.GetCustomerOrders)
 			customer.GET("/installments", h.GetCustomerInstallments)
+			customer.GET("/installment-schedules", h.GetCustomerInstallmentSchedules)
 			customer.GET("/trade-ins", h.GetCustomerTradeIns)
 		}
 
@@ -286,6 +287,16 @@ func (h *Handler) GetCustomerInstallments(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"data": apps})
+}
+
+func (h *Handler) GetCustomerInstallmentSchedules(c *gin.Context) {
+	userID := c.GetString("user_id")
+	schedules, err := h.svc.GetCustomerInstallmentSchedules(userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"data": schedules})
 }
 
 func (h *Handler) GetCustomerTradeIns(c *gin.Context) {
@@ -784,7 +795,12 @@ func (h *Handler) GetInstallmentSchedules(c *gin.Context) {
 }
 
 func (h *Handler) RecordInstallmentPayment(c *gin.Context) {
-	if err := h.svc.RecordInstallmentPayment(c.Param("id"), c.GetString("branch_id"), c.GetString("user_id")); err != nil {
+	var body struct {
+		PaymentMethod string `json:"payment_method"`
+		PaidAt        string `json:"paid_at"`
+	}
+	_ = c.ShouldBindJSON(&body)
+	if err := h.svc.RecordInstallmentPayment(c.Param("id"), c.GetString("branch_id"), c.GetString("user_id"), body.PaymentMethod, body.PaidAt); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Pending installment payment not found"})
 			return

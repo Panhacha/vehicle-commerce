@@ -294,9 +294,9 @@ export const Hero: React.FC<HeroProps> = ({
               >
                 {/* Left Content Column */}
                 <div className="lg:col-span-5 px-6 py-8 sm:px-12 lg:pl-16 xl:pl-24 lg:pr-10 lg:py-16 space-y-4 text-center lg:text-left order-2 lg:order-1">
-                  <h1 className="text-2xl sm:text-4xl lg:text-[44px] font-black text-slate-900 tracking-tight leading-[1.15]">
+                  <h1 className="text-2xl sm:text-3xl lg:text-[40px] font-black text-slate-900 tracking-normal leading-[1.42]">
                     {t(slide.titleKm, slide.titleEn)}{" "}
-                    <span className="text-blue-gradient block mt-1 pb-1">
+                    <span className="text-blue-gradient block mt-1.5 pt-0.5 pb-2 leading-[1.42]">
                       {t(slide.highlightKm, slide.highlightEn)}
                     </span>
                   </h1>

@@ -3,6 +3,8 @@ package repository
 import (
 	"database/sql"
 	"fmt"
+	"strings"
+	"time"
 
 	"vehicle-commerce/backend/internal/domain"
 
@@ -281,20 +283,35 @@ func addStockMovement(tx *sql.Tx, branchID, productID, transferID, movementType 
 	return err
 }
 
-func (db *DB) RecordInstallmentPayment(scheduleID, branchID, actorID string) error {
+func (db *DB) RecordInstallmentPayment(scheduleID, branchID, actorID, paymentMethod, paidAtStr string) error {
+	_, _ = db.Exec(`ALTER TABLE installment_payment_schedules ADD COLUMN IF NOT EXISTS payment_method VARCHAR(40) NOT NULL DEFAULT ''`)
+	method := strings.ToUpper(strings.TrimSpace(paymentMethod))
+	if method != "QR_CODE" && method != "IN_PERSON" {
+		method = "IN_PERSON"
+	}
+
+	paidAt := time.Now()
+	if raw := strings.TrimSpace(paidAtStr); raw != "" {
+		if parsed, err := time.Parse("2006-01-02", raw); err == nil {
+			paidAt = parsed
+		} else if parsed, err := time.Parse(time.RFC3339, raw); err == nil {
+			paidAt = parsed
+		}
+	}
+
 	tx, err := db.Begin()
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
 
-	var scheduleBranchID string
+	var scheduleBranchID, appID string
 	err = tx.QueryRow(`
-		SELECT ia.branch_id
+		SELECT ia.branch_id, ps.installment_application_id::text
 		FROM installment_payment_schedules ps
 		JOIN installment_applications ia ON ia.id = ps.installment_application_id
 		WHERE ps.id = $1 AND ps.status IN ('PENDING', 'OVERDUE')
-		FOR UPDATE OF ps`, scheduleID).Scan(&scheduleBranchID)
+		FOR UPDATE OF ps`, scheduleID).Scan(&scheduleBranchID, &appID)
 	if err != nil {
 		return err
 	}
@@ -302,8 +319,9 @@ func (db *DB) RecordInstallmentPayment(scheduleID, branchID, actorID string) err
 		return sql.ErrNoRows
 	}
 	result, err := tx.Exec(`
-		UPDATE installment_payment_schedules SET status = 'PAID', paid_at = NOW()
-		WHERE id = $1 AND status IN ('PENDING', 'OVERDUE')`, scheduleID)
+		UPDATE installment_payment_schedules
+		SET status = 'PAID', paid_at = $3, payment_method = $2
+		WHERE id = $1 AND status IN ('PENDING', 'OVERDUE')`, scheduleID, method, paidAt)
 	if err != nil {
 		return err
 	}
@@ -314,10 +332,21 @@ func (db *DB) RecordInstallmentPayment(scheduleID, branchID, actorID string) err
 	if rows == 0 {
 		return sql.ErrNoRows
 	}
+
+	// Automatically settle loan application if all monthly schedules are paid
+	_, _ = tx.Exec(`
+		UPDATE installment_applications
+		SET status = 'SETTLED', updated_at = NOW()
+		WHERE id::text = $1
+		  AND NOT EXISTS (
+			SELECT 1 FROM installment_payment_schedules
+			WHERE installment_application_id::text = $1 AND status <> 'PAID'
+		  )`, appID)
+
 	_, err = tx.Exec(`
-		INSERT INTO audit_logs (id, user_id, branch_id, action, entity_name, entity_id, created_at)
-		VALUES ($1, NULLIF($2, '')::uuid, $3, 'INSTALLMENT_PAYMENT_RECORDED', 'installment_payment_schedules', $4, NOW())`,
-		uuid.New().String(), actorID, scheduleBranchID, scheduleID)
+		INSERT INTO audit_logs (id, user_id, branch_id, action, entity_name, entity_id, changes, created_at)
+		VALUES ($1, NULLIF($2, '')::uuid, $3, 'INSTALLMENT_PAYMENT_RECORDED', 'installment_payment_schedules', $4, jsonb_build_object('payment_method', $5::text), NOW())`,
+		uuid.New().String(), actorID, scheduleBranchID, scheduleID, method)
 	if err != nil {
 		return err
 	}

@@ -374,16 +374,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                 title={customer?.full_name || t("គណនីរបស់ខ្ញុំ", "My Profile")}
                 aria-label="My Profile"
               >
-                {customer?.avatar_url ? (
-                  <img
-                    src={customer.avatar_url}
-                    alt={customer.full_name || "Profile"}
-                    className="w-full h-full object-cover"
-                    referrerPolicy="no-referrer"
-                  />
-                ) : (
-                  customer?.full_name?.charAt(0)?.toUpperCase() || <User className="w-3.5 h-3.5" />
-                )}
+                <img
+                  src={customer?.avatar_url || "/default-avatar-v4.jpg"}
+                  alt={customer?.full_name || "Profile"}
+                  onError={(e) => {
+                    if (!e.currentTarget.src.includes("default-avatar-v4.jpg")) {
+                      e.currentTarget.src = "/default-avatar-v4.jpg";
+                    }
+                  }}
+                  className="w-full h-full object-cover"
+                  referrerPolicy="no-referrer"
+                />
               </Link>
             ) : (
               <button

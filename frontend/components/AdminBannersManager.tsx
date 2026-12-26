@@ -228,32 +228,32 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
                 </span>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => moveSlide(idx, -1)}
                   disabled={idx === 0}
-                  className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-35 cursor-pointer"
+                  className="text-slate-600 hover:text-slate-950 disabled:opacity-35 cursor-pointer"
                   title="Move Up"
                 >
-                  <ArrowUp className="w-3.5 h-3.5" />
+                  <ArrowUp className="w-4 h-4" />
                 </button>
                 <button
                   type="button"
                   onClick={() => moveSlide(idx, 1)}
                   disabled={idx === items.length - 1}
-                  className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-35 cursor-pointer"
+                  className="text-slate-600 hover:text-slate-950 disabled:opacity-35 cursor-pointer"
                   title="Move Down"
                 >
-                  <ArrowDown className="w-3.5 h-3.5" />
+                  <ArrowDown className="w-4 h-4" />
                 </button>
                 <button
                   type="button"
                   onClick={() => updateSlide(idx, { active: !slide.active })}
-                  className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 cursor-pointer ${
+                  className={`text-xs font-bold flex items-center gap-1 cursor-pointer ${
                     slide.active
-                      ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-                      : "bg-slate-100 border-slate-200 text-slate-600"
+                      ? "text-emerald-700 hover:text-emerald-900"
+                      : "text-slate-500 hover:text-slate-800"
                   }`}
                 >
                   {slide.active ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
@@ -262,10 +262,10 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
                 <button
                   type="button"
                   onClick={() => removeSlide(idx)}
-                  className="p-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 cursor-pointer"
+                  className="text-rose-500 hover:text-rose-700 cursor-pointer"
                   title="Delete Slide"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-4 h-4" />
                 </button>
               </div>
             </div>

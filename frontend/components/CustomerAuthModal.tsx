@@ -966,16 +966,17 @@ export const CustomerAuthModal: React.FC = () => {
               {/* Show imported Google photo + name + email */}
               <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#F5F5F7] border border-[#E5E5EA]">
                 <div className="w-12 h-12 rounded-full bg-[#1D1D1F] text-white font-semibold text-base flex items-center justify-center overflow-hidden shrink-0">
-                  {customer.avatar_url ? (
-                    <img
-                      src={customer.avatar_url}
-                      alt={customer.full_name}
-                      className="w-full h-full object-cover"
-                      referrerPolicy="no-referrer"
-                    />
-                  ) : (
-                    customer.full_name?.charAt(0)?.toUpperCase() || "U"
-                  )}
+                  <img
+                    src={customer.avatar_url || "/default-avatar-v4.jpg"}
+                    alt={customer.full_name}
+                    onError={(e) => {
+                      if (!e.currentTarget.src.includes("default-avatar-v4.jpg")) {
+                        e.currentTarget.src = "/default-avatar-v4.jpg";
+                      }
+                    }}
+                    className="w-full h-full object-cover"
+                    referrerPolicy="no-referrer"
+                  />
                 </div>
                 <div className="min-w-0">
                   <div className="text-[14px] font-semibold text-[#1D1D1F] truncate">

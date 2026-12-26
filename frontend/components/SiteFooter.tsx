@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { useLanguage } from "./LanguageContext";
+import { AnimatedFooterSearch } from "./AnimatedFooterSearch";
 
 export function SiteFooter() {
   const { t } = useLanguage();
@@ -58,22 +59,11 @@ export function SiteFooter() {
                 "Cambodia’s modern multi-branch vehicle showroom — transparent pricing, easy financing, and verified Bakong KHQR checkout."
               )}
             </p>
-            <form onSubmit={handleSearch} className="w-full max-w-xs relative pt-1">
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t("ស្វែងរកតាមម៉ាក ឬម៉ូដែល...", "Search make or model...")}
-                className="w-full h-10 pl-4 pr-10 rounded-full bg-white text-[#1D1D1F] placeholder:text-[#86868B] text-[13px] border border-[#E5E5EA] focus:outline-none focus:border-[#0071E3] transition-colors"
-              />
-              <button
-                type="submit"
-                aria-label="Search cars"
-                className="absolute right-3 top-[calc(50%+2px)] -translate-y-1/2 text-[#6E6E73] hover:text-[#0071E3] cursor-pointer transition-colors"
-              >
-                <Search className="w-4 h-4" />
-              </button>
-            </form>
+            <AnimatedFooterSearch
+              value={query}
+              onChange={setQuery}
+              onSubmit={handleSearch}
+            />
           </div>
 
           {/* Col 2: Vehicles & Navigation */}

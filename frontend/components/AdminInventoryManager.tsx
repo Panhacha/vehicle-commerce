@@ -982,12 +982,6 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
             <h3 className="text-base font-black text-slate-900">
               {t("គ្រប់គ្រង Product និងស្តុក ១០០%", "100% Catalog & Stock Control")}
             </h3>
-            <p className="text-xs text-slate-500">
-              {t(
-                `ជ្រើសរើសមើលតាមស្ថានភាពស្តុក ឬការលក់ (${pageSize === 0 ? "បង្ហាញទាំងអស់" : `បង្ហាញម្តង ${pageSize} គ្រឿង`}) ហើយអាចបង្កើត កែប្រែ ឬលាក់ Product បានភ្លាមៗ`,
-                `Filter by stock or sales status (${pageSize === 0 ? "Showing all" : `${pageSize} per page`}) and create, edit, or hide products anytime.`
-              )}
-            </p>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
@@ -1019,14 +1013,6 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
             </button>
             <button
               type="button"
-              onClick={onOpenTransfer}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold cursor-pointer"
-            >
-              <ArrowRightLeft className="w-3.5 h-3.5 text-blue-600" />
-              <span>{t("ផ្ទេរស្តុក", "Transfer")}</span>
-            </button>
-            <button
-              type="button"
               onClick={reloadAdminProducts}
               disabled={refreshing}
               className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
@@ -1037,8 +1023,8 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
           </div>
         </div>
 
-        {/* Smart Selector Pills */}
-        <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-slate-100">
+        {/* Smart Selector Links */}
+        <div className="flex items-center gap-4 flex-wrap pt-2 border-t border-slate-100">
           {smartPills.map((pill) => {
             const active = smartFilter === pill.id;
             return (
@@ -1046,17 +1032,14 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
                 key={pill.id}
                 type="button"
                 onClick={() => setSmartFilter(pill.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer border ${active
-                    ? "bg-slate-900 text-amber-400 border-slate-900 shadow-xs"
-                    : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                className={`py-1 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${active
+                    ? "text-[#09090B] underline underline-offset-4"
+                    : "text-slate-500 hover:text-slate-900"
                   }`}
               >
                 <span>{pill.label}</span>
-                <span
-                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-black ${active ? "bg-amber-400 text-slate-950" : "bg-white text-slate-700 border border-slate-200"
-                    }`}
-                >
-                  {pill.count}
+                <span className={`text-[11px] font-mono font-bold ${active ? "text-blue-600" : "text-slate-400"}`}>
+                  ({pill.count})
                 </span>
               </button>
             );
@@ -1555,13 +1538,13 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
                         </td>
                         <td className="py-3.5 px-3 text-center">
                           <span
-                            className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${!p.is_active
-                                ? "bg-slate-100 text-slate-600 border-slate-200"
+                            className={`text-xs font-bold whitespace-nowrap ${!p.is_active
+                                ? "text-slate-500"
                                 : p.availStock === 0
-                                  ? "bg-rose-50 text-rose-700 border-rose-200"
+                                  ? "text-rose-600"
                                   : p.availStock <= 2
-                                    ? "bg-amber-50 text-amber-700 border-amber-200"
-                                    : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                    ? "text-blue-600"
+                                    : "text-emerald-700"
                               }`}
                           >
                             {!p.is_active
@@ -1575,22 +1558,22 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
                         </td>
                         {currentRole !== "STAFF" && (
                           <td className="py-3.5 px-4 text-right">
-                            <div className="inline-flex items-center gap-1.5">
+                            <div className="inline-flex items-center gap-3">
                               <button
                                 type="button"
                                 onClick={() => openEditModal(p)}
-                                className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs inline-flex items-center gap-1 cursor-pointer"
+                                className="text-slate-700 hover:text-slate-950 font-bold text-xs inline-flex items-center gap-1 cursor-pointer"
                               >
-                                <Pencil className="w-3 h-3" />
+                                <Pencil className="w-3.5 h-3.5" />
                                 <span>{t("កែប្រែ", "Edit")}</span>
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleToggleVisibility(p)}
                                 title={p.is_active ? t("លាក់ពី Storefront", "Hide from storefront") : t("បង្ហាញលើ Storefront", "Show on storefront")}
-                                className={`px-2.5 py-1.5 rounded-lg font-bold text-xs inline-flex items-center gap-1 border cursor-pointer ${p.is_active
-                                    ? "border-slate-200 text-slate-600 hover:bg-slate-100"
-                                    : "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                className={`font-bold text-xs inline-flex items-center gap-1 cursor-pointer ${p.is_active
+                                    ? "text-slate-500 hover:text-slate-800"
+                                    : "text-emerald-700 hover:text-emerald-900"
                                   }`}
                               >
                                 {p.is_active ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -1601,7 +1584,7 @@ export const AdminInventoryManager: React.FC<AdminInventoryManagerProps> = ({
                                   type="button"
                                   onClick={() => handleDeleteProduct(p)}
                                   title={t("លុប ឬបិទ", "Delete or archive")}
-                                  className="p-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer"
+                                  className="text-rose-500 hover:text-rose-700 cursor-pointer"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>

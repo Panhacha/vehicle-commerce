@@ -18,10 +18,12 @@ import {
   ChevronRight,
   Car,
   Package,
-  ExternalLink
+  ExternalLink,
+  Printer,
 } from "lucide-react";
 import { API_BASE } from "@/lib/api";
 import { useLanguage } from "@/components/LanguageContext";
+import { PaymentReceiptModal, PaymentReceiptData } from "@/components/PaymentReceiptModal";
 
 export interface OrderTrackingTimelineProps {
   orderNo: string;
@@ -120,6 +122,7 @@ export const OrderTrackingTimeline: React.FC<OrderTrackingTimelineProps> = ({
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
   const [copied, setCopied] = useState(false);
+  const [receiptData, setReceiptData] = useState<PaymentReceiptData | null>(null);
   const [activeTab, setActiveTab] = useState<"TIMELINE" | "DETAILS">("TIMELINE");
 
   // Fetch / Sync order from API
@@ -316,17 +319,47 @@ export const OrderTrackingTimeline: React.FC<OrderTrackingTimelineProps> = ({
             </p>
           </div>
 
-          {/* Clean Refresh Action */}
-          <div className="print:hidden flex sm:flex-col items-center sm:items-end justify-between gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => fetchOrder(false)}
-              disabled={isRefreshing}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full btn-blue-gradient text-xs font-semibold cursor-pointer disabled:opacity-60"
+          {/* Clean Refresh & Official Receipt Actions */}
+          <div className="print:hidden flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2">
+              {order && (order.payment_status === "PAID" || order.payment_status === "PARTIAL" || Number(order.paid_amount || 0) > 0) && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setReceiptData({
+                      receiptNo: `REC-${orderNo}`,
+                      orderNo: orderNo || order.order_no,
+                      customerName: order.customer_name || "Customer",
+                      customerPhone: order.customer_phone,
+                      branchName: order.branch_name,
+                      itemLabel:
+                        vehicleName ||
+                        order.vehicle_name ||
+                        order.items?.[0]?.product_name ||
+                        order.items?.[0]?.item_name ||
+                        "Vehicle Payment",
+                      amount: Number(order.paid_amount || order.total_amount || 0),
+                      paymentMethod: order.payment_method,
+                      paymentStatus: order.payment_status || "PAID",
+                      paidAt: order.created_at,
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer shadow-xs"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>{t("វិក្កយបត្របង់ប្រាក់", "Payment Receipt")}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => fetchOrder(false)}
+                disabled={isRefreshing}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full btn-blue-gradient text-xs font-semibold cursor-pointer disabled:opacity-60"
             >
             <RotateCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
             <span>{isRefreshing ? "Syncing..." : "Refresh"}</span>
           </button>
+          </div>
           <div className="text-[11px] text-[#86868B] font-mono">
             {lastUpdated.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}
           </div>
@@ -359,7 +392,7 @@ export const OrderTrackingTimeline: React.FC<OrderTrackingTimelineProps> = ({
         
         {/* Dynamic Highlight Card for Current Active Milestone */}
         {currentStageIndex === 2 && (
-          <div className="p-4 sm:p-5 rounded-2xl bg-[#F0F7FF] border border-[#BFDBFE] flex items-start gap-4">
+          <div className="py-2 flex items-start gap-4">
             <div className="w-10 h-10 rounded-xl btn-blue-gradient flex items-center justify-center shrink-0">
               <FileCheck className="w-5 h-5 text-white" />
             </div>
@@ -503,30 +536,24 @@ export const OrderTrackingTimeline: React.FC<OrderTrackingTimelineProps> = ({
                     )}
                   </div>
 
-                  <div
-                    className={`px-4 py-3 rounded-2xl border flex items-center justify-between gap-3 ${
-                      isCurrent
-                        ? "bg-[#F0F7FF] border-[#BFDBFE]"
-                        : "bg-[#F5F5F7] border-[#E5E5EA]"
-                    }`}
-                  >
+                  <div className="py-2.5 flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="font-bold text-xs sm:text-sm text-[#1D1D1F]">
+                      <div className={`font-bold text-xs sm:text-sm ${isCurrent ? "text-[#0071E3]" : "text-[#1D1D1F]"}`}>
                         {t(stg.titleKh, stg.titleEn)}
                       </div>
                     </div>
                     {isPast && (
-                      <span className="px-2.5 py-0.5 rounded-full text-[10.5px] bg-emerald-100 text-emerald-700 font-bold shrink-0">
+                      <span className="text-[11px] text-emerald-700 font-bold shrink-0">
                         {t("រួចរាល់", "Done")}
                       </span>
                     )}
                     {isCurrent && (
-                      <span className="px-2.5 py-0.5 rounded-full text-[10.5px] bg-[#0071E3] text-white font-bold shrink-0">
+                      <span className="text-[11px] text-[#0071E3] font-bold shrink-0">
                         {t("កំពុងដំណើរការ", "In Progress")}
                       </span>
                     )}
                     {!isPast && !isCurrent && (
-                      <span className="text-[10.5px] text-[#86868B] font-medium shrink-0">
+                      <span className="text-[11px] text-[#86868B] font-medium shrink-0">
                         {t("រង់ចាំ", "Pending")}
                       </span>
                     )}
@@ -546,7 +573,7 @@ export const OrderTrackingTimeline: React.FC<OrderTrackingTimelineProps> = ({
 
           <a
             href="tel:+85523888999"
-            className="px-4 py-2 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] border border-[#E5E5EA] text-[#1D1D1F] text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
+            className="text-[#1D1D1F] hover:text-[#0071E3] text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
           >
             <Phone className="w-3.5 h-3.5 text-[#0071E3]" />
             <span>+855 23 888 999</span>
@@ -555,6 +582,10 @@ export const OrderTrackingTimeline: React.FC<OrderTrackingTimelineProps> = ({
 
       </div>
 
+      <PaymentReceiptModal
+        receipt={receiptData}
+        onClose={() => setReceiptData(null)}
+      />
     </div>
   );
 };

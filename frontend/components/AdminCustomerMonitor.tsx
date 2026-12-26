@@ -210,17 +210,17 @@ export const AdminCustomerMonitor: React.FC<AdminCustomerMonitorProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700">
+          <div className="flex items-center gap-4 flex-wrap">
+            <div className="text-xs font-bold text-slate-700">
               {t("សរុប", "Total")}: <span className="font-mono text-blue-600">{customers.length}</span>
             </div>
-            <div className="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-700">
+            <div className="text-xs font-bold text-emerald-700">
               {t("សកម្ម", "Active")}: <span className="font-mono">{stats.active}</span>
             </div>
-            <div className="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700">
+            <div className="text-xs font-bold text-rose-700">
               {t("បានបិទ", "Disabled")}: <span className="font-mono">{stats.disabled}</span>
             </div>
-            <div className="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-800">
+            <div className="text-xs font-bold text-blue-700">
               {t(`អ្នកធ្លាប់ទិញ (${stats.buyers})`, `Buyers (${stats.buyers})`)}:{" "}
               <span className="font-mono">${stats.totalRevenue.toLocaleString()}</span>
             </div>
@@ -284,18 +284,17 @@ export const AdminCustomerMonitor: React.FC<AdminCustomerMonitorProps> = ({
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-50 text-slate-600 font-extrabold uppercase tracking-wider text-xs border-b border-slate-200">
               <tr>
-                <th className="py-4 px-5">{t("អតិថិជន", "Customer")}</th>
-                <th className="py-4 px-4">{t("ទំនាក់ទំនង និងអាសយដ្ឋាន", "Contact & Address")}</th>
-                <th className="py-4 px-4">{t("ការបញ្ជាទិញ និងចំណាយ", "Orders & Spend")}</th>
-                <th className="py-4 px-4">{t("ការចូលប្រើប្រាស់", "Login & Tracking")}</th>
-                <th className="py-4 px-4 text-center">{t("ស្ថានភាព", "Status")}</th>
-                <th className="py-4 px-5 text-right">{t("គ្រប់គ្រង", "Manage")}</th>
+                <th className="py-3.5 px-5">{t("អតិថិជន", "Customer")}</th>
+                <th className="py-3.5 px-4">{t("ការបញ្ជាទិញ និងចំណាយ", "Orders & Spend")}</th>
+                <th className="py-3.5 px-4">{t("ថ្ងៃចុះឈ្មោះ", "Joined")}</th>
+                <th className="py-3.5 px-4 text-center">{t("ស្ថានភាព", "Status")}</th>
+                <th className="py-3.5 px-5 text-right">{t("គ្រប់គ្រង", "Manage")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-800">
               {filteredCustomers.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-500">
+                  <td colSpan={5} className="py-12 text-center text-slate-500">
                     <Users className="w-10 h-10 text-slate-300 mx-auto mb-2" />
                     <p className="font-bold">{t("មិនមានគណនីអតិថិជនត្រូវនឹងលក្ខខណ្ឌស្វែងរកឡើយ", "No customer accounts match your search filters")}</p>
                   </td>
@@ -303,63 +302,41 @@ export const AdminCustomerMonitor: React.FC<AdminCustomerMonitorProps> = ({
               ) : (
                 filteredCustomers.map((c) => (
                   <tr key={c.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-4 px-5">
+                    <td className="py-3.5 px-5">
                       <button
                         type="button"
                         onClick={() => handleInspectCustomer(c)}
                         className="flex items-center gap-3 text-left group cursor-pointer"
                         title={t("មើលប្រវត្តិ និងទិន្នន័យអតិថិជន", "View customer profile & history")}
                       >
-                        {c.avatar_url ? (
-                          <img
-                            src={c.avatar_url}
-                            alt={c.full_name}
-                            className="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0 bg-slate-100"
-                          />
-                        ) : (
-                          <div className="w-10 h-10 rounded-full bg-slate-900 text-amber-400 font-black text-sm flex items-center justify-center shrink-0">
-                            {c.full_name?.charAt(0)?.toUpperCase() || "C"}
+                        <img
+                          src={c.avatar_url || "/default-avatar-v4.jpg"}
+                          alt={c.full_name}
+                          ref={(img) => {
+                            if (img && img.complete && img.naturalWidth === 0 && !img.src.includes("default-avatar-v4.jpg")) {
+                              img.src = "/default-avatar-v4.jpg";
+                            }
+                          }}
+                          onError={(e) => {
+                            if (!e.currentTarget.src.includes("default-avatar-v4.jpg")) {
+                              e.currentTarget.src = "/default-avatar-v4.jpg";
+                            }
+                          }}
+                          className="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0 bg-slate-100"
+                        />
+                        <div className="min-w-0">
+                          <div className="font-bold text-slate-900 group-hover:text-blue-600 transition-colors truncate">
+                            {c.full_name}
                           </div>
-                        )}
-                        <div>
-                          <div className="font-bold text-slate-900 group-hover:text-blue-600 transition-colors">{c.full_name}</div>
-                          <div className="text-[11px] font-mono text-slate-400">@{c.username}</div>
-                          {c.national_id && (
-                            <div className="text-[10px] font-mono text-blue-600 mt-0.5">
-                              ID: {c.national_id}
-                            </div>
-                          )}
+                          <div className="text-xs font-mono text-slate-500 truncate mt-0.5">
+                            {c.phone || (c.email && !c.email.endsWith("@customer.drivex.local") ? c.email : "-")}
+                          </div>
                         </div>
                       </button>
                     </td>
 
-                    <td className="py-4 px-4 space-y-1 text-xs">
-                      <div className="flex items-center gap-1.5 font-mono text-slate-700 font-bold">
-                        <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span>{c.phone}</span>
-                      </div>
-                      {c.email && !c.email.endsWith("@customer.drivex.local") && (
-                        <div className="flex items-center gap-1.5 text-slate-500">
-                          <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span className="truncate max-w-[180px]">{c.email}</span>
-                        </div>
-                      )}
-                      {c.address && (
-                        <div className="flex items-center gap-1.5 text-slate-500">
-                          <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span className="truncate max-w-[190px]">{c.address}</span>
-                        </div>
-                      )}
-                      {c.preferred_branch_name && (
-                        <div className="flex items-center gap-1.5 text-amber-600 font-semibold">
-                          <Building2 className="w-3.5 h-3.5 shrink-0" />
-                          <span className="truncate max-w-[180px]">{c.preferred_branch_name}</span>
-                        </div>
-                      )}
-                    </td>
-
-                    <td className="py-4 px-4">
-                      <div className="font-mono font-black text-slate-900">
+                    <td className="py-3.5 px-4">
+                      <div className="font-mono font-bold text-slate-900">
                         ${Number(c.total_spent || 0).toLocaleString()}
                       </div>
                       <div className="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5">
@@ -367,54 +344,35 @@ export const AdminCustomerMonitor: React.FC<AdminCustomerMonitorProps> = ({
                         {c.installment_count > 0 && (
                           <span className="text-blue-600 font-bold">• {c.installment_count} {t("បង់រំលស់", "loans")}</span>
                         )}
-                        {c.trade_in_count > 0 && (
-                          <span className="text-emerald-600 font-bold">• {c.trade_in_count} {t("ប្តូររថយន្ត", "trade-in")}</span>
-                        )}
                       </div>
                     </td>
 
-                    <td className="py-4 px-4 text-xs text-slate-500 space-y-1">
-                      <div className="flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span>
-                          {t("ចុះឈ្មោះ", "Joined")}: {new Date(c.created_at).toLocaleDateString()}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1 text-[11px]">
-                        <Activity className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                        <span>
-                          {t("ចូលចុងក្រោយ", "Last Login")}:{" "}
-                          {c.last_login_at
-                            ? new Date(c.last_login_at).toLocaleString()
-                            : t("មិនទាន់មាន", "No log yet")}
-                        </span>
-                      </div>
+                    <td className="py-3.5 px-4 text-xs font-mono text-slate-500 whitespace-nowrap">
+                      {new Date(c.created_at).toLocaleDateString()}
                     </td>
 
-                    <td className="py-4 px-4 text-center">
+                    <td className="py-3.5 px-4 text-center">
                       <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${
-                          c.status === "ACTIVE"
-                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                            : "bg-rose-50 text-rose-700 border-rose-200"
+                        className={`inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap ${
+                          c.status === "ACTIVE" ? "text-emerald-700" : "text-rose-700"
                         }`}
                       >
-                        {c.status === "ACTIVE" ? (
-                          <ShieldCheck className="w-3.5 h-3.5" />
-                        ) : (
-                          <ShieldAlert className="w-3.5 h-3.5" />
-                        )}
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            c.status === "ACTIVE" ? "bg-emerald-500" : "bg-rose-400"
+                          }`}
+                        ></span>
                         <span>{c.status}</span>
                       </span>
                     </td>
 
-                    <td className="py-4 px-5 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
+                    <td className="py-3.5 px-5 text-right">
+                      <div className="flex items-center justify-end gap-3">
                         <button
                           type="button"
                           onClick={() => handleInspectCustomer(c)}
                           title={t("មើលប្រវត្តិ និងតាមដានសកម្មភាព ១០០%", "Inspect 360° Activity")}
-                          className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                          className="text-blue-600 hover:text-blue-800 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>{t("តាមដាន", "Track")}</span>
@@ -423,10 +381,10 @@ export const AdminCustomerMonitor: React.FC<AdminCustomerMonitorProps> = ({
                         <button
                           type="button"
                           onClick={() => handleToggleStatus(c)}
-                          className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${
+                          className={`text-xs font-bold cursor-pointer ${
                             c.status === "ACTIVE"
-                              ? "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100"
-                              : "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                              ? "text-rose-600 hover:text-rose-800"
+                              : "text-emerald-600 hover:text-emerald-800"
                           }`}
                         >
                           {c.status === "ACTIVE" ? t("ផ្អាក", "Suspend") : t("បើកវិញ", "Activate")}
@@ -441,7 +399,7 @@ export const AdminCustomerMonitor: React.FC<AdminCustomerMonitorProps> = ({
                                 setResetPasswordVal("");
                               }}
                               title={t("ប្តូរលេខសម្ងាត់ថ្មីជូនអតិថិជន", "Reset Customer Password")}
-                              className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                              className="text-slate-500 hover:text-slate-900 cursor-pointer"
                             >
                               <KeyRound className="w-4 h-4" />
                             </button>
@@ -450,7 +408,7 @@ export const AdminCustomerMonitor: React.FC<AdminCustomerMonitorProps> = ({
                               type="button"
                               onClick={() => handleDeleteCustomer(c)}
                               title={t("លុប ឬផ្អាកគណនី", "Delete or Suspend Account")}
-                              className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 cursor-pointer"
+                              className="text-rose-500 hover:text-rose-700 cursor-pointer"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -478,17 +436,18 @@ export const AdminCustomerMonitor: React.FC<AdminCustomerMonitorProps> = ({
           >
             <div className="p-5 sm:p-6 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
               <div className="flex items-center gap-3">
-                {activityData?.profile.avatar_url ? (
+                {activityData && (
                   <img
-                    src={activityData.profile.avatar_url}
+                    src={activityData.profile.avatar_url || "/default-avatar-v4.jpg"}
                     alt={activityData.profile.full_name}
+                    onError={(e) => {
+                      if (!e.currentTarget.src.includes("default-avatar-v4.jpg")) {
+                        e.currentTarget.src = "/default-avatar-v4.jpg";
+                      }
+                    }}
                     className="w-11 h-11 rounded-full object-cover border border-slate-200 shrink-0 bg-slate-100"
                   />
-                ) : activityData ? (
-                  <div className="w-11 h-11 rounded-full bg-slate-900 text-amber-400 font-black text-sm flex items-center justify-center shrink-0">
-                    {activityData.profile.full_name?.charAt(0)?.toUpperCase() || "C"}
-                  </div>
-                ) : null}
+                )}
                 <div>
                   <h3 className="text-lg font-black text-slate-900">
                     {t("តាមដានសកម្មភាពអតិថិជន ៣៦០°", "Customer 360° Activity Monitor")}

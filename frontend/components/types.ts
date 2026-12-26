@@ -160,13 +160,18 @@ export interface InstallmentPaymentSchedule {
   id: string;
   customer_id: string;
   customer_name: string;
+  customer_phone?: string;
   order_no: string;
   branch_id: string;
   branch_name: string;
+  term_months?: number;
+  loan_amount?: number;
   due_date: string;
   monthly_amount: number;
   payment_status: string;
+  payment_method?: string;
   overdue_days: number;
+  paid_at?: string;
 }
 
 export interface AdminUser {

@@ -542,9 +542,15 @@ func (db *DB) UpdateInstallmentStatus(id, status, notes, branchID, reviewerID st
 				(id, installment_application_id, customer_id, due_date, amount)
 			SELECT uuid_generate_v4(), ia.id, ia.customer_id,
 			       (CURRENT_DATE + (months.month_offset || ' months')::interval)::date,
-			       ia.monthly_installment
+			       GREATEST(
+			         COALESCE(
+			           NULLIF(ia.monthly_installment, 0),
+			           ROUND(GREATEST(ia.loan_amount, ia.vehicle_price - ia.down_payment, 1) / GREATEST(ia.term_months, 1), 2)
+			         ),
+			         0.01
+			       )
 			FROM installment_applications ia
-			CROSS JOIN generate_series(1, ia.term_months) AS months(month_offset)
+			CROSS JOIN generate_series(1, GREATEST(ia.term_months, 1)) AS months(month_offset)
 			WHERE ia.id = $1
 			ON CONFLICT (installment_application_id, due_date) DO NOTHING`, id)
 		if err != nil {

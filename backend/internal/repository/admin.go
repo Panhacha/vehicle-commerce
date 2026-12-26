@@ -141,6 +141,7 @@ func (db *DB) DeleteAdminUser(id, actorID string) error {
 }
 
 func (db *DB) GetInstallmentSchedules(branchID, status string) ([]domain.InstallmentPaymentSchedule, error) {
+	_, _ = db.Exec(`ALTER TABLE installment_payment_schedules ADD COLUMN IF NOT EXISTS payment_method VARCHAR(40) NOT NULL DEFAULT ''`)
 	if _, err := db.Exec(`
 		UPDATE installment_payment_schedules
 		SET status = 'OVERDUE'
@@ -148,8 +149,9 @@ func (db *DB) GetInstallmentSchedules(branchID, status string) ([]domain.Install
 		return nil, err
 	}
 	query := `
-		SELECT ps.id, ps.customer_id, c.full_name, o.order_no, ia.branch_id, b.name,
-		       ps.due_date, ps.amount, ps.status,
+		SELECT ps.id, ps.customer_id, c.full_name, COALESCE(c.phone, ''), o.order_no, ia.branch_id, b.name,
+		       ia.term_months, ia.loan_amount,
+		       ps.due_date, ps.amount, ps.status, COALESCE(ps.payment_method, ''),
 		       CASE WHEN ps.status = 'PAID' OR ps.due_date >= CURRENT_DATE THEN 0
 		            ELSE CURRENT_DATE - ps.due_date END,
 		       ps.paid_at
@@ -183,9 +185,10 @@ func (db *DB) GetInstallmentSchedules(branchID, status string) ([]domain.Install
 	for rows.Next() {
 		var schedule domain.InstallmentPaymentSchedule
 		if err := rows.Scan(
-			&schedule.ID, &schedule.CustomerID, &schedule.CustomerName, &schedule.OrderNo,
-			&schedule.BranchID, &schedule.BranchName, &schedule.DueDate, &schedule.Amount,
-			&schedule.Status, &schedule.OverdueDays, &schedule.PaidAt,
+			&schedule.ID, &schedule.CustomerID, &schedule.CustomerName, &schedule.CustomerPhone, &schedule.OrderNo,
+			&schedule.BranchID, &schedule.BranchName, &schedule.TermMonths, &schedule.LoanAmount,
+			&schedule.DueDate, &schedule.Amount,
+			&schedule.Status, &schedule.PaymentMethod, &schedule.OverdueDays, &schedule.PaidAt,
 		); err != nil {
 			return nil, err
 		}
@@ -195,10 +198,12 @@ func (db *DB) GetInstallmentSchedules(branchID, status string) ([]domain.Install
 }
 
 func (db *DB) GetInstallmentScheduleByID(id, branchID string) (*domain.InstallmentPaymentSchedule, error) {
+	_, _ = db.Exec(`ALTER TABLE installment_payment_schedules ADD COLUMN IF NOT EXISTS payment_method VARCHAR(40) NOT NULL DEFAULT ''`)
 	var schedule domain.InstallmentPaymentSchedule
 	err := db.QueryRow(`
-		SELECT ps.id, ps.customer_id, c.full_name, o.order_no, ia.branch_id, b.name,
-		       ps.due_date, ps.amount, ps.status,
+		SELECT ps.id, ps.customer_id, c.full_name, COALESCE(c.phone, ''), o.order_no, ia.branch_id, b.name,
+		       ia.term_months, ia.loan_amount,
+		       ps.due_date, ps.amount, ps.status, COALESCE(ps.payment_method, ''),
 		       CASE WHEN ps.status = 'PAID' OR ps.due_date >= CURRENT_DATE THEN 0
 		            ELSE CURRENT_DATE - ps.due_date END,
 		       ps.paid_at
@@ -210,9 +215,10 @@ func (db *DB) GetInstallmentScheduleByID(id, branchID string) (*domain.Installme
 		WHERE ps.id::text = $1 AND ($2 = '' OR ia.branch_id::text = $2)`,
 		id, branchID,
 	).Scan(
-		&schedule.ID, &schedule.CustomerID, &schedule.CustomerName, &schedule.OrderNo,
-		&schedule.BranchID, &schedule.BranchName, &schedule.DueDate, &schedule.Amount,
-		&schedule.Status, &schedule.OverdueDays, &schedule.PaidAt,
+		&schedule.ID, &schedule.CustomerID, &schedule.CustomerName, &schedule.CustomerPhone, &schedule.OrderNo,
+		&schedule.BranchID, &schedule.BranchName, &schedule.TermMonths, &schedule.LoanAmount,
+		&schedule.DueDate, &schedule.Amount,
+		&schedule.Status, &schedule.PaymentMethod, &schedule.OverdueDays, &schedule.PaidAt,
 	)
 	if err != nil {
 		return nil, err

@@ -272,6 +272,42 @@ func (db *DB) GetCustomerInstallments(userID string) ([]domain.InstallmentApplic
 	return apps, nil
 }
 
+func (db *DB) GetCustomerInstallmentSchedules(userID string) ([]domain.InstallmentPaymentSchedule, error) {
+	_, _ = db.Exec(`ALTER TABLE installment_payment_schedules ADD COLUMN IF NOT EXISTS payment_method VARCHAR(40) NOT NULL DEFAULT ''`)
+	rows, err := db.Query(`
+		SELECT ps.id, ps.customer_id, c.full_name, COALESCE(c.phone, ''), COALESCE(o.order_no, ''), ia.branch_id, b.name,
+		       ia.term_months, ia.loan_amount,
+		       ps.due_date, ps.amount, ps.status, COALESCE(ps.payment_method, ''),
+		       CASE WHEN ps.status = 'PAID' OR ps.due_date >= CURRENT_DATE THEN 0
+		            ELSE CURRENT_DATE - ps.due_date END,
+		       ps.paid_at
+		FROM installment_payment_schedules ps
+		JOIN installment_applications ia ON ia.id = ps.installment_application_id
+		JOIN customers c ON c.id = ps.customer_id
+		LEFT JOIN orders o ON o.id = ia.order_id
+		JOIN branches b ON b.id = ia.branch_id
+		WHERE c.user_id::text = $1
+		ORDER BY ps.due_date ASC`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	list := []domain.InstallmentPaymentSchedule{}
+	for rows.Next() {
+		var s domain.InstallmentPaymentSchedule
+		if err := rows.Scan(
+			&s.ID, &s.CustomerID, &s.CustomerName, &s.CustomerPhone, &s.OrderNo,
+			&s.BranchID, &s.BranchName, &s.TermMonths, &s.LoanAmount,
+			&s.DueDate, &s.Amount, &s.Status, &s.PaymentMethod, &s.OverdueDays, &s.PaidAt,
+		); err != nil {
+			return nil, err
+		}
+		list = append(list, s)
+	}
+	return list, rows.Err()
+}
+
 func (db *DB) GetCustomerTradeIns(userID string) ([]domain.TradeInRequest, error) {
 	rows, err := db.Query(`
 		SELECT t.id, t.customer_id, c.full_name, c.phone, t.target_vehicle_product_id,

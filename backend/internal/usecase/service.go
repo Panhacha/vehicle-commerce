@@ -275,8 +275,8 @@ func (s *Service) GetInstallmentSchedules(branchID, status string) ([]domain.Ins
 	return s.repo.GetInstallmentSchedules(branchID, status)
 }
 
-func (s *Service) RecordInstallmentPayment(scheduleID, branchID, actorID string) error {
-	return s.repo.RecordInstallmentPayment(scheduleID, branchID, actorID)
+func (s *Service) RecordInstallmentPayment(scheduleID, branchID, actorID, paymentMethod, paidAt string) error {
+	return s.repo.RecordInstallmentPayment(scheduleID, branchID, actorID, paymentMethod, paidAt)
 }
 
 func (s *Service) SendInstallmentReminder(scheduleID, branchID string) error {
@@ -482,6 +482,10 @@ func (s *Service) GetCustomerOrders(userID string) ([]domain.Order, error) {
 
 func (s *Service) GetCustomerInstallments(userID string) ([]domain.InstallmentApplication, error) {
 	return s.repo.GetCustomerInstallments(userID)
+}
+
+func (s *Service) GetCustomerInstallmentSchedules(userID string) ([]domain.InstallmentPaymentSchedule, error) {
+	return s.repo.GetCustomerInstallmentSchedules(userID)
 }
 
 func (s *Service) GetCustomerTradeIns(userID string) ([]domain.TradeInRequest, error) {

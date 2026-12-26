@@ -286,24 +286,30 @@ export const AdminBakongSettings: React.FC<AdminBakongSettingsProps> = ({
         </div>
 
         {/* Quick Extract from KHQR Image Banner */}
-        <div className="p-4 rounded-xl bg-red-50/60 border border-red-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <div className="text-xs font-black text-slate-900">
-              {t(
-                "ចង់ប្តូរអ្នកទទួលប្រាក់រហ័ស? Upload រូប KHQR",
-                "Switch recipient fast? Upload a KHQR Screenshot"
-              )}
+        <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-[#E4E4E7] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-full bg-[#2563EB] text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
+              <QrCode className="w-4 h-4" />
             </div>
-            <div className="text-[11px] text-slate-600">
-              {t(
-                "Upload រូប QR របស់ ABA, ACLEDA, Canadia, Wing ឬ Bakong — ប្រព័ន្ធនឹងអានយក Bakong ID & ឈ្មោះដោយស្វ័យប្រវត្តិ!",
-                "Upload any ABA, ACLEDA, Canadia, Wing, or Bakong QR image to auto-fill Account ID, Name & City."
-              )}
+            <div className="space-y-0.5">
+              <div className="text-xs font-bold text-[#111113]">
+                {t(
+                  "ចង់ប្តូរអ្នកទទួលប្រាក់រហ័ស? Upload រូប KHQR",
+                  "Switch recipient fast? Upload a KHQR Screenshot"
+                )}
+              </div>
+              <div className="text-[11px] text-[#52525B]">
+                {t(
+                  "Upload រូប QR របស់ ABA, ACLEDA, Canadia, Wing ឬ Bakong — ប្រព័ន្ធនឹងអានយក Bakong ID & ឈ្មោះដោយស្វ័យប្រវត្តិ!",
+                  "Upload any ABA, ACLEDA, Canadia, Wing, or Bakong QR image to auto-fill Account ID, Name & City."
+                )}
+              </div>
             </div>
           </div>
 
           <label
-            className={`shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-extrabold cursor-pointer transition-colors whitespace-nowrap shadow-xs ${
+            style={{ backgroundColor: "#09090B", color: "#FFFFFF" }}
+            className={`shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full hover:opacity-90 text-xs font-semibold cursor-pointer transition-all whitespace-nowrap shadow-sm ${
               readingQr ? "opacity-60 pointer-events-none" : ""
             }`}
           >
