@@ -1604,11 +1604,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   className="truncate text-[#52525B] animate-[fadeIn_0.35s_ease-out]"
                 >
                   {[
-                    t("ស្វែងរកមុខងារក្នុងប្រព័ន្ធ...", "Search admin features..."),
+                    t("ស្វែងរកមុខងារ ឬ លេខកុម្ម៉ង់...", "Search features, orders, customers..."),
+                    t("ស្វែងរក #VH / #LN ការកុម្ម៉ង់...", "Search #VH / #LN orders..."),
+                    t("ស្វែងរក ឈ្មោះអតិថិជន / ទូរស័ព្ទ...", "Search customers or phone..."),
+                    t("ស្វែងរក រថយន្ត / ម៉ាក / SKU...", "Search vehicles, brands, SKU..."),
                     t("បើក តារាងបង់ប្រាក់ប្រចាំខែ...", "Jump to Payment Schedules..."),
-                    t("បើក ការកុម្ម៉ង់អតិថិជន...", "Jump to Customer Orders..."),
-                    t("បើក យានយន្ត និងឃ្លាំងស្តុក...", "Jump to Vehicles & Stock..."),
-                    t("បើក បញ្ជរទូទាត់ POS...", "Jump to POS Payment Desk..."),
                   ][headerSearchHintIdx]}
                 </span>
               </span>
@@ -1747,14 +1747,67 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             .filter((section) => section.matchedItems.length > 0);
           const firstMatch = filteredSections[0]?.matchedItems[0];
 
+          const matchedOrders = q
+            ? ordersList
+                .filter(
+                  (o) =>
+                    o.order_no?.toLowerCase().includes(q) ||
+                    o.customer_name?.toLowerCase().includes(q) ||
+                    o.customer_phone?.toLowerCase().includes(q) ||
+                    o.status?.toLowerCase().includes(q) ||
+                    o.payment_status?.toLowerCase().includes(q)
+                )
+                .slice(0, 6)
+            : [];
+
+          const matchedCustomers = q
+            ? customersList
+                .filter(
+                  (c) =>
+                    c.full_name?.toLowerCase().includes(q) ||
+                    c.phone?.toLowerCase().includes(q) ||
+                    c.email?.toLowerCase().includes(q) ||
+                    c.national_id?.toLowerCase().includes(q)
+                )
+                .slice(0, 5)
+            : [];
+
+          const matchedVehicles = q
+            ? inventoryList
+                .filter(
+                  (v) =>
+                    v.product_name?.toLowerCase().includes(q) ||
+                    v.product_id?.toLowerCase().includes(q)
+                )
+                .slice(0, 5)
+            : [];
+
+          const matchedLoans = q
+            ? installmentsList
+                .filter(
+                  (l) =>
+                    l.customer_name?.toLowerCase().includes(q) ||
+                    l.order_no?.toLowerCase().includes(q) ||
+                    l.status?.toLowerCase().includes(q)
+                )
+                .slice(0, 4)
+            : [];
+
+          const hasAnyResult =
+            filteredSections.length > 0 ||
+            matchedOrders.length > 0 ||
+            matchedCustomers.length > 0 ||
+            matchedVehicles.length > 0 ||
+            matchedLoans.length > 0;
+
           return (
             <div
-              className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-start justify-center pt-20 px-4"
+              className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-start justify-center pt-16 px-4"
               onClick={() => setQuickNavOpen(false)}
             >
               <div
                 style={{ backgroundColor: "#FFFFFF", color: "#111113", borderColor: "#E4E4E7" }}
-                className="w-full max-w-lg rounded-3xl border shadow-2xl overflow-hidden"
+                className="w-full max-w-2xl rounded-3xl border shadow-2xl overflow-hidden"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div
@@ -1773,13 +1826,35 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     value={quickNavQuery}
                     onChange={(e) => setQuickNavQuery(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter" && firstMatch) {
-                        e.preventDefault();
-                        setActiveTab(firstMatch.id);
-                        setQuickNavOpen(false);
+                      if (e.key === "Enter") {
+                        if (firstMatch) {
+                          e.preventDefault();
+                          setActiveTab(firstMatch.id);
+                          setQuickNavOpen(false);
+                        } else if (matchedOrders[0]) {
+                          e.preventDefault();
+                          setPaymentSearchQuery(matchedOrders[0].order_no);
+                          setActiveTab("payment_tracking");
+                          setQuickNavOpen(false);
+                        } else if (matchedCustomers[0]) {
+                          e.preventDefault();
+                          setActiveTab("customers");
+                          setQuickNavOpen(false);
+                        } else if (matchedVehicles[0]) {
+                          e.preventDefault();
+                          setActiveTab("inventory");
+                          setQuickNavOpen(false);
+                        } else if (matchedLoans[0]) {
+                          e.preventDefault();
+                          setActiveTab("loans");
+                          setQuickNavOpen(false);
+                        }
                       }
                     }}
-                    placeholder={t("វាយឈ្មោះមុខងារដើម្បីបើកភ្លាមៗ...", "Search any admin feature to jump...")}
+                    placeholder={t(
+                      "ស្វែងរកមុខងារ, លេខកុម្ម៉ង់ (#VH/#LN), ឈ្មោះអតិថិជន, ទូរស័ព្ទ, ឬរថយន្ត...",
+                      "Search features, orders (#VH/#LN), customers, phone, or vehicles..."
+                    )}
                     style={{ backgroundColor: "transparent", color: "#111113", border: "none" }}
                     className="flex-1 text-sm font-medium outline-none"
                   />
@@ -1793,63 +1868,246 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </button>
                 </div>
 
-                <div className="max-h-80 overflow-y-auto p-3 space-y-3">
-                  {filteredSections.length === 0 ? (
-                    <div className="py-8 text-center text-xs" style={{ color: "#71717A" }}>
-                      {t("រកមិនឃើញមុខងារដែលត្រូវនឹងការស្វែងរកទេ។", "No matching admin feature found.")}
+                <div className="max-h-[420px] overflow-y-auto p-3 space-y-4">
+                  {!hasAnyResult ? (
+                    <div className="py-10 text-center text-xs" style={{ color: "#71717A" }}>
+                      {t("រកមិនឃើញទិន្នន័យ ឬមុខងារដែលត្រូវនឹងការស្វែងរកទេ។", "No matching features, orders, customers, or vehicles found.")}
                     </div>
                   ) : (
-                    filteredSections.map((section) => (
-                      <div key={section.key} className="space-y-1">
-                        <div
-                          className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider"
-                          style={{ color: "#71717A" }}
-                        >
-                          {section.title}
+                    <>
+                      {/* 1. Matched Orders */}
+                      {matchedOrders.length > 0 && (
+                        <div className="space-y-1">
+                          <div
+                            className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider flex items-center justify-between"
+                            style={{ color: "#2563EB" }}
+                          >
+                            <span>{t("ការកុម្ម៉ង់អតិថិជន (Orders)", "Customer Orders")}</span>
+                            <span>{matchedOrders.length}</span>
+                          </div>
+                          {matchedOrders.map((o) => (
+                            <div
+                              key={o.id}
+                              className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs hover:bg-[#F4F4F5] transition-all gap-3"
+                            >
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPaymentSearchQuery(o.order_no);
+                                  setPaymentStatusFilter("ALL");
+                                  setActiveTab("payment_tracking");
+                                  setQuickNavOpen(false);
+                                }}
+                                className="flex-1 flex items-center gap-2.5 text-left min-w-0 cursor-pointer"
+                              >
+                                <ShoppingCart className="w-4 h-4 text-[#2563EB] shrink-0" />
+                                <div className="min-w-0">
+                                  <div className="font-bold text-[#111113] truncate">
+                                    #{o.order_no} • {o.customer_name || t("អតិថិជន", "Customer")}
+                                  </div>
+                                  <div className="text-[11px] text-[#71717A] font-mono truncate">
+                                    {o.customer_phone || "-"} • ${Number(o.total_amount || 0).toLocaleString()} • {o.payment_status || "UNPAID"} ({o.status})
+                                  </div>
+                                </div>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActivePaymentReceipt({
+                                    receiptNo: `REC-${o.order_no}`,
+                                    orderNo: o.order_no,
+                                    customerName: o.customer_name || "Customer",
+                                    customerPhone: o.customer_phone,
+                                    branchName: o.branch_name,
+                                    itemLabel:
+                                      (o as any).vehicle_name ||
+                                      (o as any).items?.map((i: any) => i.item_name || i.product_name).filter(Boolean).join(", ") ||
+                                      "Vehicle Order Payment",
+                                    amount: Number(o.paid_amount || o.total_amount || 0),
+                                    paymentMethod: o.payment_method,
+                                    paymentStatus: o.payment_status || o.status,
+                                    paidAt: o.created_at,
+                                  });
+                                  setQuickNavOpen(false);
+                                }}
+                                className="shrink-0 px-2.5 py-1 rounded-full bg-[#09090B] text-white text-[10.5px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-90"
+                              >
+                                <Printer className="w-3 h-3" />
+                                <span>{t("វិក្កយបត្រ", "Receipt")}</span>
+                              </button>
+                            </div>
+                          ))}
                         </div>
-                        {section.matchedItems.map((item) => {
-                          const ItemIcon = item.icon;
-                          const isCurr = activeTab === item.id;
-                          return (
+                      )}
+
+                      {/* 2. Matched Customers */}
+                      {matchedCustomers.length > 0 && (
+                        <div className="space-y-1">
+                          <div
+                            className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider flex items-center justify-between"
+                            style={{ color: "#047857" }}
+                          >
+                            <span>{t("អតិថិជន (Customers)", "Customers")}</span>
+                            <span>{matchedCustomers.length}</span>
+                          </div>
+                          {matchedCustomers.map((c) => (
                             <button
-                              key={item.id}
+                              key={c.id}
                               type="button"
                               onClick={() => {
-                                setActiveTab(item.id);
+                                setActiveTab("customers");
                                 setQuickNavOpen(false);
                               }}
-                              style={
-                                isCurr
-                                  ? { backgroundColor: "#09090B", color: "#FFFFFF" }
-                                  : { backgroundColor: "transparent", color: "#18181B" }
-                              }
-                              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs transition-all cursor-pointer ${
-                                isCurr ? "font-semibold shadow-sm" : "font-medium hover:bg-[#F4F4F5]"
-                              }`}
+                              className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs hover:bg-[#F4F4F5] transition-all cursor-pointer text-left"
                             >
-                              <span className="flex items-center gap-2.5">
-                                <ItemIcon
-                                  className={`w-4 h-4 shrink-0 ${isCurr ? "text-white" : "text-[#52525B]"}`}
-                                />
-                                <span>{item.label}</span>
-                              </span>
-                              {item.badge !== undefined && (
-                                <span
-                                  className="px-2 py-0.5 rounded-full text-[10px] font-bold"
-                                  style={
-                                    isCurr
-                                      ? { backgroundColor: "rgba(255, 255, 255, 0.2)", color: "#FFFFFF" }
-                                      : { backgroundColor: "#F4F4F5", color: "#18181B", border: "1px solid #E4E4E7" }
-                                  }
-                                >
-                                  {item.badge}
+                              <span className="flex items-center gap-2.5 min-w-0">
+                                <Users className="w-4 h-4 text-emerald-600 shrink-0" />
+                                <span className="min-w-0">
+                                  <span className="block font-bold text-[#111113] truncate">{c.full_name}</span>
+                                  <span className="block text-[11px] text-[#71717A] font-mono truncate">
+                                    {c.phone || c.email} • {c.total_orders || 0} {t("ការបញ្ជាទិញ", "orders")}
+                                  </span>
                                 </span>
-                              )}
+                              </span>
+                              <span className="text-[11px] font-mono font-bold text-[#111113] shrink-0">
+                                ${Number(c.total_spent || 0).toLocaleString()}
+                              </span>
                             </button>
-                          );
-                        })}
-                      </div>
-                    ))
+                          ))}
+                        </div>
+                      )}
+
+                      {/* 3. Matched Vehicles */}
+                      {matchedVehicles.length > 0 && (
+                        <div className="space-y-1">
+                          <div
+                            className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider flex items-center justify-between"
+                            style={{ color: "#7C3AED" }}
+                          >
+                            <span>{t("យានយន្ត និងស្តុក (Vehicles)", "Vehicles & Inventory")}</span>
+                            <span>{matchedVehicles.length}</span>
+                          </div>
+                          {matchedVehicles.map((v) => (
+                            <button
+                              key={v.id}
+                              type="button"
+                              onClick={() => {
+                                setActiveTab("inventory");
+                                setQuickNavOpen(false);
+                              }}
+                              className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs hover:bg-[#F4F4F5] transition-all cursor-pointer text-left"
+                            >
+                              <span className="flex items-center gap-2.5 min-w-0">
+                                <Car className="w-4 h-4 text-purple-600 shrink-0" />
+                                <span className="min-w-0">
+                                  <span className="block font-bold text-[#111113] truncate">{v.product_name}</span>
+                                  <span className="block text-[11px] text-[#71717A] font-mono truncate">
+                                    {t("សល់", "Avail")}: {v.available_qty ?? v.quantity} • {t("កក់", "Reserved")}: {v.reserved_qty || 0}
+                                  </span>
+                                </span>
+                              </span>
+                              <span className="text-[11px] font-mono font-bold text-[#2563EB] shrink-0">
+                                {v.quantity} {t("គ្រឿង", "units")}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* 4. Matched Installment Loans */}
+                      {matchedLoans.length > 0 && (
+                        <div className="space-y-1">
+                          <div
+                            className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider flex items-center justify-between"
+                            style={{ color: "#1D4ED8" }}
+                          >
+                            <span>{t("ប្រាក់កម្ចីបង់រំលស់ (Loans)", "Installment Loans")}</span>
+                            <span>{matchedLoans.length}</span>
+                          </div>
+                          {matchedLoans.map((l) => (
+                            <button
+                              key={l.id}
+                              type="button"
+                              onClick={() => {
+                                if (l.status === "APPROVED" && l.order_no) {
+                                  setSelectedScheduleOrder(l.order_no);
+                                  setActiveTab("schedules");
+                                } else {
+                                  setActiveTab("loans");
+                                }
+                                setQuickNavOpen(false);
+                              }}
+                              className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs hover:bg-[#F4F4F5] transition-all cursor-pointer text-left"
+                            >
+                              <span className="flex items-center gap-2.5 min-w-0">
+                                <DollarSign className="w-4 h-4 text-blue-600 shrink-0" />
+                                <span className="min-w-0">
+                                  <span className="block font-bold text-[#111113] truncate">
+                                    {l.customer_name} {l.order_no ? `(#${l.order_no})` : ""}
+                                  </span>
+                                  <span className="block text-[11px] text-[#71717A] font-mono truncate">
+                                    ${Number(l.loan_amount || 0).toLocaleString()} • {l.term_months} {t("ខែ", "mos")} • {l.status}
+                                  </span>
+                                </span>
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* 5. Matched Admin Features */}
+                      {filteredSections.map((section) => (
+                        <div key={section.key} className="space-y-1">
+                          <div
+                            className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider"
+                            style={{ color: "#71717A" }}
+                          >
+                            {section.title}
+                          </div>
+                          {section.matchedItems.map((item) => {
+                            const ItemIcon = item.icon;
+                            const isCurr = activeTab === item.id;
+                            return (
+                              <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => {
+                                  setActiveTab(item.id);
+                                  setQuickNavOpen(false);
+                                }}
+                                style={
+                                  isCurr
+                                    ? { backgroundColor: "#09090B", color: "#FFFFFF" }
+                                    : { backgroundColor: "transparent", color: "#18181B" }
+                                }
+                                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs transition-all cursor-pointer ${
+                                  isCurr ? "font-semibold shadow-sm" : "font-medium hover:bg-[#F4F4F5]"
+                                }`}
+                              >
+                                <span className="flex items-center gap-2.5">
+                                  <ItemIcon
+                                    className={`w-4 h-4 shrink-0 ${isCurr ? "text-white" : "text-[#52525B]"}`}
+                                  />
+                                  <span>{item.label}</span>
+                                </span>
+                                {item.badge !== undefined && (
+                                  <span
+                                    className="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                    style={
+                                      isCurr
+                                        ? { backgroundColor: "rgba(255, 255, 255, 0.2)", color: "#FFFFFF" }
+                                        : { backgroundColor: "#F4F4F5", color: "#18181B", border: "1px solid #E4E4E7" }
+                                    }
+                                  >
+                                    {item.badge}
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ))}
+                    </>
                   )}
                 </div>
 
@@ -1857,7 +2115,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   style={{ borderTop: "1px solid #E4E4E7", backgroundColor: "#FAFAFA", color: "#71717A" }}
                   className="px-4 py-2 text-[10px] font-medium flex items-center justify-between"
                 >
-                  <span>{t("ចុច Enter ដើម្បីបើកមុខងារដំបូង", "Press Enter to open top match")}</span>
+                  <span>{t("ស្វែងរកបានទាំង មុខងារ, ការកុម្ម៉ង់, អតិថិជន, រថយន្ត និងកម្ចី", "Search features, orders, customers, vehicles & loans")}</span>
                   <span>{t("Ctrl+K ដើម្បីបើក/បិទ", "Ctrl+K to toggle")}</span>
                 </div>
               </div>

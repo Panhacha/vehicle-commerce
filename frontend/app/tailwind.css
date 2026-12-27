@@ -850,9 +850,6 @@
   .max-h-64 {
     max-height: calc(var(--spacing) * 64);
   }
-  .max-h-80 {
-    max-height: calc(var(--spacing) * 80);
-  }
   .max-h-\[85vh\] {
     max-height: 85vh;
   }
@@ -882,6 +879,9 @@
   }
   .max-h-\[280px\] {
     max-height: 280px;
+  }
+  .max-h-\[420px\] {
+    max-height: 420px;
   }
   .max-h-full {
     max-height: 100%;
@@ -3073,9 +3073,6 @@
   }
   .pt-16 {
     padding-top: calc(var(--spacing) * 16);
-  }
-  .pt-20 {
-    padding-top: calc(var(--spacing) * 20);
   }
   .pr-1 {
     padding-right: var(--spacing);
